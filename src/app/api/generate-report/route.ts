@@ -35,14 +35,24 @@ export const runtime = "nodejs";
 function checkAll(
   result: GenerationResult,
   ctx: AstrologyContext
-): { ok: true } | { ok: false; reminder: string } {
+):
+  | { ok: true }
+  | { ok: false; reminder: string; failed: "banned" | "fact" } {
   const styleCheck = bannedPhraseCheck(result.report);
   if (!styleCheck.ok) {
-    return { ok: false, reminder: formatBannedPhraseReminder(styleCheck.violations) };
+    return {
+      ok: false,
+      reminder: formatBannedPhraseReminder(styleCheck.violations),
+      failed: "banned",
+    };
   }
   const factCheck = astrologyFactGuard(result.report, ctx, result.selectedTransit);
   if (!factCheck.ok) {
-    return { ok: false, reminder: formatFactGuardReminder(factCheck.violations) };
+    return {
+      ok: false,
+      reminder: formatFactGuardReminder(factCheck.violations),
+      failed: "fact",
+    };
   }
   return { ok: true };
 }
@@ -56,6 +66,47 @@ function buildFallback(
     context: ctx,
     selectedTransit: selected,
   };
+}
+
+/** Strip anything that looks like an API key from log strings. */
+function redactSecrets(s: string): string {
+  return s
+    .replace(/\bsk-[a-zA-Z0-9]{8,}\b/g, "sk-***")
+    .replace(/\bgho_[a-zA-Z0-9]{8,}\b/g, "gho_***");
+}
+
+function classifyOpenAIErrorMessage(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("401") || m.includes("incorrect api key") || m.includes("invalid api key")) {
+    return "openai_api_error_auth";
+  }
+  if (m.includes("404") && m.includes("model")) return "openai_api_error_model";
+  if (m.includes("429") || m.includes("rate limit")) return "openai_api_error_rate_limit";
+  if (m.includes("zod") || m.includes("validation failed")) return "zod_validation_failure";
+  if (m.includes("json")) return "openai_response_parse_failure";
+  return "openai_or_parse_error";
+}
+
+type FallbackReason =
+  | "missing_openai_api_key"
+  | "openai_call_threw"
+  | "guard_checks_exhausted"
+  | "none";
+
+function logPipeline(payload: Record<string, unknown>) {
+  console.warn(
+    `[generate-report] ${JSON.stringify({ ...payload, tag: "generate-report" })}`
+  );
+}
+
+function jsonResponse(
+  body: unknown,
+  init: { status?: number; headers?: Record<string, string> }
+) {
+  return NextResponse.json(body, {
+    status: init.status,
+    headers: init.headers,
+  });
 }
 
 export async function POST(req: Request) {
@@ -102,17 +153,61 @@ export async function POST(req: Request) {
   }
   const selected = context.rankedTransits[0];
 
+  const hasOpenAIKey = Boolean(
+    process.env.OPENAI_API_KEY && String(process.env.OPENAI_API_KEY).trim().length > 0
+  );
+  const openAIModel = process.env.OPENAI_MODEL || "gpt-4o-mini (default)";
+  const astrologyProvider = process.env.ASTROLOGY_PROVIDER || "mock";
+
+  const debugHeaders = (): Record<string, string> => ({
+    "x-astro-lore-has-openai-key": hasOpenAIKey ? "1" : "0",
+    "x-astro-lore-openai-model": openAIModel,
+    "x-astro-lore-astrology-provider": astrologyProvider,
+  });
+
   // OpenAI not configured? Go straight to fallback.
-  if (!process.env.OPENAI_API_KEY) {
-    return NextResponse.json(buildFallback(context, selected));
+  if (!hasOpenAIKey) {
+    const fallbackReason: FallbackReason = "missing_openai_api_key";
+    logPipeline({
+      hasOpenAIKey: false,
+      openAIModel,
+      astrologyProvider,
+      didOpenAICallStart: false,
+      didOpenAICallSucceed: false,
+      didZodValidate: false,
+      bannedPhraseCheck: "skipped",
+      astrologyFactGuard: "skipped",
+      fallbackReason,
+    });
+    return jsonResponse(buildFallback(context, selected), {
+      headers: {
+        ...debugHeaders(),
+        "x-astro-lore-fallback-reason": fallbackReason,
+      },
+    });
   }
 
   let lastReminder: string | undefined;
+  let lastGuardFailure: "banned" | "fact" | undefined;
+
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const result = await generateAstroLoreReport(context, { retryReminder: lastReminder });
       const check = checkAll(result, context);
+
       if (check.ok) {
+        logPipeline({
+          hasOpenAIKey: true,
+          openAIModel,
+          astrologyProvider,
+          attempt,
+          didOpenAICallStart: true,
+          didOpenAICallSucceed: true,
+          didZodValidate: true,
+          bannedPhraseCheck: "pass",
+          astrologyFactGuard: "pass",
+          fallbackReason: "none",
+        });
         const report = { ...result.report };
         report.isFallback = false;
         if (!context.precision.birthTimeKnown && context.precision.note) {
@@ -123,14 +218,80 @@ export async function POST(req: Request) {
           context,
           selectedTransit: result.selectedTransit,
         };
-        return NextResponse.json(payload);
+        return jsonResponse(payload, {
+          headers: {
+            ...debugHeaders(),
+            "x-astro-lore-fallback-reason": "none",
+            "x-astro-lore-pipeline": "openai_ok",
+          },
+        });
       }
+
+      lastGuardFailure = check.failed;
+      logPipeline({
+        hasOpenAIKey: true,
+        openAIModel,
+        astrologyProvider,
+        attempt,
+        didOpenAICallStart: true,
+        didOpenAICallSucceed: true,
+        didZodValidate: true,
+        bannedPhraseCheck: check.failed === "banned" ? "fail" : "pass",
+        astrologyFactGuard: check.failed === "fact" ? "fail" : "pass",
+        fallbackReason: "none",
+        guardFailed: check.failed,
+        reminderPreview: redactSecrets(check.reminder).slice(0, 240),
+      });
       lastReminder = check.reminder;
     } catch (err) {
-      console.error("[generate-report] OpenAI call failed:", (err as Error).message);
-      return NextResponse.json(buildFallback(context, selected));
+      const raw = (err as Error).message;
+      const safe = redactSecrets(raw).slice(0, 400);
+      const errorClass = classifyOpenAIErrorMessage(raw);
+      const fallbackReason: FallbackReason = "openai_call_threw";
+      logPipeline({
+        hasOpenAIKey: true,
+        openAIModel,
+        astrologyProvider,
+        attempt,
+        didOpenAICallStart: true,
+        didOpenAICallSucceed: false,
+        didZodValidate: false,
+        bannedPhraseCheck: "skipped",
+        astrologyFactGuard: "skipped",
+        fallbackReason,
+        openAIErrorClass: errorClass,
+        openAIErrorMessage: safe,
+      });
+      console.error("[generate-report] OpenAI call failed:", safe);
+      return jsonResponse(buildFallback(context, selected), {
+        headers: {
+          ...debugHeaders(),
+          "x-astro-lore-fallback-reason": fallbackReason,
+          "x-astro-lore-openai-error-class": errorClass,
+        },
+      });
     }
   }
 
-  return NextResponse.json(buildFallback(context, selected));
+  const fallbackReason: FallbackReason = "guard_checks_exhausted";
+  logPipeline({
+    hasOpenAIKey: true,
+    openAIModel,
+    astrologyProvider,
+    attempt: 1,
+    didOpenAICallStart: true,
+    didOpenAICallSucceed: true,
+    didZodValidate: true,
+    bannedPhraseCheck: lastGuardFailure === "banned" ? "fail_last" : "unknown",
+    astrologyFactGuard: lastGuardFailure === "fact" ? "fail_last" : "unknown",
+    fallbackReason,
+    lastGuardFailure: lastGuardFailure ?? "unknown",
+  });
+  return jsonResponse(buildFallback(context, selected), {
+    headers: {
+      ...debugHeaders(),
+      "x-astro-lore-fallback-reason": fallbackReason,
+      "x-astro-lore-last-guard": lastGuardFailure ?? "unknown",
+    },
+  });
 }

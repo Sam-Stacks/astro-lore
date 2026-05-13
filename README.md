@@ -43,6 +43,21 @@ See [.env.local.example](./.env.local.example) for the full list. All keys are s
 
 On Replit or similar, put these in Secrets, not in the codebase.
 
+## When you still see the Fallback badge
+
+The LLM path can fail for env, model access, or guard rejections — the UI will still render the deterministic fallback.
+
+1. **Server logs** — every `POST /api/generate-report` emits a single JSON line prefixed with `[generate-report]` (no API key material; error text is redacted/truncated).
+2. **Response headers** (DevTools → Network → the request → Headers) — safe, non-secret hints:
+   - `x-astro-lore-has-openai-key` — `1` or `0`
+   - `x-astro-lore-openai-model` — resolved model id
+   - `x-astro-lore-astrology-provider` — e.g. `mock`
+   - `x-astro-lore-fallback-reason` — `none` | `missing_openai_api_key` | `openai_call_threw` | `guard_checks_exhausted`
+   - On OpenAI throw: `x-astro-lore-openai-error-class` — e.g. `openai_api_error_auth`, `openai_api_error_model`, …
+   - On guard exhaustion: `x-astro-lore-last-guard` — `banned` or `fact`
+
+If `fallback-reason` is `missing_openai_api_key`, the deployed host does not have `OPENAI_API_KEY` in its runtime environment (Vercel project env, Replit Secrets, etc.). If it is `openai_call_threw`, read `openai-error-class` and the server log line. If it is `guard_checks_exhausted`, the model output failed the style or fact guard twice — check the log `reminderPreview` and `last-guard`.
+
 ## Switching from mock to a real astrology API
 
 Set `ASTROLOGY_PROVIDER=externalApi` and implement the vendor mapping inside [`src/lib/astro/providers/externalApiProvider.ts`](src/lib/astro/providers/externalApiProvider.ts):
