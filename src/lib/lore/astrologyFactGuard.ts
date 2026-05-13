@@ -21,6 +21,22 @@ import type { AstroLoreReport } from "@/lib/lore/types";
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 import { aspectDramaByName, type AspectName } from "@/lib/data/aspectDrama";
 
+const ASPECT_SYNONYMS: Record<AspectName, readonly string[]> = {
+  conjunction: ["conjunction", "conjunct", "conjoin"],
+  square: ["square"],
+  opposition: ["opposition", "opposite"],
+  trine: ["trine"],
+  sextile: ["sextile"],
+};
+
+function aspectMentioned(field: string, aspect: AspectName): boolean {
+  if (ASPECT_SYNONYMS[aspect].some((w) => find(field, w))) return true;
+  const aspectLabel = aspectDramaByName[aspect]?.genZLabel ?? "";
+  if (!aspectLabel) return false;
+  const firstPhrase = aspectLabel.split(",")[0].trim();
+  return firstPhrase.length > 0 && find(field, firstPhrase);
+}
+
 const PLANET_NAMES = [
   "Sun",
   "Moon",
@@ -34,14 +50,6 @@ const PLANET_NAMES = [
   "Pluto",
 ] as const;
 type Planet = (typeof PLANET_NAMES)[number];
-
-const ASPECT_NAMES: AspectName[] = [
-  "conjunction",
-  "square",
-  "opposition",
-  "trine",
-  "sextile",
-];
 
 const ZODIAC_SIGNS = [
   "Aries",
@@ -69,10 +77,6 @@ function find(text: string, term: string): boolean {
 
 function findPlanets(text: string): Planet[] {
   return PLANET_NAMES.filter((p) => find(text, p));
-}
-
-function findAspects(text: string): AspectName[] {
-  return ASPECT_NAMES.filter((a) => find(text, a));
 }
 
 function findHouses(text: string): number[] {
@@ -136,12 +140,17 @@ export function astrologyFactGuard(
       `astrologyBreakdown.transit does not name the active transit planet "${selected.transitPlanet}".`
     );
   }
+  const skyPlanets = new Set(
+    ctx.currentSky.transitingPlanets.map((t) => t.planet as string)
+  );
   const otherPlanetsInTransitField = findPlanets(transitField).filter(
     (p) =>
       p !== selected.transitPlanet &&
-      // The natal target can legitimately appear here too (e.g. "Jupiter trine your Pluto"),
-      // so allow it.
-      p !== selected.natalTarget
+      // The natal target can legitimately appear here too (e.g. "Mars conjunct your Sun").
+      p !== selected.natalTarget &&
+      // Other planets named in the breakdown are OK if they are actually in the
+      // current-sky list we passed to the model (not invented).
+      !skyPlanets.has(p)
   );
   if (otherPlanetsInTransitField.length > 0) {
     violations.push(
@@ -151,21 +160,15 @@ export function astrologyFactGuard(
 
   // 2. Aspect mention in astrologyBreakdown.aspectMeaning
   const aspectField = report.astrologyBreakdown.aspectMeaning;
-  const aspectLabel = aspectDramaByName[selected.aspect]?.genZLabel ?? "";
-  const aspectOk =
-    find(aspectField, selected.aspect) ||
-    (aspectLabel.length > 0 && find(aspectField, aspectLabel.split(",")[0].trim()));
+  const aspectOk = aspectMentioned(aspectField, selected.aspect);
   if (!aspectOk) {
     violations.push(
       `astrologyBreakdown.aspectMeaning does not reference the active aspect "${selected.aspect}".`
     );
   }
-  const wrongAspects = findAspects(aspectField).filter((a) => a !== selected.aspect);
-  if (wrongAspects.length > 0) {
-    violations.push(
-      `astrologyBreakdown.aspectMeaning mentions a different aspect: ${wrongAspects.join(", ")}.`
-    );
-  }
+  // Do not ban other aspect *words* here — models often contrast ("not a trine, a
+  // conjunction") which would false-positive. The aspectOk check above already
+  // requires the real aspect to appear.
 
   // 3. Natal target in astrologyBreakdown.natalActivation
   const natalField = report.astrologyBreakdown.natalActivation;
@@ -179,6 +182,13 @@ export function astrologyFactGuard(
 
   // 4 + 5. House and rising rules
   const houseTerms = /\b(rising|ascendant)\b/i;
+  /** When birth time is known, only the breakdown fields are held to strict house-number matching — narrative sections often reference other life areas. */
+  const strictHouseFields: Array<[string, string]> = [
+    ["astrologyBreakdown.transit", report.astrologyBreakdown.transit],
+    ["astrologyBreakdown.natalActivation", report.astrologyBreakdown.natalActivation],
+    ["astrologyBreakdown.aspectMeaning", report.astrologyBreakdown.aspectMeaning],
+    ["astrologyBreakdown.houseArea", report.astrologyBreakdown.houseArea ?? ""],
+  ];
   for (const [field, text] of allReportText(report)) {
     if (!ctx.precision.birthTimeKnown) {
       if (houseTerms.test(text)) {
@@ -192,11 +202,14 @@ export function astrologyFactGuard(
           `${field} mentions house ${houses.join(", ")} but birth time is unknown.`
         );
       }
-    } else {
+    }
+  }
+  if (ctx.precision.birthTimeKnown) {
+    const allowed = new Set<number>();
+    if (typeof selected.transitHouse === "number") allowed.add(selected.transitHouse);
+    if (typeof selected.natalHouse === "number") allowed.add(selected.natalHouse);
+    for (const [field, text] of strictHouseFields) {
       const houses = findHouses(text);
-      const allowed = new Set<number>();
-      if (typeof selected.transitHouse === "number") allowed.add(selected.transitHouse);
-      if (typeof selected.natalHouse === "number") allowed.add(selected.natalHouse);
       const wrong = houses.filter((h) => !allowed.has(h));
       if (wrong.length > 0) {
         violations.push(

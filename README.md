@@ -36,7 +36,7 @@ Submit the birth form. With the default `ASTROLOGY_PROVIDER=mock`, you'll get on
 See [.env.local.example](./.env.local.example) for the full list. All keys are server-side only — the browser never touches them.
 
 - `OPENAI_API_KEY` — required for LLM reports. Leave blank to force `fallbackReport` (still uses real workbook voice).
-- `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must support Structured Outputs.
+- `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must be a **Chat Completions** model your account can call and that supports **Structured Outputs** (JSON Schema). If the dev log shows `404 The model ... does not exist`, the ID is wrong or your org does not have access — pick a model from the [OpenAI models list](https://platform.openai.com/docs/models) (for example `gpt-4o-mini`).
 - `ASTROLOGY_PROVIDER` — `mock` (default) or `externalApi`.
 - `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — only needed when `ASTROLOGY_PROVIDER=externalApi`.
 - `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — only used by the external provider's birth-place / timezone enrichment.

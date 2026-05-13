@@ -113,8 +113,13 @@ export async function POST(req: Request) {
       const result = await generateAstroLoreReport(context, { retryReminder: lastReminder });
       const check = checkAll(result, context);
       if (check.ok) {
+        const report = { ...result.report };
+        report.isFallback = false;
+        if (!context.precision.birthTimeKnown && context.precision.note) {
+          report.precisionNote = context.precision.note;
+        }
         const payload: GenerateReportResponse = {
-          report: result.report,
+          report,
           context,
           selectedTransit: result.selectedTransit,
         };
