@@ -1,18 +1,15 @@
 // Deterministic fallback report. Used when the LLM call fails repeatedly
 // (no API key, network error, or two consecutive guard violations).
 //
-// Pulls voice from the workbook so the fallback still sounds like Astro Lore
-// — just less specific than an LLM-generated chapter.
+// Copy is composed here — not pasted from workbook hook starters — so the
+// fallback matches basic voice rules (no "be like", readable aspect grammar).
 
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
-import type { PlanetSignCombo } from "@/lib/data/planetSignCombos";
+import type { AspectName } from "@/lib/data/aspectDrama";
 import { aspectDramaByName } from "@/lib/data/aspectDrama";
-import { comboOverrideByKey } from "@/lib/data/comboOverrides";
 import { houseZoneByNumber } from "@/lib/data/houseZones";
 import { natalTargetByName } from "@/lib/data/natalTargets";
-import { planetPersonaByName } from "@/lib/data/planetPersonas";
-import { planetSignComboByKey } from "@/lib/data/planetSignCombos";
 
 /** Workbook strings often use third person — user-facing fallback stays second person. */
 function yourVoice(s: string): string {
@@ -25,92 +22,144 @@ function yourVoice(s: string): string {
     .replace(/\bthey\b/gi, "you");
 }
 
-function comboBody(combo: PlanetSignCombo | null): string {
-  if (!combo) return "";
-  // `plainBehavior` often repeats the hook's "Planet in Sign" and has awkward grammar;
-  // `genZComboPersonality` is the readable one-liner from the workbook.
-  return combo.genZComboPersonality.trim();
+function spokenAspectWord(aspect: AspectName): string {
+  if (aspect === "conjunction") return "conjunct";
+  if (aspect === "opposition") return "opposite";
+  return aspect;
+}
+
+/** "Neptune is conjunct your natal Moon" / "Mars is square your natal Sun" */
+function aspectCopulaPhrase(aspect: AspectName): string {
+  if (aspect === "conjunction") return "is conjunct";
+  if (aspect === "opposition") return "is opposite";
+  return `is ${aspect}`;
+}
+
+function behaviorPlainSecondPerson(aspect: AspectName): string {
+  switch (aspect) {
+    case "conjunction":
+      return "Two chart themes sit on the same switch, so reactions and instincts can spike together before you have language for them.";
+    case "square":
+      return "Two needs disagree under pressure, so small irritations can feel bigger than the moment that triggered them.";
+    case "opposition":
+      return "A theme keeps showing up through another person or situation before you fully own it on your side.";
+    case "trine":
+      return "Related habits run with low friction, which can make the pattern feel automatic — even when you should still choose it on purpose.";
+    case "sextile":
+      return "There is a workable opening here, but it only becomes real if you move on it instead of waiting for proof.";
+    default:
+      return "This contact is asking for a clearer read on what you do when the stakes rise.";
+  }
+}
+
+function aspectMeaningPlain(
+  aspect: AspectName,
+  transitPlanet: string,
+  natalLabel: string
+): string {
+  switch (aspect) {
+    case "conjunction":
+      return (
+        "Conjunction means the two symbols are stacked together. " +
+        `${transitPlanet} is not observing your ${natalLabel} from a distance; it is sitting directly on that natal point.`
+      );
+    case "square":
+      return (
+        "A square is friction between two needs. " +
+        `${transitPlanet} and your ${natalLabel} are pulling in different directions, so compromise can feel like a cost, not a relief.`
+      );
+    case "opposition":
+      return (
+        "An opposition stretches one theme across another person or outside event. " +
+        `${transitPlanet} opposite your ${natalLabel} can read as push–pull, projection, or a fight you keep replaying.`
+      );
+    case "trine":
+      return (
+        "A trine is flow with little resistance. " +
+        `${transitPlanet} trine your ${natalLabel} makes related moves feel easy — which can also mean you barely notice you are doing them.`
+      );
+    case "sextile":
+      return (
+        "A sextile is a small, usable opening. " +
+        `${transitPlanet} sextile your ${natalLabel} is a green light that still needs you to act, not just notice.`
+      );
+    default:
+      return `${transitPlanet} and your ${natalLabel} are tied by a ${aspect} aspect — same headline transit as your chart facts.`;
+  }
+}
+
+function natalPlainLabel(target: RankedTransit["natalTarget"]): string {
+  return target === "Ascendant" ? "Ascendant" : target;
 }
 
 export function fallbackReport(
   ctx: AstrologyContext,
   selected: RankedTransit
 ): AstroLoreReport {
-  const persona = planetPersonaByName[selected.transitPlanet];
   const aspect = aspectDramaByName[selected.aspect];
   const natal = natalTargetByName[selected.natalTarget];
-  const combo =
-    comboOverrideByKey[`${selected.transitPlanet}|${selected.transitSign}`] ??
-    null;
-  const generic = planetSignComboByKey[`${selected.transitPlanet}|${selected.transitSign}`] ?? null;
+  const housesKnown = ctx.natal.housesKnown && ctx.precision.birthTimeKnown;
   const houseInfo =
-    typeof selected.transitHouse === "number"
+    housesKnown && typeof selected.transitHouse === "number"
       ? houseZoneByNumber[selected.transitHouse]
       : null;
 
-  const hook =
-    combo?.beLikeStarter ??
-    generic?.hookStarter ??
-    `${selected.transitPlanet} ${selected.aspect} your ${selected.natalTarget} be like:`;
+  const tp = selected.transitPlanet;
+  const ts = selected.transitSign;
+  const nt = selected.natalTarget;
+  const ntLabel = natalPlainLabel(nt);
+  const spoken = spokenAspectWord(selected.aspect);
+  const lead = `${tp} ${spoken} your ${ntLabel}`;
+  const natalSignClause = selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : "";
 
-  let behavior: string;
-  if (combo?.behaviorBank?.trim()) {
-    behavior = yourVoice(combo.behaviorBank.trim());
-  } else if (generic) {
-    behavior = yourVoice(comboBody(generic));
-  } else {
-    const raw = `${persona?.doesInOutputs ?? "showing up"} in a way that hits your ${natal?.partOfUserHit ?? String(selected.natalTarget).toLowerCase()}.`;
-    behavior = yourVoice(raw);
-  }
+  const chapterTitle = `When ${tp} meets your ${ntLabel}`;
+  const coreTopic = natal?.partOfUserHit
+    ? yourVoice(natal.partOfUserHit.trim())
+    : `how you work with ${ntLabel}`;
+  const plainMeaning = yourVoice((aspect?.plainMeaning ?? "this contact is active in your chart right now.").trim());
 
-  const truth = yourVoice(
-    (
-      combo?.underneathTruth ??
-      `${aspect?.behaviorCue ?? "The pattern wants a real reaction, not a clean one."}`
-    ).trim()
-  );
+  const oneLineSummary = `${lead} is turning the volume up on ${coreTopic}. ${plainMeaning.charAt(0).toUpperCase() + plainMeaning.slice(1)}${plainMeaning.endsWith(".") ? "" : "."}`.trim();
+
+  const currentChapter = `${behaviorPlainSecondPerson(selected.aspect)} You notice it in the everyday stuff: how you respond, what you avoid saying, and what you do right after you feel exposed.`.trim();
+
+  const astroLore = `${yourVoice(`With ${lead}, you are not imagining the pressure — you are living it.`)} Watch for how you escalate, downplay, or hide the stake when someone names what you are actually feeling.`.trim();
+
+  const whyThisIsShowingUp = `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}, so the part of you tied to ${coreTopic} is under direct sky pressure right now.`.trim();
 
   const houseLine =
-    ctx.precision.birthTimeKnown && houseInfo
+    housesKnown && houseInfo
       ? yourVoice(
           `You feel this loudest in your ${houseInfo.house}th house (${houseInfo.genZLabel}) — ${houseInfo.whereItShowsUp}.`
         )
       : null;
 
-  const natalFlavor = yourVoice(
-    (natal?.genZTranslation ?? "").trim()
-  );
+  const sourceMaterial = `Your natal ${ntLabel}${natalSignClause} anchors this read. This transit is about ${coreTopic}.`.trim();
 
-  const chapterBody = `${hook} ${behavior}`.replace(/\s+/g, " ").trim();
-  const loreBlock = `${chapterBody} ${truth}`.replace(/\s+/g, " ").trim();
+  const currentSky = `Right now ${tp} is in ${ts}${
+    housesKnown && typeof selected.transitHouse === "number"
+      ? `, moving through your ${selected.transitHouse}th house`
+      : ""
+  }.`.trim();
+
+  const transitBreakdown = `${tp} in ${ts} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}.`.trim();
+
+  const natalActivation = `${ntLabel} is your ${natal?.partOfUserHit ?? "personal point"}.`.trim();
 
   return {
-    chapterTitle: `${selected.transitPlanet} ${selected.aspect} your ${selected.natalTarget}`,
-    oneLineSummary: chapterBody,
-    sourceMaterial: `Your natal ${selected.natalTarget}${
-      selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : ""
-    } is what this transit is pressing on. ${natalFlavor}`.trim(),
-    currentSky: `Right now ${selected.transitPlanet} is in ${selected.transitSign}${
-      ctx.precision.birthTimeKnown && typeof selected.transitHouse === "number"
-        ? `, crossing your ${selected.transitHouse}th house`
-        : ""
-    }.`,
-    currentChapter: chapterBody,
-    astroLore: loreBlock,
-    whyThisIsShowingUp:
-      `${selected.transitPlanet} (${persona?.genZLabel ?? "the sky"}) is ${selected.aspect} your natal ${selected.natalTarget}. ` +
-      `That exact contact is why this chapter is yours right now.`,
+    chapterTitle,
+    oneLineSummary,
+    sourceMaterial,
+    currentSky,
+    currentChapter,
+    astroLore,
+    whyThisIsShowingUp,
     astrologyBreakdown: {
-      transit: `${selected.transitPlanet} in ${selected.transitSign} is ${selected.aspect} your natal ${selected.natalTarget}${
-        selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : ""
-      }.`,
-      natalActivation: `${selected.natalTarget} is your ${natal?.partOfUserHit ?? "personal point"}${natalFlavor ? ` — ${natalFlavor}` : ""}`.trim(),
+      transit: transitBreakdown,
+      natalActivation,
       houseArea: houseLine,
-      aspectMeaning: yourVoice(
-        `${selected.aspect}: ${aspect?.dramaType ?? "drama"}. ${aspect?.behaviorCue ?? ""}`.trim()
-      ),
+      aspectMeaning: aspectMeaningPlain(selected.aspect, tp, ntLabel),
     },
-    tags: [selected.transitPlanet.toLowerCase(), selected.aspect, String(selected.natalTarget).toLowerCase()],
+    tags: [tp.toLowerCase(), selected.aspect, String(nt).toLowerCase()],
     intensity: Math.min(10, Math.max(1, Math.round(selected.score / 8))),
     precisionNote: ctx.precision.note,
     isFallback: true,
