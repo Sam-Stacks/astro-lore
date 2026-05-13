@@ -4,10 +4,11 @@
 //   1. Zod-validate the birth form input.
 //   2. Build the AstrologyContext via the provider adapter.
 //   3. Call OpenAI Structured Outputs to produce an AstroLoreReport.
-//   4. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
-//   5. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
-//   6. On second failure (either guard), return the deterministic fallbackReport.
-//   7. Return { report, context, selectedTransit } so the UI can render facts.
+//   4. Run headlineVoiceCheck. On hit, retry once with a targeted reminder.
+//   5. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
+//   6. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
+//   7. On second failure (any guard), return the deterministic fallbackReport.
+//   8. Return { report, context, selectedTransit } so the UI can render facts.
 //
 // All secrets stay server-side. The browser never touches OpenAI or vendor keys.
 
@@ -24,6 +25,10 @@ import {
   formatBannedPhraseReminder,
 } from "@/lib/lore/bannedPhraseCheck";
 import {
+  headlineVoiceCheck,
+  formatHeadlineVoiceReminder,
+} from "@/lib/lore/headlineVoiceCheck";
+import {
   astrologyFactGuard,
   formatFactGuardReminder,
 } from "@/lib/lore/astrologyFactGuard";
@@ -39,6 +44,7 @@ function checkAll(
   ctx: AstrologyContext
 ):
   | { ok: true }
+  | { ok: false; reminder: string; failed: "voice"; voiceReasons: string[] }
   | {
       ok: false;
       reminder: string;
@@ -47,6 +53,15 @@ function checkAll(
       bannedViolations: Array<{ field: string; phrase: string }>;
     }
   | { ok: false; reminder: string; failed: "fact" } {
+  const voiceCheck = headlineVoiceCheck(result.report);
+  if (!voiceCheck.ok) {
+    return {
+      ok: false,
+      reminder: formatHeadlineVoiceReminder(voiceCheck.reasons),
+      failed: "voice",
+      voiceReasons: voiceCheck.reasons,
+    };
+  }
   const styleCheck = bannedPhraseCheck(result.report);
   if (!styleCheck.ok) {
     return {
@@ -194,6 +209,7 @@ export async function POST(req: Request) {
       didOpenAICallStart: false,
       didOpenAICallSucceed: false,
       didZodValidate: false,
+      headlineVoiceCheck: "skipped",
       bannedPhraseCheck: "skipped",
       astrologyFactGuard: "skipped",
       fallbackReason,
@@ -207,8 +223,9 @@ export async function POST(req: Request) {
   }
 
   let lastReminder: string | undefined;
-  let lastGuardFailure: "banned" | "fact" | undefined;
+  let lastGuardFailure: "voice" | "banned" | "fact" | undefined;
   let lastBannedMatchedPhrases: string[] = [];
+  let lastVoiceReasons: string[] = [];
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -224,6 +241,7 @@ export async function POST(req: Request) {
           didOpenAICallStart: true,
           didOpenAICallSucceed: true,
           didZodValidate: true,
+          headlineVoiceCheck: "pass",
           bannedPhraseCheck: "pass",
           astrologyFactGuard: "pass",
           fallbackReason: "none",
@@ -248,6 +266,13 @@ export async function POST(req: Request) {
       }
 
       lastGuardFailure = check.failed;
+      if (!check.ok && check.failed === "voice") {
+        lastVoiceReasons = check.voiceReasons;
+        console.warn(
+          "[generate-report] headline voice check failed:",
+          check.voiceReasons.join(" | ")
+        );
+      }
       if (!check.ok && check.failed === "banned") {
         lastBannedMatchedPhrases = check.bannedMatchedPhrases;
         console.warn(
@@ -265,10 +290,14 @@ export async function POST(req: Request) {
         didOpenAICallStart: true,
         didOpenAICallSucceed: true,
         didZodValidate: true,
+        headlineVoiceCheck: check.failed === "voice" ? "fail" : "pass",
         bannedPhraseCheck: check.failed === "banned" ? "fail" : "pass",
         astrologyFactGuard: check.failed === "fact" ? "fail" : "pass",
         fallbackReason: "none",
         guardFailed: check.failed,
+        ...(check.ok === false && check.failed === "voice"
+          ? { voiceReasons: check.voiceReasons }
+          : {}),
         ...(check.ok === false && check.failed === "banned"
           ? {
               bannedMatchedPhrases: check.bannedMatchedPhrases,
@@ -291,6 +320,7 @@ export async function POST(req: Request) {
         didOpenAICallStart: true,
         didOpenAICallSucceed: false,
         didZodValidate: false,
+        headlineVoiceCheck: "skipped",
         bannedPhraseCheck: "skipped",
         astrologyFactGuard: "skipped",
         fallbackReason,
@@ -317,11 +347,13 @@ export async function POST(req: Request) {
     didOpenAICallStart: true,
     didOpenAICallSucceed: true,
     didZodValidate: true,
+    headlineVoiceCheck: lastGuardFailure === "voice" ? "fail_last" : "unknown",
     bannedPhraseCheck: lastGuardFailure === "banned" ? "fail_last" : "unknown",
     astrologyFactGuard: lastGuardFailure === "fact" ? "fail_last" : "unknown",
     fallbackReason,
     lastGuardFailure: lastGuardFailure ?? "unknown",
     ...(lastBannedMatchedPhrases.length > 0 ? { bannedMatchedPhrasesLast: lastBannedMatchedPhrases } : {}),
+    ...(lastVoiceReasons.length > 0 ? { voiceReasonsLast: lastVoiceReasons } : {}),
   });
   return jsonResponse(buildFallback(context, selected), {
     headers: {

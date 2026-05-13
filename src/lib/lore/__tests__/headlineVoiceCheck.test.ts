@@ -1,0 +1,69 @@
+import { describe, it, expect } from "vitest";
+import { headlineVoiceCheck, formatHeadlineVoiceReminder } from "@/lib/lore/headlineVoiceCheck";
+import type { AstroLoreReport } from "@/lib/lore/types";
+
+function minimalReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
+  return {
+    chapterTitle: "T",
+    oneLineSummary: "S",
+    sourceMaterial: "x",
+    currentSky: "x",
+    currentChapter: "x",
+    astroLore: "x",
+    whyThisIsShowingUp: "x",
+    astrologyBreakdown: {
+      transit: "x",
+      natalActivation: "x",
+      houseArea: null,
+      aspectMeaning: "x",
+    },
+    tags: ["a"],
+    intensity: 5,
+    precisionNote: null,
+    isFallback: false,
+    ...overrides,
+  };
+}
+
+describe("headlineVoiceCheck", () => {
+  it("passes clean headline and summary", () => {
+    const r = minimalReport({
+      chapterTitle: "The Friendship Fog Chapter",
+      oneLineSummary: "Neptune conjunct your Moon is blurring how you read the group chat.",
+    });
+    expect(headlineVoiceCheck(r).ok).toBe(true);
+  });
+
+  it("fails chapterTitle with be like", () => {
+    const r = minimalReport({
+      chapterTitle: "Neptune in Aries be like: chaos",
+      oneLineSummary: "Fine line here.",
+    });
+    const c = headlineVoiceCheck(r);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("be like"))).toBe(true);
+  });
+
+  it("fails oneLineSummary with be like", () => {
+    const r = minimalReport({
+      chapterTitle: "Ok",
+      oneLineSummary: "Mars in Leo be like: yelling at the group chat.",
+    });
+    expect(headlineVoiceCheck(r).ok).toBe(false);
+  });
+
+  it("fails oneLineSummary with things get intense", () => {
+    const r = minimalReport({
+      chapterTitle: "Ok",
+      oneLineSummary: "When things get intense you spiral.",
+    });
+    expect(headlineVoiceCheck(r).ok).toBe(false);
+  });
+
+  it("formatHeadlineVoiceReminder includes reasons", () => {
+    const t = formatHeadlineVoiceReminder(['chapterTitle must not contain "vibes".']);
+    expect(t).toContain("vibes");
+    expect(t).toContain("Neptune conjunct your Moon");
+  });
+});

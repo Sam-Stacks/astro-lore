@@ -10,7 +10,7 @@
 // houses/rising cannot be claimed when birth time is unknown.
 
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
-import { aspectDramaByName } from "@/lib/data/aspectDrama";
+import { aspectDramaByName, type AspectName } from "@/lib/data/aspectDrama";
 import { bannedPhraseStrings } from "@/lib/data/bannedPhrases";
 import { comboOverrideByKey } from "@/lib/data/comboOverrides";
 import { houseZoneByNumber } from "@/lib/data/houseZones";
@@ -25,6 +25,13 @@ export type PromptContext = {
   user: string;
   selectedTransit: RankedTransit;
 };
+
+/** Natural wording for the transit lead-in (e.g. Neptune conjunct your Moon). */
+function spokenAspectWord(aspect: AspectName): string {
+  if (aspect === "conjunction") return "conjunct";
+  if (aspect === "opposition") return "opposite";
+  return aspect;
+}
 
 function comboBlock(planet: string, sign: string): string {
   const key = `${planet}|${sign}`;
@@ -63,6 +70,8 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
   const natalHouseInfo =
     typeof top.natalHouse === "number" ? houseZoneByNumber[top.natalHouse] : null;
 
+  const transitLeadIn = `${top.transitPlanet} ${spokenAspectWord(top.aspect)} your ${top.natalTarget}`;
+
   const transitSummary =
     `${top.transitPlanet} in ${top.transitSign}` +
     (typeof top.transitHouse === "number" ? ` (in your ${top.transitHouse}th house)` : "") +
@@ -97,6 +106,14 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     "QUALITY BAR:",
     promptTemplate.qualityBar,
     "",
+    "VOICE — TOP OF REPORT (chapterTitle, oneLineSummary, currentChapter, astroLore):",
+    "- chapterTitle: a short, memorable chapter name (like a TV episode title). Never use \"Planet in Sign be like:\". Never use the phrase \"be like\" in chapterTitle. Never use \"vibes\" in chapterTitle.",
+    "- oneLineSummary: start by naming the real transit in plain English early in the sentence. Never use \"be like\" in oneLineSummary. Use this lead pattern (adjust words as needed): \"" +
+      transitLeadIn +
+      " is …\" where the rest is a clear behavioral read. No vague filler: avoid \"vibes\", \"things get intense\", \"who even knows\".",
+    "- currentChapter + astroLore: read as one coherent chapter, not a collage of workbook scraps. At most one slang or metaphor per sentence. State the transit (planet + aspect + natal target) early in currentChapter. Keep Gen Z readable but emotionally legible.",
+    "- Do not paste rule-pack hook starters or combo \"be like\" lines verbatim into chapterTitle or oneLineSummary if they would break the rules above.",
+    "",
     "CRITICAL FACT RULES:",
     "- You are interpreting astrology facts that are already chosen. Do not invent or substitute a different transit, aspect, planet, sign, or natal target.",
     "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
@@ -119,6 +136,7 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     `Current sky time (UTC): ${ctx.currentSky.dateTimeISO}`,
     "",
     "FACTS (selected headline transit only — do not invent or substitute; do not discuss any other transit in the main report fields):",
+    `- Lead-in phrase (use early in oneLineSummary and currentChapter): ${transitLeadIn}`,
     `- ${transitSummary}`,
     `- Natal target ${top.natalTarget} (${natal?.partOfUserHit ?? "personal point"}): ${natal?.genZTranslation ?? ""}`,
     `- Aspect "${top.aspect}" = ${aspectInfo?.dramaType ?? ""} — ${aspectInfo?.behaviorCue ?? ""}`,
