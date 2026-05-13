@@ -38,7 +38,6 @@ export function formatHeadlineVoiceReminder(reasons: string[]): string {
   return (
     `Your previous JSON failed headline/voice rules:\n${bullets}\n\n` +
     `Rewrite chapterTitle as a short chapter name (no "be like", no "vibes"). ` +
-    `Rewrite oneLineSummary to lead with the real transit in plain English (e.g. "Neptune conjunct your Moon is …") using the FACTS line, with no vague filler. ` +
-    `Tighten currentChapter and astroLore: coherent, at most one slang/metaphor per sentence, state the transit early, no slang collage.`
+    `Rewrite oneLineSummary to lead with the real transit in plain English (e.g. "Neptune conjunct your Moon is …") using the FACTS line, with no vague filler.`
   );
 }
