@@ -95,13 +95,15 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     "- You are interpreting astrology facts that are already chosen. Do not invent or substitute a different transit, aspect, planet, sign, or natal target.",
     "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
     "- Do not name a planet, sign, or house that is not in the FACTS section.",
-    "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, and every astrologyBreakdown field (transit, natalActivation, houseArea, aspectMeaning), discuss ONLY the selected headline transit from the FACTS block. Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
+    "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, sourceMaterial, and every astrologyBreakdown field (transit, natalActivation, houseArea, aspectMeaning), discuss ONLY the selected headline transit from the FACTS block — except sourceMaterial, which must describe ONLY the activated natal baseline (see below). Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
+    "- sourceMaterial (natal baseline only): Write 1–2 sentences in second person (you/your). Name your natal point being lit up (the natal target from FACTS) and include its sign in plain language when that sign is in the facts (e.g. \"Your natal Sun in Cancer is the source material here: …\"). Explain what that point is in real life — instincts, needs, how you protect yourself — grounded in the natal target line from FACTS, not generic labels. Never output placeholders like \"Astrology Facts\", \"Natal chart\", or \"Source material\" as the whole field. Do not mention other transits here either.",
     `- ${precisionLine}`,
     "",
     "OUTPUT:",
     "Return a single JSON object that exactly matches the AstroLoreReport schema you have been bound to. " +
       "Every required field must be present. The currentChapter and astroLore fields should read like " +
-      "an AstroTweets atom — hook + behavior + truth — not a paragraph of horoscope filler.",
+      "an AstroTweets atom — hook + behavior + truth — not a paragraph of horoscope filler. " +
+      "The sourceMaterial field must read like a concrete natal baseline paragraph, not a section title.",
   ].join("\n");
 
   const userParts: string[] = [

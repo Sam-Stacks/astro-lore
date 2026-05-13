@@ -5,6 +5,8 @@
 //   1. Transit planet — astrologyBreakdown.transit must reference the active
 //      transit planet, and must NOT reference a different planet as the
 //      transit-actor.
+//   1b. Main fields + sourceMaterial must not reference other ranked transits.
+//   1c. sourceMaterial must be substantive (natal baseline), not placeholders.
 //   2. Aspect — astrologyBreakdown.aspectMeaning must reference the active
 //      aspect (or its workbook label).
 //   3. Natal target — astrologyBreakdown.natalActivation must reference the
@@ -143,6 +145,20 @@ function mainTransitFocusFields(report: AstroLoreReport): Array<[string, string]
   ];
 }
 
+/** Same one-transit isolation as main fields, plus sourceMaterial (natal baseline must not leak other transits). */
+function transitIsolationFields(report: AstroLoreReport): Array<[string, string]> {
+  return [...mainTransitFocusFields(report), ["sourceMaterial", report.sourceMaterial]];
+}
+
+const GENERIC_SOURCE_MATERIAL = new Set([
+  "astrology facts",
+  "natal chart",
+  "source material",
+  "the natal chart",
+  "your natal chart",
+  "horoscope",
+]);
+
 /** Transit planets from non-headline ranked transits (unique). Omits same-planet rows (combo guard) and the selected natal target when it is another transit's actor (e.g. Mars→Sun headline vs Venus→Sun). */
 function secondaryTransitActorPlanets(
   ctx: AstrologyContext,
@@ -197,14 +213,17 @@ export function astrologyFactGuard(
     );
   }
 
-  // 1b. Main report must not discuss other ranked transits (one transit at a time).
+  // 1b. Main report + sourceMaterial must not discuss other ranked transits (one transit at a time).
   const secondaryActors = secondaryTransitActorPlanets(ctx, selected);
   const secondaryRanked = ctx.rankedTransits.slice(1);
-  for (const [field, text] of mainTransitFocusFields(report)) {
+  for (const [field, text] of transitIsolationFields(report)) {
     for (const planet of secondaryActors) {
       if (find(text, planet)) {
         violations.push(
-          `${field} mentions "${planet}", a transit actor from a non-selected ranked transit — only the selected transit may appear in this field.`
+          `${field} mentions "${planet}", a transit actor from a non-selected ranked transit — ` +
+            (field === "sourceMaterial"
+              ? "keep sourceMaterial on the activated natal baseline only; do not discuss other transits."
+              : "only the selected transit may appear in this field.")
         );
       }
     }
@@ -215,6 +234,35 @@ export function astrologyFactGuard(
         );
       }
     }
+  }
+
+  // 1c. sourceMaterial must describe the activated natal baseline (not placeholders).
+  const sm = report.sourceMaterial.trim();
+  if (sm.length < 20) {
+    violations.push(
+      "sourceMaterial is too short — write at least a full sentence naming the natal target and what it represents in plain language."
+    );
+  }
+  if (GENERIC_SOURCE_MATERIAL.has(sm.toLowerCase())) {
+    violations.push(
+      `sourceMaterial is a generic placeholder — replace it with a concrete you/your description of natal ${selected.natalTarget}.`
+    );
+  }
+  if (selected.natalTarget === "Ascendant") {
+    if (!/\b(ascendant|rising)\b/i.test(sm)) {
+      violations.push(
+        'sourceMaterial must name the activated point (e.g. "rising" or "ascendant") when the natal target is the Ascendant.'
+      );
+    }
+  } else if (!find(sm, selected.natalTarget)) {
+    violations.push(
+      `sourceMaterial must name the natal target "${selected.natalTarget}" (the point this transit is lighting up).`
+    );
+  }
+  if (selected.natalTargetSign && !find(sm, selected.natalTargetSign)) {
+    violations.push(
+      `sourceMaterial must include the natal target's sign "${selected.natalTargetSign}" when that sign is in the astrology context.`
+    );
   }
 
   // 2. Aspect mention in astrologyBreakdown.aspectMeaning
@@ -283,6 +331,9 @@ export function astrologyFactGuard(
   for (const p of ctx.natal.planets) {
     natalBySigns.set(p.planet, p.sign);
   }
+  const strictTransitSkyFieldNames = new Set(
+    transitIsolationFields(report).map(([name]) => name)
+  );
   for (const [field, text] of allReportText(report)) {
     const claims = findPlanetInSignClaims(text);
     for (const { planet, sign } of claims) {
@@ -291,10 +342,10 @@ export function astrologyFactGuard(
       const transitMatch = ctx.currentSky.transitingPlanets.find(
         (t) => t.planet === planet && t.sign === sign
       );
-      const mainFocusField = mainTransitFocusFields(report).some(([n]) => n === field);
+      const strictTransitSky = strictTransitSkyFieldNames.has(field);
       const transitOk =
         transitMatch &&
-        (!mainFocusField || transitMatch.planet === selected.transitPlanet);
+        (!strictTransitSky || transitMatch.planet === selected.transitPlanet);
       if (actual !== sign && !transitOk) {
         violations.push(
           `${field} claims "${planet} in ${sign}" but the natal chart has ${planet} in ${actual} and no allowed transit match for this field.`
@@ -312,5 +363,6 @@ export function formatFactGuardReminder(violations: string[]): string {
     ...violations.map((v) => `  - ${v}`),
     "Use only the facts already provided in the brief. Do not substitute planets, aspects, signs, or houses.",
     "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
+    "Make sourceMaterial a concrete natal-baseline paragraph about the activated natal target (you/your), not a section title.",
   ].join("\n");
 }
