@@ -14,9 +14,10 @@ import { natalTargetByName } from "@/lib/data/natalTargets";
 import { planetPersonaByName } from "@/lib/data/planetPersonas";
 import { planetSignComboByKey } from "@/lib/data/planetSignCombos";
 
-/** Workbook strings sometimes use "their" — user-facing fallback should stay second person. */
+/** Workbook strings often use third person — user-facing fallback stays second person. */
 function yourVoice(s: string): string {
   return s
+    .replace(/\bthe user\b/gi, "you")
     .replace(/\btheir\b/gi, "your")
     .replace(/\bthem\b/gi, "you")
     .replace(/\bthey're\b/gi, "you're")
@@ -54,20 +55,26 @@ export function fallbackReport(
 
   let behavior: string;
   if (combo?.behaviorBank?.trim()) {
-    behavior = combo.behaviorBank.trim();
+    behavior = yourVoice(combo.behaviorBank.trim());
   } else if (generic) {
-    behavior = comboBody(generic);
+    behavior = yourVoice(comboBody(generic));
   } else {
-    behavior = `${persona?.doesInOutputs ?? "showing up"} in a way that hits your ${natal?.partOfUserHit ?? String(selected.natalTarget).toLowerCase()}.`;
+    const raw = `${persona?.doesInOutputs ?? "showing up"} in a way that hits your ${natal?.partOfUserHit ?? String(selected.natalTarget).toLowerCase()}.`;
+    behavior = yourVoice(raw);
   }
 
-  const truth =
-    combo?.underneathTruth ??
-    `${aspect?.behaviorCue ?? "The pattern wants a real reaction, not a clean one."}`;
+  const truth = yourVoice(
+    (
+      combo?.underneathTruth ??
+      `${aspect?.behaviorCue ?? "The pattern wants a real reaction, not a clean one."}`
+    ).trim()
+  );
 
   const houseLine =
     ctx.precision.birthTimeKnown && houseInfo
-      ? `You feel this loudest in your ${houseInfo.house}th house (${houseInfo.genZLabel}) — ${houseInfo.whereItShowsUp}.`
+      ? yourVoice(
+          `You feel this loudest in your ${houseInfo.house}th house (${houseInfo.genZLabel}) — ${houseInfo.whereItShowsUp}.`
+        )
       : null;
 
   const natalFlavor = yourVoice(
@@ -99,7 +106,9 @@ export function fallbackReport(
       }.`,
       natalActivation: `${selected.natalTarget} is your ${natal?.partOfUserHit ?? "personal point"}${natalFlavor ? ` — ${natalFlavor}` : ""}`.trim(),
       houseArea: houseLine,
-      aspectMeaning: `${selected.aspect}: ${aspect?.dramaType ?? "drama"}. ${aspect?.behaviorCue ?? ""}`,
+      aspectMeaning: yourVoice(
+        `${selected.aspect}: ${aspect?.dramaType ?? "drama"}. ${aspect?.behaviorCue ?? ""}`.trim()
+      ),
     },
     tags: [selected.transitPlanet.toLowerCase(), selected.aspect, String(selected.natalTarget).toLowerCase()],
     intensity: Math.min(10, Math.max(1, Math.round(selected.score / 8))),
