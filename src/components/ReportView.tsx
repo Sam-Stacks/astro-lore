@@ -1,6 +1,7 @@
 import type { GenerateReportResponse } from "@/lib/lore/types";
+import type { AstrologyContext } from "@/lib/astro/types";
 import { AstrologyFactsPanel } from "@/components/AstrologyFactsPanel";
-import { PrecisionNotice } from "@/components/PrecisionNotice";
+import { NatalSourcePanel } from "@/components/NatalSourcePanel";
 
 export function ReportView({ data }: { data: GenerateReportResponse }) {
   const { report, context, selectedTransit } = data;
@@ -31,7 +32,7 @@ export function ReportView({ data }: { data: GenerateReportResponse }) {
         ) : null}
       </header>
 
-      <PrecisionNotice note={report.precisionNote} />
+      <NatalSourcePanel context={context} reportPrecisionNote={report.precisionNote} />
 
       <Section title="Your source material">
         <p>{report.sourceMaterial}</p>
@@ -73,8 +74,52 @@ export function ReportView({ data }: { data: GenerateReportResponse }) {
         </dl>
       </Section>
 
+      <UpcomingTransitsPeek context={context} />
+
       <AstrologyFactsPanel context={context} selectedTransit={selectedTransit} />
     </article>
+  );
+}
+
+function UpcomingTransitsPeek({ context }: { context: AstrologyContext }) {
+  const rest = context.rankedTransits.slice(1);
+  if (rest.length === 0) return null;
+  const housesKnown = context.natal.housesKnown;
+  return (
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-5">
+      <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">
+        Other active chapters we can read next
+      </h2>
+      <ul className="space-y-3 text-sm text-zinc-300">
+        {rest.map((t, i) => (
+          <li
+            key={`${t.transitPlanet}-${t.aspect}-${t.natalTarget}-${i}`}
+            className="border-b border-zinc-800/60 pb-3 last:border-0 last:pb-0"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-semibold text-zinc-100">{t.transitPlanet}</span>
+              <span className="text-zinc-500">{t.aspect}</span>
+              <span className="text-zinc-400">natal {t.natalTarget}</span>
+              <span className="text-zinc-600">· score {t.score}</span>
+            </div>
+            {housesKnown &&
+            (typeof t.transitHouse === "number" || typeof t.natalHouse === "number") ? (
+              <div className="mt-1 text-xs text-zinc-500">
+                {typeof t.transitHouse === "number" ? (
+                  <span>Transit house {t.transitHouse}</span>
+                ) : null}
+                {typeof t.transitHouse === "number" && typeof t.natalHouse === "number" ? (
+                  <span> · </span>
+                ) : null}
+                {typeof t.natalHouse === "number" ? (
+                  <span>Natal house {t.natalHouse}</span>
+                ) : null}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
