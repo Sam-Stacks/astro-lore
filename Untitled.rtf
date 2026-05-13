@@ -1,0 +1,563 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\froman\fcharset0 Times-Roman;}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs24 \cf0 \expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 \
+\
+# What I verified\
+\
+## 1. The architecture recommendation is still correct\
+\
+Your Astro Lore system should stay separated into:\
+\
+```txt\
+Astrology facts provider\
+        \uc0\u8595 \
+Transit ranking / normalization\
+        \uc0\u8595 \
+Astro Lore output engine\
+        \uc0\u8595 \
+UI report experience\
+```\
+\
+That is still the fastest and safest path.\
+\
+The LLM should **not** calculate astrology. It should receive structured astrology facts and translate them into the Astro Lore report.\
+\
+---\
+\
+## 2. API-first is the fastest real-calculation path\
+\
+There are current astrology APIs that can return the kind of data Astro Lore needs.\
+\
+**AstrologyAPI\'92s natal transits endpoint** says it returns transit date, ascendant, transit relations, transit planet, natal planet, aspect type, start/end times, retrograde status, transit sign, and natal house. ([astrologyapi.com][2])\
+\
+Its request fields include birth day, month, year, hour, minute, latitude, longitude, timezone, and house type; it also lists Placidus as the default house system with options like Koch, Topocentric, Equal House, and Whole Sign. ([astrologyapi.com][2])\
+\
+**AstroAPI Cloud** also has a `/api/calc/transit` endpoint that calculates planetary transits over a natal chart for a specified time period. ([docs.astroapi.cloud][3]) Its request body supports birth location, transit date range, transit location, house system, points, orbs, and aspects, which fits the adapter approach well. ([docs.astroapi.cloud][3])\
+\
+So the fastest MVP should be:\
+\
+```txt\
+mockProvider first\
+externalApiProvider second\
+Swiss/custom engine later\
+```\
+\
+---\
+\
+## 3. Do not use a basic horoscope API\
+\
+Aztro is not enough for Astro Lore. Its docs describe it as a daily sun-sign horoscope API for yesterday/today/tomorrow, with fields like lucky number, lucky color, mood, compatibility, and description. ([aztro.readthedocs.io][4])\
+\
+That is the exact thing Astro Lore should **not** become.\
+\
+Astro Lore needs **transit-to-natal facts**, not daily Aries/Taurus/Gemini text.\
+\
+---\
+\
+## 4. Birth city needs geocoding and timezone handling\
+\
+For real chart calculations, the user\'92s birth city has to become:\
+\
+```txt\
+birth city/place \uc0\u8594  latitude + longitude \u8594  timezone / UTC offset at birth time\
+```\
+\
+Geoapify\'92s geocoding docs confirm it converts addresses into coordinates and returns confidence data to help evaluate result correctness. ([apidocs.geoapify.com][5])\
+\
+Google\'92s Time Zone API accepts latitude/longitude plus a timestamp and returns timezone information, including the offset data needed for that location/date. ([Google for Developers][6])\
+\
+**Important correction:** current user location should not be required for the MVP unless you want a separate \'93current local sky\'94 chart. For a personal transit-to-natal report, you can usually use the current date/time plus the natal chart. Some APIs require a transit location object, but AstroAPI notes transit timezone/location can default to natal timezone/location. ([docs.astroapi.cloud][3])\
+\
+---\
+\
+## 5. Next.js API routes are a good fit\
+\
+Next.js App Router Route Handlers are designed for custom request handlers inside the `app` directory and use standard Web `Request` / `Response` APIs. ([Next.js][7])\
+\
+So this is a good route:\
+\
+```txt\
+src/app/api/generate-report/route.ts\
+```\
+\
+That route can safely call:\
+\
+```txt\
+Astrology provider\
+OpenAI\
+banned phrase checker\
+report schema validator\
+```\
+\
+Do **not** call OpenAI or astrology APIs directly from the browser.\
+\
+---\
+\
+## 6. Use Structured Outputs for the report JSON\
+\
+OpenAI\'92s Structured Outputs feature is specifically meant to make model responses adhere to a supplied JSON Schema, reducing missing keys and invalid output shapes. ([OpenAI Developers][8])\
+\
+So the Cursor script should tell it to use a strict schema, not \'93please return JSON.\'94\
+\
+---\
+\
+## 7. If deploying through Replit, use Secrets\
+\
+Replit\'92s docs say Secrets store and encrypt sensitive information such as API keys and make them available as environment variables, avoiding hard-coded secrets in the codebase. ([Replit Docs][9])\
+\
+So the script should include:\
+\
+```txt\
+OPENAI_API_KEY\
+ASTROLOGY_API_KEY\
+ASTROLOGY_PROVIDER\
+GEOAPIFY_API_KEY\
+GOOGLE_TIMEZONE_API_KEY\
+```\
+\
+as environment variables, not hardcoded values.\
+\
+---\
+\
+# I also checked your uploaded workbook\
+\
+Your workbook is already structured like a usable rule pack. It has the right sheets:\
+\
+```txt\
+Planet_Personas\
+Sign_Vibes\
+Planet_Sign_Combos\
+House_Zones\
+Aspect_Drama\
+Natal_Targets\
+Combo_Overrides\
+Banned_Phrases\
+Prompt_Template\
+OpenAI_Schema\
+Transit_Builder\
+```\
+\
+The only conceptual correction is naming:\
+\
+```txt\
+Workbook voice system = AstroTweets-style tone layer\
+Public product = Astro Lore\
+```\
+\
+So in code, I would not name the whole app `AstroTweets`. I would name the internal rule pack something like:\
+\
+```txt\
+astroLoreVoicePack\
+astroLoreRulePack\
+toneRules\
+interpretationRules\
+```\
+\
+---\
+\
+# What I would change before giving Cursor the script\
+\
+## Keep\
+\
+```txt\
+Next.js\
+TypeScript\
+Tailwind\
+server-side API route\
+mock astrology provider\
+separate output engine\
+structured JSON report\
+banned phrase scanner\
+raw astrology facts panel\
+```\
+\
+## Add\
+\
+```txt\
+provider adapter interface\
+geocoding utility\
+timezone utility\
+birth-time-unknown precision handling\
+external API placeholder provider\
+transit ranking engine\
+schema validation\
+fixtures/tests for mocked transits\
+```\
+\
+## Remove / delay\
+\
+```txt\
+Swiss Ephemeris implementation\
+3D visuals\
+chart wheel\
+accounts\
+payments\
+archives\
+social sharing\
+compatibility reports\
+daily horoscope feed\
+```\
+\
+---\
+\
+# Cursor-ready script\
+\
+Paste this into Cursor:\
+\
+```txt\
+Build the Astro Lore MVP as a production-shaped prototype.\
+\
+Astro Lore is an interactive personal transit astrology report app. It is not fantasy lore, not a horoscope feed, and not a generic AI spirituality app.\
+\
+The core product is:\
+\
+real astrology facts\
+\uc0\u8594  natal chart + current transits\
+\uc0\u8594  normalized transit context\
+\uc0\u8594  Astro Lore report interpretation\
+\uc0\u8594  emotionally intelligent, Gen Z-readable personal report\
+\
+Important naming:\
+- Public product name: Astro Lore\
+- The uploaded AstroTweets workbook is only the tone/rule engine.\
+- Do not name the app AstroTweets.\
+- Use AstroTweets-style language as the tone layer, but the product output is Astro Lore.\
+\
+Critical rule:\
+The LLM must never invent astrology facts. The LLM only interprets the facts passed into it.\
+\
+Do not build Swiss Ephemeris directly in the MVP. Use a provider adapter so the app can start with mock astrology data and later swap in an external astrology API or a self-hosted calculation engine.\
+\
+Use:\
+- Next.js App Router\
+- TypeScript\
+- Tailwind\
+- Zod\
+- OpenAI server-side API call with structured JSON output\
+- API route at src/app/api/generate-report/route.ts\
+\
+Create this structure:\
+\
+src/app/\
+  page.tsx\
+  api/generate-report/route.ts\
+\
+src/components/\
+  BirthForm.tsx\
+  ReportView.tsx\
+  AstrologyFactsPanel.tsx\
+  PrecisionNotice.tsx\
+  LoadingChapter.tsx\
+\
+src/lib/astro/\
+  types.ts\
+  normalizeAstrology.ts\
+  rankTransits.ts\
+  getAstrologyContext.ts\
+\
+src/lib/astro/providers/\
+  types.ts\
+  mockProvider.ts\
+  externalApiProvider.ts\
+\
+src/lib/location/\
+  geocodeBirthPlace.ts\
+  getTimezoneForBirth.ts\
+\
+src/lib/lore/\
+  types.ts\
+  schemas.ts\
+  rulePack.ts\
+  buildPromptContext.ts\
+  generateAstroLoreReport.ts\
+  bannedPhraseCheck.ts\
+  fallbackReport.ts\
+\
+src/lib/data/\
+  planetPersonas.ts\
+  signVibes.ts\
+  planetSignCombos.ts\
+  houseZones.ts\
+  aspectDrama.ts\
+  natalTargets.ts\
+  comboOverrides.ts\
+  bannedPhrases.ts\
+\
+src/fixtures/\
+  jupiterTrinePluto.json\
+  marsSquareMoon.json\
+  saturnOppositionVenus.json\
+\
+Environment variables:\
+- OPENAI_API_KEY\
+- OPENAI_MODEL\
+- ASTROLOGY_PROVIDER=mock\
+- ASTROLOGY_API_KEY\
+- ASTROLOGY_API_BASE_URL\
+- GEOAPIFY_API_KEY\
+- GOOGLE_TIMEZONE_API_KEY\
+\
+The form should collect:\
+- name\
+- birth date\
+- birth time\
+- birth time unknown checkbox\
+- birth city/place\
+- output language\
+\
+Do not require current location in the MVP.\
+Use current date/time on the server for transits.\
+If an external astrology API requires transit location, default transit location to natal/birth location for now.\
+\
+Birth time rules:\
+- If birth time is known, allow rising sign, houses, and house-specific language.\
+- If birth time is unknown, still generate a report, but do not claim exact rising sign or house placements.\
+- In birth-time-unknown mode, include a precision note explaining that houses/rising are less precise.\
+\
+AstrologyContext type should look like:\
+\
+type AstrologyContext = \{\
+  user: \{\
+    name: string;\
+    birthTimeKnown: boolean;\
+    outputLanguage: string;\
+  \};\
+  natal: \{\
+    sunSign?: string;\
+    moonSign?: string;\
+    risingSign?: string | null;\
+    housesKnown: boolean;\
+    planets: NatalPlanet[];\
+  \};\
+  currentSky: \{\
+    dateTimeISO: string;\
+    transitingPlanets: TransitPlanet[];\
+  \};\
+  rankedTransits: RankedTransit[];\
+  precision: \{\
+    birthTimeKnown: boolean;\
+    housesReliable: boolean;\
+    note: string | null;\
+  \};\
+\};\
+\
+RankedTransit should include:\
+\
+type RankedTransit = \{\
+  transitPlanet: string;\
+  transitSign: string;\
+  transitHouse?: number | null;\
+  aspect: "conjunction" | "square" | "opposition" | "trine" | "sextile";\
+  natalTarget: string;\
+  natalTargetSign?: string | null;\
+  natalHouse?: number | null;\
+  orbDegrees?: number | null;\
+  applying?: boolean | null;\
+  score: number;\
+  scoreReasons: string[];\
+\};\
+\
+Transit ranking:\
+- outer planets score higher than fast Moon transits\
+- conjunction, square, and opposition score higher than sextile\
+- tighter orb scores higher\
+- natal Sun, Moon, Ascendant, Venus, Mars, and Mercury are more personally readable\
+- applying aspects get a small bonus\
+- house data gets a small bonus\
+- return top 1 to 3 transits, but use the top-ranked transit as the main Current Chapter\
+\
+AstroLoreReport output schema:\
+\
+\{\
+  "chapterTitle": string,\
+  "oneLineSummary": string,\
+  "sourceMaterial": string,\
+  "currentSky": string,\
+  "currentChapter": string,\
+  "astroLore": string,\
+  "whyThisIsShowingUp": string,\
+  "astrologyBreakdown": \{\
+    "transit": string,\
+    "natalActivation": string,\
+    "houseArea": string | null,\
+    "aspectMeaning": string\
+  \},\
+  "tags": string[],\
+  "intensity": number,\
+  "precisionNote": string | null,\
+  "isFallback": boolean\
+\}\
+\
+Report sections shown in UI:\
+1. Your Source Material\
+2. Your Current Sky\
+3. Your Current Chapter\
+4. Your Astro Lore\
+5. Why This Is Showing Up\
+6. Astrology Facts\
+\
+Tone:\
+- modern\
+- emotionally intelligent\
+- social-native\
+- specific\
+- funny when appropriate\
+- plain English\
+- personal, not generic\
+- grounded in the provided astrology facts\
+\
+Avoid:\
+- fantasy lore\
+- game quests\
+- mythological worldbuilding\
+- generic horoscope advice\
+- vague spirituality\
+- deterministic predictions\
+- medical/legal/financial advice\
+- claiming houses or rising sign when birth time is unknown\
+\
+Banned phrases:\
+- you may feel\
+- this is a time to\
+- consider\
+- be mindful\
+- lean into\
+- the universe is asking\
+- embrace\
+- journey\
+- energy\
+- alignment\
+\
+Banned phrase checker:\
+- Scan the generated report text.\
+- If banned phrases appear, either regenerate once or clean them.\
+- If OpenAI fails, return fallbackReport.ts output using templates from the rule pack.\
+\
+Mock provider:\
+Create realistic mock data for:\
+1. Jupiter trine natal Pluto, 2nd house theme\
+2. Mars square natal Moon, 4th house theme\
+3. Saturn opposition natal Venus, relationship/self-worth theme\
+\
+External provider:\
+Create externalApiProvider.ts as a placeholder adapter.\
+It should not depend on one vendor yet.\
+It should read ASTROLOGY_API_BASE_URL and ASTROLOGY_API_KEY.\
+It should normalize any future API response into AstrologyContext.\
+Do not wire a specific vendor response deeply into the app.\
+The rest of the app should only call getAstrologyContext(input).\
+\
+OpenAI:\
+Use structured output / schema-based generation.\
+The model must return exactly AstroLoreReport.\
+The prompt must include:\
+- normalized astrology facts\
+- selected planet persona\
+- selected sign vibe\
+- selected house zone if available\
+- selected aspect drama\
+- selected natal target meaning\
+- banned phrases\
+- required output schema\
+- instruction that astrology facts cannot be invented\
+\
+UI:\
+Build one excellent report screen.\
+Include a collapsible Astrology Facts panel showing:\
+- transit planet\
+- transit sign\
+- aspect\
+- natal target\
+- transit house if known\
+- natal house if known\
+- orb if known\
+- applying/separating if known\
+- precision note if birth time unknown\
+\
+Do not build:\
+- auth\
+- payments\
+- social feed\
+- archive\
+- chart wheel\
+- compatibility\
+- 3D planets\
+- dashboard\
+\
+First deliverable:\
+A working local app where a user submits the birth form, the mock provider returns a realistic transit, the lore engine generates a structured Astro Lore report, and the UI renders it clearly.\
+\
+After building, add a short README explaining:\
+- how to run\
+- required env vars\
+- how to switch ASTROLOGY_PROVIDER from mock to external\
+- where to add the real astrology API mapping\
+- why the LLM is not allowed to invent astrology facts\
+```\
+\
+---\
+\
+# Optional Cursor rule to add first\
+\
+Create this file:\
+\
+```txt\
+.cursor/rules/astro-lore.mdc\
+```\
+\
+Paste:\
+\
+```txt\
+You are working on Astro Lore.\
+\
+Astro Lore is a personal transit astrology report app. It is not fantasy lore, not game lore, not a daily horoscope feed, and not a generic AI spirituality app.\
+\
+Core principle:\
+Real astrology facts go in. Personalized Astro Lore interpretation comes out.\
+\
+The LLM must never invent astrology facts. It may only interpret facts passed by the astrology provider.\
+\
+Architecture rule:\
+Keep astrology calculation, transit ranking, and report generation separate.\
+\
+Naming rule:\
+Public product = Astro Lore.\
+AstroTweets = internal tone/rule inspiration only.\
+\
+Do not build Swiss Ephemeris directly unless explicitly requested. Use provider adapters.\
+\
+Do not put API keys in client-side code.\
+\
+Do not make current location required for MVP.\
+\
+Do not claim house placements or rising sign when birth time is unknown.\
+\
+Always include the raw astrology basis somewhere in the report UI.\
+```\
+\
+Cursor\'92s own docs describe Rules as persistent instructions for coding style, patterns, and workflows, so this is worth adding before the main build prompt. ([Cursor][10])\
+\
+---\
+\
+# My final recommendation\
+\
+Give Cursor the updated script above.\
+\
+The key change is:\
+\
+```txt\
+Build the Astro Lore output engine separately.\
+Build the astrology provider as an adapter.\
+Start with mock data.\
+Use a real astrology API next.\
+Delay Swiss Ephemeris until licensing/deployment is settled.\
+```\
+\
+That gets you to a working MVP fastest without painting yourself into a technical or licensing corner}
