@@ -126,6 +126,51 @@ function allReportText(report: AstroLoreReport): Array<[string, string]> {
   ];
 }
 
+/** Main narrative + breakdown fields that must reference only the selected ranked transit. */
+function mainTransitFocusFields(report: AstroLoreReport): Array<[string, string]> {
+  const b = report.astrologyBreakdown;
+  return [
+    ["chapterTitle", report.chapterTitle],
+    ["oneLineSummary", report.oneLineSummary],
+    ["currentSky", report.currentSky],
+    ["currentChapter", report.currentChapter],
+    ["astroLore", report.astroLore],
+    ["whyThisIsShowingUp", report.whyThisIsShowingUp],
+    ["astrologyBreakdown.transit", b.transit],
+    ["astrologyBreakdown.natalActivation", b.natalActivation],
+    ["astrologyBreakdown.houseArea", b.houseArea ?? ""],
+    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
+  ];
+}
+
+/** Transit planets from non-headline ranked transits (unique). Omits same-planet rows (combo guard) and the selected natal target when it is another transit's actor (e.g. Mars→Sun headline vs Venus→Sun). */
+function secondaryTransitActorPlanets(
+  ctx: AstrologyContext,
+  selected: RankedTransit
+): Planet[] {
+  const seen = new Set<Planet>();
+  const out: Planet[] = [];
+  for (const t of ctx.rankedTransits.slice(1)) {
+    if (t.transitPlanet === selected.transitPlanet) continue;
+    if (t.transitPlanet === selected.natalTarget) continue;
+    const p = t.transitPlanet as Planet;
+    if (!seen.has(p)) {
+      seen.add(p);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function mentionsSecondaryRankedTransit(text: string, t: RankedTransit): boolean {
+  if (!find(text, t.transitPlanet)) return false;
+  if (!aspectMentioned(text, t.aspect)) return false;
+  if (t.natalTarget === "Ascendant") {
+    return /\b(ascendant|rising)\b/i.test(text);
+  }
+  return find(text, t.natalTarget);
+}
+
 export function astrologyFactGuard(
   report: AstroLoreReport,
   ctx: AstrologyContext,
@@ -140,22 +185,36 @@ export function astrologyFactGuard(
       `astrologyBreakdown.transit does not name the active transit planet "${selected.transitPlanet}".`
     );
   }
-  const skyPlanets = new Set(
-    ctx.currentSky.transitingPlanets.map((t) => t.planet as string)
-  );
   const otherPlanetsInTransitField = findPlanets(transitField).filter(
     (p) =>
       p !== selected.transitPlanet &&
-      // The natal target can legitimately appear here too (e.g. "Mars conjunct your Sun").
-      p !== selected.natalTarget &&
-      // Other planets named in the breakdown are OK if they are actually in the
-      // current-sky list we passed to the model (not invented).
-      !skyPlanets.has(p)
+      // Natal target of the selected aspect (e.g. "Mars conjunct your Sun").
+      p !== selected.natalTarget
   );
   if (otherPlanetsInTransitField.length > 0) {
     violations.push(
-      `astrologyBreakdown.transit names a planet that is not the active transit: ${otherPlanetsInTransitField.join(", ")}.`
+      `astrologyBreakdown.transit names a planet that is not part of the selected transit: ${otherPlanetsInTransitField.join(", ")}.`
     );
+  }
+
+  // 1b. Main report must not discuss other ranked transits (one transit at a time).
+  const secondaryActors = secondaryTransitActorPlanets(ctx, selected);
+  const secondaryRanked = ctx.rankedTransits.slice(1);
+  for (const [field, text] of mainTransitFocusFields(report)) {
+    for (const planet of secondaryActors) {
+      if (find(text, planet)) {
+        violations.push(
+          `${field} mentions "${planet}", a transit actor from a non-selected ranked transit — only the selected transit may appear in this field.`
+        );
+      }
+    }
+    for (const t of secondaryRanked) {
+      if (mentionsSecondaryRankedTransit(text, t)) {
+        violations.push(
+          `${field} describes another ranked transit (${t.transitPlanet} ${t.aspect} natal ${t.natalTarget}) instead of staying on the selected transit only.`
+        );
+      }
+    }
   }
 
   // 2. Aspect mention in astrologyBreakdown.aspectMeaning
@@ -229,14 +288,16 @@ export function astrologyFactGuard(
     for (const { planet, sign } of claims) {
       const actual = natalBySigns.get(planet);
       if (!actual) continue;
-      // Allow if the model is naming a TRANSIT placement (e.g. "Jupiter in Cancer" for current sky).
-      // We check transitingPlanets too.
       const transitMatch = ctx.currentSky.transitingPlanets.find(
         (t) => t.planet === planet && t.sign === sign
       );
-      if (actual !== sign && !transitMatch) {
+      const mainFocusField = mainTransitFocusFields(report).some(([n]) => n === field);
+      const transitOk =
+        transitMatch &&
+        (!mainFocusField || transitMatch.planet === selected.transitPlanet);
+      if (actual !== sign && !transitOk) {
         violations.push(
-          `${field} claims "${planet} in ${sign}" but the natal chart has ${planet} in ${actual} and no current transit matches.`
+          `${field} claims "${planet} in ${sign}" but the natal chart has ${planet} in ${actual} and no allowed transit match for this field.`
         );
       }
     }
@@ -250,5 +311,6 @@ export function formatFactGuardReminder(violations: string[]): string {
     "Your previous output contained factual drift. Fix every issue below before regenerating:",
     ...violations.map((v) => `  - ${v}`),
     "Use only the facts already provided in the brief. Do not substitute planets, aspects, signs, or houses.",
+    "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
   ].join("\n");
 }

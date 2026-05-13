@@ -72,15 +72,6 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     (typeof top.orbDegrees === "number" ? ` — orb ${top.orbDegrees.toFixed(1)}°` : "") +
     (top.applying === true ? ", applying" : top.applying === false ? ", separating" : "");
 
-  const otherTransits = ctx.rankedTransits
-    .slice(1)
-    .map(
-      (t) =>
-        `- ${t.transitPlanet} ${t.aspect} natal ${t.natalTarget}` +
-        (typeof t.orbDegrees === "number" ? ` (orb ${t.orbDegrees.toFixed(1)}°)` : "")
-    )
-    .join("\n");
-
   const precisionLine = ctx.precision.birthTimeKnown
     ? "Birth time IS known. You may reference houses and rising sign IF they appear in the facts above."
     : "Birth time is UNKNOWN. Do NOT mention rising sign, ascendant, or any specific house. Set precisionNote in the output.";
@@ -104,6 +95,7 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     "- You are interpreting astrology facts that are already chosen. Do not invent or substitute a different transit, aspect, planet, sign, or natal target.",
     "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
     "- Do not name a planet, sign, or house that is not in the FACTS section.",
+    "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, and every astrologyBreakdown field (transit, natalActivation, houseArea, aspectMeaning), discuss ONLY the selected headline transit from the FACTS block. Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
     `- ${precisionLine}`,
     "",
     "OUTPUT:",
@@ -116,8 +108,8 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     `USER: ${ctx.user.name}. Output language: ${ctx.user.outputLanguage}.`,
     `Current sky time (UTC): ${ctx.currentSky.dateTimeISO}`,
     "",
-    "FACTS (do not invent or substitute any of these):",
-    `- Headline transit: ${transitSummary}`,
+    "FACTS (selected headline transit only — do not invent or substitute; do not discuss any other transit in the main report fields):",
+    `- ${transitSummary}`,
     `- Natal target ${top.natalTarget} (${natal?.partOfUserHit ?? "personal point"}): ${natal?.genZTranslation ?? ""}`,
     `- Aspect "${top.aspect}" = ${aspectInfo?.dramaType ?? ""} — ${aspectInfo?.behaviorCue ?? ""}`,
   ];
@@ -147,14 +139,6 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     `Planet-in-sign combo for ${top.transitPlanet} in ${top.transitSign}:`,
     comboBlock(top.transitPlanet, top.transitSign)
   );
-
-  if (otherTransits) {
-    userParts.push(
-      "",
-      "Secondary transits also active (you may briefly reference these in 'currentSky', but the main Current Chapter is the headline transit):",
-      otherTransits
-    );
-  }
 
   userParts.push(
     "",
