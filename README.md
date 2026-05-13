@@ -38,8 +38,8 @@ See [.env.local.example](./.env.local.example) for the full list. All keys are s
 - `OPENAI_API_KEY` — required for LLM reports. Leave blank to force `fallbackReport` (still uses real workbook voice).
 - `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must be a **Chat Completions** model your account can call and that supports **Structured Outputs** (JSON Schema). If the dev log shows `404 The model ... does not exist`, the ID is wrong or your org does not have access — pick a model from the [OpenAI models list](https://platform.openai.com/docs/models) (for example `gpt-4o-mini`).
 - `ASTROLOGY_PROVIDER` — `mock` (default) or `externalApi`.
-- `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — only needed when `ASTROLOGY_PROVIDER=externalApi`.
-- `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — only used by the external provider's birth-place / timezone enrichment.
+- `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — required when `ASTROLOGY_PROVIDER=externalApi` (AstroAPI Cloud: set base URL to `https://api.astroapi.cloud` unless you use a custom gateway). Requests use header `X-Api-Key`.
+- `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — **required** for `externalApi` (stub geocode `0,0` / UTC timezone are rejected so we never silently mis-locate a chart).
 
 On Replit or similar, put these in Secrets, not in the codebase.
 
@@ -58,15 +58,17 @@ The LLM path can fail for env, model access, or guard rejections — the UI will
 
 If `fallback-reason` is `missing_openai_api_key`, the deployed host does not have `OPENAI_API_KEY` in its runtime environment (Vercel project env, Replit Secrets, etc.). If it is `openai_call_threw`, read `openai-error-class` and the server log line. If it is `guard_checks_exhausted`, the model output failed the style or fact guard twice — check the log `reminderPreview` and `last-guard`.
 
-## Switching from mock to a real astrology API
+## Switching from mock to AstroAPI Cloud (`externalApi`)
 
-Set `ASTROLOGY_PROVIDER=externalApi` and implement the vendor mapping inside [`src/lib/astro/providers/externalApiProvider.ts`](src/lib/astro/providers/externalApiProvider.ts):
+Set `ASTROLOGY_PROVIDER=externalApi` plus the env vars above. The adapter in [`src/lib/astro/providers/externalApiProvider.ts`](src/lib/astro/providers/externalApiProvider.ts):
 
-1. Call your vendor's natal-transits endpoint inside `fetchContext` (AstrologyAPI, AstroAPI Cloud, etc.). Use [`geocodeBirthPlace`](src/lib/location/geocodeBirthPlace.ts) and [`getTimezoneForBirth`](src/lib/location/getTimezoneForBirth.ts) to enrich the request.
-2. Map the raw response inside `normalizeExternalResponse` so the returned `AstrologyContext` matches [`src/lib/astro/types.ts`](src/lib/astro/types.ts) exactly.
-3. Everything downstream — ranking, prompts, guards, UI — already works against the typed shape.
+1. Geocodes `birthPlace` and resolves the birth timezone (Geoapify + Google Time Zone API).
+2. Calls AstroAPI Cloud `POST /api/calc/natal` (birth + “now” sky) and `POST /api/calc/transit` (date window).
+3. Maps JSON into `AstrologyContext` via [`normalizeExternalResponse`](src/lib/astro/providers/externalApiProvider.ts) / `normalizeAstroApiCloudBundle` in [`astroApiCloudNormalize.ts`](src/lib/astro/providers/astroApiCloudNormalize.ts) — ranking, prompts, guards, and UI stay unchanged.
 
-The mock provider stays available the whole time, so you can A/B against fixtures while wiring the real vendor.
+If the provider throws (missing keys, geocode/timezone stubs, HTTP errors, or unparseable payloads), `POST /api/generate-report` returns **502** with `{ error, details, code? }` — there is **no** silent fallback to mock.
+
+The mock provider stays available for local development and smoke tests without vendor keys.
 
 ## Updating the rule pack
 

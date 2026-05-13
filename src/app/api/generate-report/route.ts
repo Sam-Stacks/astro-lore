@@ -13,6 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { getAstrologyContext } from "@/lib/astro/getAstrologyContext";
+import { ExternalAstrologyError } from "@/lib/astro/providers/externalApiProvider";
 import {
   generateAstroLoreReport,
   type GenerationResult,
@@ -137,10 +138,13 @@ export async function POST(req: Request) {
       outputLanguage: input.outputLanguage,
     });
   } catch (err) {
+    const e = err as Error;
+    const code = err instanceof ExternalAstrologyError ? err.code : undefined;
     return NextResponse.json(
       {
         error: "Astrology provider failed",
-        details: (err as Error).message,
+        details: e.message,
+        ...(code ? { code } : {}),
       },
       { status: 502 }
     );
