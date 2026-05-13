@@ -1,0 +1,80 @@
+// Call OpenAI with Structured Outputs to produce an AstroLoreReport.
+// The schema is enforced server-side by OpenAI; we still re-validate with Zod
+// before returning, so any drift is caught early.
+
+import OpenAI from "openai";
+import type { AstroLoreReport } from "@/lib/lore/types";
+import {
+  astroLoreReportJsonSchema,
+  astroLoreReportSchema,
+} from "@/lib/lore/schemas";
+import { buildPromptContext } from "@/lib/lore/buildPromptContext";
+import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
+
+export type GenerationResult = {
+  report: AstroLoreReport;
+  selectedTransit: RankedTransit;
+};
+
+function getClient(): OpenAI {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is not set");
+  }
+  return new OpenAI({ apiKey });
+}
+
+export type GenerateOptions = {
+  /** Extra reminder appended to the system prompt — used by retries to nudge the model. */
+  retryReminder?: string;
+};
+
+export async function generateAstroLoreReport(
+  ctx: AstrologyContext,
+  options: GenerateOptions = {}
+): Promise<GenerationResult> {
+  const prompt = buildPromptContext(ctx);
+  const client = getClient();
+  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+
+  const systemPrompt = options.retryReminder
+    ? `${prompt.system}\n\nRETRY REMINDER:\n${options.retryReminder}`
+    : prompt.system;
+
+  const completion = await client.chat.completions.create({
+    model,
+    temperature: 0.8,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: prompt.user },
+    ],
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "AstroLoreReport",
+        strict: true,
+        schema: astroLoreReportJsonSchema,
+      },
+    },
+  });
+
+  const raw = completion.choices[0]?.message?.content;
+  if (!raw) {
+    throw new Error("OpenAI returned no content");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(
+      `OpenAI returned non-JSON content: ${(err as Error).message}\n---\n${raw}`
+    );
+  }
+  const validated = astroLoreReportSchema.safeParse(parsed);
+  if (!validated.success) {
+    throw new Error(
+      `OpenAI response failed Zod validation: ${validated.error.message}`
+    );
+  }
+  return { report: validated.data, selectedTransit: prompt.selectedTransit };
+}

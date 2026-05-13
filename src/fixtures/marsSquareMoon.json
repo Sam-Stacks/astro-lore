@@ -1,0 +1,70 @@
+{
+  "fixtureName": "Mars square natal Moon",
+  "natal": {
+    "sunSign": "Virgo",
+    "moonSign": "Cancer",
+    "risingSign": "Libra",
+    "housesKnown": true,
+    "planets": [
+      { "planet": "Sun", "sign": "Virgo", "house": 12, "degreesInSign": 9 },
+      { "planet": "Moon", "sign": "Cancer", "house": 10, "degreesInSign": 17 },
+      { "planet": "Mercury", "sign": "Libra", "house": 1, "degreesInSign": 2 },
+      { "planet": "Venus", "sign": "Leo", "house": 11, "degreesInSign": 28 },
+      { "planet": "Mars", "sign": "Sagittarius", "house": 3, "degreesInSign": 15 },
+      { "planet": "Jupiter", "sign": "Taurus", "house": 8, "degreesInSign": 11 },
+      { "planet": "Saturn", "sign": "Aquarius", "house": 5, "degreesInSign": 21 },
+      { "planet": "Uranus", "sign": "Gemini", "house": 9, "degreesInSign": 0 },
+      { "planet": "Neptune", "sign": "Pisces", "house": 6, "degreesInSign": 24 },
+      { "planet": "Pluto", "sign": "Capricorn", "house": 4, "degreesInSign": 19 }
+    ]
+  },
+  "currentSky": {
+    "transitingPlanets": [
+      { "planet": "Sun", "sign": "Taurus", "house": 8 },
+      { "planet": "Moon", "sign": "Libra", "house": 1 },
+      { "planet": "Mercury", "sign": "Taurus", "house": 8 },
+      { "planet": "Venus", "sign": "Aries", "house": 7 },
+      { "planet": "Mars", "sign": "Aries", "house": 7 },
+      { "planet": "Jupiter", "sign": "Cancer", "house": 10 },
+      { "planet": "Saturn", "sign": "Pisces", "house": 6 },
+      { "planet": "Uranus", "sign": "Taurus", "house": 8 },
+      { "planet": "Neptune", "sign": "Pisces", "house": 6 },
+      { "planet": "Pluto", "sign": "Aquarius", "house": 5 }
+    ]
+  },
+  "candidateTransits": [
+    {
+      "transitPlanet": "Mars",
+      "transitSign": "Aries",
+      "transitHouse": 7,
+      "aspect": "square",
+      "natalTarget": "Moon",
+      "natalTargetSign": "Cancer",
+      "natalHouse": 10,
+      "orbDegrees": 0.8,
+      "applying": true
+    },
+    {
+      "transitPlanet": "Venus",
+      "transitSign": "Aries",
+      "transitHouse": 7,
+      "aspect": "opposition",
+      "natalTarget": "Mercury",
+      "natalTargetSign": "Libra",
+      "natalHouse": 1,
+      "orbDegrees": 2.1,
+      "applying": false
+    },
+    {
+      "transitPlanet": "Jupiter",
+      "transitSign": "Cancer",
+      "transitHouse": 10,
+      "aspect": "conjunction",
+      "natalTarget": "Moon",
+      "natalTargetSign": "Cancer",
+      "natalHouse": 10,
+      "orbDegrees": 5.2,
+      "applying": false
+    }
+  ]
+}

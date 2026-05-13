@@ -1,0 +1,18 @@
+// Dispatcher — reads ASTROLOGY_PROVIDER and routes to the right provider.
+// Defaults to the mock provider so the app boots without any external keys.
+
+import type { AstrologyContext, BirthFormInput } from "@/lib/astro/types";
+import { mockProvider } from "@/lib/astro/providers/mockProvider";
+import { externalApiProvider } from "@/lib/astro/providers/externalApiProvider";
+
+export function getAstrologyContext(input: BirthFormInput): Promise<AstrologyContext> {
+  const which = (process.env.ASTROLOGY_PROVIDER ?? "mock").toLowerCase();
+  switch (which) {
+    case "externalapi":
+    case "external":
+      return externalApiProvider.fetchContext(input);
+    case "mock":
+    default:
+      return mockProvider.fetchContext(input);
+  }
+}

@@ -1,0 +1,169 @@
+// Compose the system + user prompts for the LLM. This is the place that
+// looks up the rule pack entries based on the top-ranked transit and
+// hands the model a tight, factual brief.
+//
+// Lookup precedence (per .cursor/rules/astro-lore.mdc):
+//   comboOverrides[planet|sign]   -- authored layer, beats the generic
+//   planetSignCombos[planet|sign] -- auto-generated baseline
+//
+// The model is told: facts cannot be invented, banned phrases cannot appear,
+// houses/rising cannot be claimed when birth time is unknown.
+
+import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
+import { aspectDramaByName } from "@/lib/data/aspectDrama";
+import { bannedPhraseStrings } from "@/lib/data/bannedPhrases";
+import { comboOverrideByKey } from "@/lib/data/comboOverrides";
+import { houseZoneByNumber } from "@/lib/data/houseZones";
+import { natalTargetByName } from "@/lib/data/natalTargets";
+import { planetPersonaByName } from "@/lib/data/planetPersonas";
+import { planetSignComboByKey } from "@/lib/data/planetSignCombos";
+import { signVibeByName } from "@/lib/data/signVibes";
+import { promptTemplate } from "@/lib/lore/rulePack";
+
+export type PromptContext = {
+  system: string;
+  user: string;
+  selectedTransit: RankedTransit;
+};
+
+function comboBlock(planet: string, sign: string): string {
+  const key = `${planet}|${sign}`;
+  const override = comboOverrideByKey[key];
+  if (override) {
+    return [
+      `Authored archetype: ${override.archetype}`,
+      `Required hook starter: ${override.beLikeStarter}`,
+      `Behavior bank: ${override.behaviorBank}`,
+      `Underneath truth: ${override.underneathTruth}`,
+    ].join("\n");
+  }
+  const combo = planetSignComboByKey[key];
+  if (combo) {
+    return [
+      `Combo personality: ${combo.genZComboPersonality}`,
+      `Plain-English behavior: ${combo.plainBehavior}`,
+      `Required hook starter: ${combo.hookStarter}`,
+    ].join("\n");
+  }
+  return `Combo personality: (unknown ${planet} in ${sign} — derive from planet persona + sign vibe above)`;
+}
+
+export function buildPromptContext(ctx: AstrologyContext): PromptContext {
+  if (ctx.rankedTransits.length === 0) {
+    throw new Error("buildPromptContext: no ranked transits provided");
+  }
+  const top = ctx.rankedTransits[0];
+
+  const persona = planetPersonaByName[top.transitPlanet];
+  const vibe = signVibeByName[top.transitSign];
+  const aspectInfo = aspectDramaByName[top.aspect];
+  const natal = natalTargetByName[top.natalTarget];
+  const houseInfo =
+    typeof top.transitHouse === "number" ? houseZoneByNumber[top.transitHouse] : null;
+  const natalHouseInfo =
+    typeof top.natalHouse === "number" ? houseZoneByNumber[top.natalHouse] : null;
+
+  const transitSummary =
+    `${top.transitPlanet} in ${top.transitSign}` +
+    (typeof top.transitHouse === "number" ? ` (in your ${top.transitHouse}th house)` : "") +
+    ` is ${top.aspect} natal ${top.natalTarget}` +
+    (top.natalTargetSign ? ` in ${top.natalTargetSign}` : "") +
+    (typeof top.natalHouse === "number" ? ` (your ${top.natalHouse}th house)` : "") +
+    (typeof top.orbDegrees === "number" ? ` — orb ${top.orbDegrees.toFixed(1)}°` : "") +
+    (top.applying === true ? ", applying" : top.applying === false ? ", separating" : "");
+
+  const otherTransits = ctx.rankedTransits
+    .slice(1)
+    .map(
+      (t) =>
+        `- ${t.transitPlanet} ${t.aspect} natal ${t.natalTarget}` +
+        (typeof t.orbDegrees === "number" ? ` (orb ${t.orbDegrees.toFixed(1)}°)` : "")
+    )
+    .join("\n");
+
+  const precisionLine = ctx.precision.birthTimeKnown
+    ? "Birth time IS known. You may reference houses and rising sign IF they appear in the facts above."
+    : "Birth time is UNKNOWN. Do NOT mention rising sign, ascendant, or any specific house. Set precisionNote in the output.";
+
+  const system = [
+    promptTemplate.system,
+    "",
+    "STYLE:",
+    promptTemplate.style,
+    "",
+    "FORMULA:",
+    promptTemplate.formula,
+    "",
+    "HARD NO (banned phrases — these must NEVER appear in the output):",
+    bannedPhraseStrings.map((p) => `  - "${p}"`).join("\n"),
+    "",
+    "QUALITY BAR:",
+    promptTemplate.qualityBar,
+    "",
+    "CRITICAL FACT RULES:",
+    "- You are interpreting astrology facts that are already chosen. Do not invent or substitute a different transit, aspect, planet, sign, or natal target.",
+    "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
+    "- Do not name a planet, sign, or house that is not in the FACTS section.",
+    `- ${precisionLine}`,
+    "",
+    "OUTPUT:",
+    "Return a single JSON object that exactly matches the AstroLoreReport schema you have been bound to. " +
+      "Every required field must be present. The currentChapter and astroLore fields should read like " +
+      "an AstroTweets atom — hook + behavior + truth — not a paragraph of horoscope filler.",
+  ].join("\n");
+
+  const userParts: string[] = [
+    `USER: ${ctx.user.name}. Output language: ${ctx.user.outputLanguage}.`,
+    `Current sky time (UTC): ${ctx.currentSky.dateTimeISO}`,
+    "",
+    "FACTS (do not invent or substitute any of these):",
+    `- Headline transit: ${transitSummary}`,
+    `- Natal target ${top.natalTarget} (${natal?.partOfUserHit ?? "personal point"}): ${natal?.genZTranslation ?? ""}`,
+    `- Aspect "${top.aspect}" = ${aspectInfo?.dramaType ?? ""} — ${aspectInfo?.behaviorCue ?? ""}`,
+  ];
+  if (houseInfo) {
+    userParts.push(
+      `- Transit house ${houseInfo.house} (${houseInfo.genZLabel}): ${houseInfo.exampleBehavior}`
+    );
+  }
+  if (natalHouseInfo) {
+    userParts.push(
+      `- Natal house ${natalHouseInfo.house} (${natalHouseInfo.genZLabel}): ${natalHouseInfo.whereItShowsUp}`
+    );
+  }
+  userParts.push(
+    "",
+    "RULE-PACK VOICE (use this to shape tone — but never override the facts above):",
+    `Transit planet ${top.transitPlanet}:`,
+    persona
+      ? `  - Gen Z label: ${persona.genZLabel}\n  - Voice/vibe: ${persona.voice}\n  - What they do in outputs: ${persona.doesInOutputs}`
+      : "  - (no persona entry)",
+    "",
+    `Transit sign ${top.transitSign}:`,
+    vibe
+      ? `  - Gen Z label: ${vibe.genZLabel}\n  - How it acts: ${vibe.howItActs}\n  - Default flavor: ${vibe.defaultBeLikeFlavor}`
+      : "  - (no vibe entry)",
+    "",
+    `Planet-in-sign combo for ${top.transitPlanet} in ${top.transitSign}:`,
+    comboBlock(top.transitPlanet, top.transitSign)
+  );
+
+  if (otherTransits) {
+    userParts.push(
+      "",
+      "Secondary transits also active (you may briefly reference these in 'currentSky', but the main Current Chapter is the headline transit):",
+      otherTransits
+    );
+  }
+
+  userParts.push(
+    "",
+    "Write the AstroLoreReport now."
+  );
+
+  return {
+    system,
+    user: userParts.join("\n"),
+    selectedTransit: top,
+  };
+}

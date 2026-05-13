@@ -1,0 +1,76 @@
+---
+description: Astro Lore project guardrails — keep astrology facts, transit ranking, lore output, and UI strictly separated.
+alwaysApply: true
+---
+
+You are working on Astro Lore.
+
+Astro Lore is a personal transit astrology report app. It is not fantasy lore, not game lore, not a daily horoscope feed, and not a generic AI spirituality app.
+
+## Core principle
+
+Real astrology facts go in. Personalized Astro Lore interpretation comes out.
+
+The LLM must never invent astrology facts. It may only interpret the typed `AstrologyContext` passed to it by the astrology provider. If the model mentions a transit planet, sign, aspect, natal target, rising sign, or house that is not in the context, the report is invalid and must be regenerated or fall back.
+
+## Architecture rule
+
+Keep these four layers strictly separate:
+
+1. Astrology facts provider (`src/lib/astro/providers/*`) — mock-first, swappable to a real API later.
+2. Transit ranking and normalization (`src/lib/astro/rankTransits.ts`, `normalizeAstrology.ts`).
+3. Astro Lore output engine (`src/lib/lore/*`) — calls OpenAI Structured Outputs, runs banned-phrase + fact guards.
+4. UI report experience (`src/components/*`, `src/app/page.tsx`).
+
+Do not let the LLM call into the astrology layer. Do not let the astrology layer know about prompts or schemas.
+
+## Naming rule
+
+- Public product name: **Astro Lore**.
+- The uploaded `AstroTweets_Generation_Engine_GenZ.xlsx` is the **internal tone / rule pack** only. Refer to it as `astroLoreVoicePack` / `rulePack` / `toneRules` in code, never as the product name.
+
+## Provider rule
+
+Do not implement Swiss Ephemeris or any in-process astronomical calculation in the MVP. Use the provider adapter and swap in a vendor (AstrologyAPI, AstroAPI Cloud, or similar) later.
+
+## Secrets rule
+
+Do not put any API key in client-side code. All OpenAI, astrology, geocoding, and timezone calls happen in `src/app/api/generate-report/route.ts` or `src/lib/**` modules invoked from there.
+
+## Birth-time precision rule
+
+If the user marked birth time as unknown:
+- Do not claim a rising sign.
+- Do not claim a specific house placement for any planet.
+- The report's `precisionNote` must be set and shown in the UI.
+
+The `astrologyFactGuard` validator rejects any report that violates this.
+
+## Current-location rule
+
+Do not require the user's current location in the MVP. Use the server's current date/time for transits. If a future external provider needs a transit location object, default it to the natal birth location.
+
+## Astrology facts panel rule
+
+Every report must surface its raw astrology basis (transit planet, transit sign, aspect, natal target, houses if known, orb if known) in a collapsible "Astrology Facts" panel. The UI must never hide the basis from the user.
+
+## Banned phrases
+
+The model must never produce these phrases in the report text:
+
+- "you may feel"
+- "this is a time to"
+- "consider"
+- "be mindful"
+- "lean into"
+- "the universe is asking"
+- "embrace"
+- "journey"
+- "energy"
+- "alignment"
+
+If a banned phrase appears, retry the call once with a targeted reminder, then fall back to `fallbackReport`.
+
+## Tone
+
+Modern, emotionally intelligent, social-native, specific, funny when appropriate, plain English, personal not generic, grounded in the provided astrology facts. Do not write generic horoscope copy or vague spirituality.
