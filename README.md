@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Astro Lore
 
-## Getting Started
+Personal transit astrology, but the read sounds like you.
 
-First, run the development server:
+Real astrology facts go in. A specific, behavior-first chapter comes out. No vague horoscope filler, no fantasy lore, no daily sun-sign feed.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Architecture
+
+```
+Astrology provider (mock | externalApi)
+        ↓
+Transit ranking + birth-time precision normalization
+        ↓
+Astro Lore output engine (OpenAI Structured Outputs)
+        ↓
+Banned-phrase scan + anti-hallucination fact guard
+        ↓
+UI report (six sections + collapsible Astrology Facts panel)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The LLM **never invents astrology**. It only interprets the typed `AstrologyContext` the provider hands it. Every report is checked against the active `RankedTransit` before it ships.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.local.example .env.local   # fill in OPENAI_API_KEY (or leave blank to see fallback mode)
+npm run dev
+# http://localhost:3000
+```
 
-## Learn More
+Submit the birth form. With the default `ASTROLOGY_PROVIDER=mock`, you'll get one of three pre-built transits picked deterministically from your name + birth date.
 
-To learn more about Next.js, take a look at the following resources:
+## Environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+See [.env.local.example](./.env.local.example) for the full list. All keys are server-side only — the browser never touches them.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `OPENAI_API_KEY` — required for LLM reports. Leave blank to force `fallbackReport` (still uses real workbook voice).
+- `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must support Structured Outputs.
+- `ASTROLOGY_PROVIDER` — `mock` (default) or `externalApi`.
+- `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — only needed when `ASTROLOGY_PROVIDER=externalApi`.
+- `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — only used by the external provider's birth-place / timezone enrichment.
 
-## Deploy on Vercel
+On Replit or similar, put these in Secrets, not in the codebase.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Switching from mock to a real astrology API
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `ASTROLOGY_PROVIDER=externalApi` and implement the vendor mapping inside [`src/lib/astro/providers/externalApiProvider.ts`](src/lib/astro/providers/externalApiProvider.ts):
+
+1. Call your vendor's natal-transits endpoint inside `fetchContext` (AstrologyAPI, AstroAPI Cloud, etc.). Use [`geocodeBirthPlace`](src/lib/location/geocodeBirthPlace.ts) and [`getTimezoneForBirth`](src/lib/location/getTimezoneForBirth.ts) to enrich the request.
+2. Map the raw response inside `normalizeExternalResponse` so the returned `AstrologyContext` matches [`src/lib/astro/types.ts`](src/lib/astro/types.ts) exactly.
+3. Everything downstream — ranking, prompts, guards, UI — already works against the typed shape.
+
+The mock provider stays available the whole time, so you can A/B against fixtures while wiring the real vendor.
+
+## Updating the rule pack
+
+The voice / rule pack lives in [`AstroTweets_Generation_Engine_GenZ.xlsx`](./AstroTweets_Generation_Engine_GenZ.xlsx). To regenerate the typed TS modules after editing the workbook:
+
+```bash
+python3 scripts/ingest-workbook.py
+```
+
+That rewrites every file under `src/lib/data/` plus `src/lib/lore/rulePack.ts`. The script uses only the Python stdlib — no `openpyxl` install required.
+
+Lookup precedence inside [`buildPromptContext.ts`](src/lib/lore/buildPromptContext.ts):
+
+```
+comboOverrides[Planet|Sign]   (authored layer — wins when keys match)
+  ↓ fallback
+planetSignCombos[Planet|Sign] (auto-generated 10×12 baseline)
+```
+
+## Guards
+
+Two checks run on every LLM report before it returns:
+
+- [`bannedPhraseCheck`](src/lib/lore/bannedPhraseCheck.ts) — scans for the 10 banned phrases captured from the workbook (`"you may feel"`, `"this is a time to"`, `"lean into"`, `"the universe is asking"`, etc.).
+- [`astrologyFactGuard`](src/lib/lore/astrologyFactGuard.ts) — anti-hallucination. Rejects reports that name the wrong planet, aspect, natal target, or that claim houses / rising sign when birth time is unknown.
+
+On either failure the route retries the OpenAI call once with a targeted reminder. A second failure returns the deterministic [`fallbackReport`](src/lib/lore/fallbackReport.ts), which still uses authored voice from the workbook.
+
+## Why the LLM is not allowed to invent astrology
+
+Structured Outputs guarantees the *shape* of the model's response. It does not guarantee the *facts* inside. If we let the model pick the transit, it would happily write a beautiful chapter about a transit that isn't actually happening to the user.
+
+So the provider owns the facts. The model owns the voice. The fact guard enforces the boundary.
+
+## Out of scope (intentionally)
+
+Swiss Ephemeris in-process calculation, chart wheel, 3D visuals, accounts, payments, archives, social sharing, compatibility reports, daily horoscope feed. These can be revisited after the personal-transit core proves out.
+
+## Project layout
+
+```
+src/
+  app/
+    page.tsx                       single-page flow: form → loading → report
+    layout.tsx
+    api/generate-report/route.ts   server-side pipeline (zod → provider → LLM → guards)
+  components/
+    BirthForm.tsx                  client form
+    ReportView.tsx                 six-section report
+    AstrologyFactsPanel.tsx        collapsible raw facts
+    PrecisionNotice.tsx            shown when birth time is unknown
+    LoadingChapter.tsx             loading state
+  lib/
+    astro/
+      types.ts                     AstrologyContext, RankedTransit, etc.
+      rankTransits.ts              scoring heuristic
+      normalizeAstrology.ts        precision-aware context shaping
+      getAstrologyContext.ts       env-driven provider dispatcher
+      providers/
+        types.ts                   AstrologyProvider interface
+        mockProvider.ts            deterministic fixture-based provider
+        externalApiProvider.ts     vendor-neutral placeholder
+    location/
+      geocodeBirthPlace.ts         Geoapify (no-key stub fallback)
+      getTimezoneForBirth.ts       Google Time Zone (no-key stub fallback)
+    lore/
+      types.ts                     AstroLoreReport, AstroTweetAtom
+      schemas.ts                   Zod + strict JSON Schema (both kept in lockstep)
+      rulePack.ts                  Prompt_Template + OpenAI_Schema doc
+      buildPromptContext.ts        prompt assembly + rule-pack precedence
+      generateAstroLoreReport.ts   OpenAI Structured Outputs call
+      bannedPhraseCheck.ts         style guard
+      astrologyFactGuard.ts        anti-hallucination guard
+      fallbackReport.ts            deterministic fallback
+    data/                          AUTO-GENERATED from the workbook
+  fixtures/                        three mock transits
+scripts/
+  ingest-workbook.py               xlsx → typed TS modules
+.cursor/rules/astro-lore.mdc       project guardrails for Cursor
+```
+
+## Cursor
+
+The Cursor rule at [`.cursor/rules/astro-lore.mdc`](.cursor/rules/astro-lore.mdc) tells future agent runs about the architecture and guardrails (no Swiss Ephemeris, no client-side keys, no claimed houses without birth time, no inventing astrology). Edit that rule if the contract changes.
