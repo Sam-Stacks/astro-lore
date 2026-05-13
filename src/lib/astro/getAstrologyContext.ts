@@ -4,6 +4,7 @@
 import type { AstrologyContext, BirthFormInput } from "@/lib/astro/types";
 import { mockProvider } from "@/lib/astro/providers/mockProvider";
 import { externalApiProvider } from "@/lib/astro/providers/externalApiProvider";
+import { skyfieldProvider } from "@/lib/astro/providers/skyfieldProvider";
 
 export function getAstrologyContext(input: BirthFormInput): Promise<AstrologyContext> {
   const which = (process.env.ASTROLOGY_PROVIDER ?? "mock").toLowerCase();
@@ -11,6 +12,8 @@ export function getAstrologyContext(input: BirthFormInput): Promise<AstrologyCon
     case "externalapi":
     case "external":
       return externalApiProvider.fetchContext(input);
+    case "skyfield":
+      return skyfieldProvider.fetchContext(input);
     case "mock":
     default:
       return mockProvider.fetchContext(input);

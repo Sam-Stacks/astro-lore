@@ -7,7 +7,29 @@ import { bannedPhraseStrings } from "@/lib/data/bannedPhrases";
 
 export type BannedPhraseCheck =
   | { ok: true }
-  | { ok: false; violations: Array<{ field: string; phrase: string }> };
+  | {
+      ok: false;
+      /** Every field/phrase hit (same phrase may repeat per field). */
+      violations: Array<{ field: string; phrase: string }>;
+      /** Unique banned substrings that matched (stable sort). */
+      matchedPhrases: string[];
+    };
+
+function uniqueMatchedPhrases(violations: Array<{ field: string; phrase: string }>): string[] {
+  return Array.from(new Set(violations.map((v) => v.phrase))).sort((a, b) => a.localeCompare(b));
+}
+
+/** Word-boundary match for single-token bans; substring for multi-word phrases. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function textContainsBannedPhrase(textLower: string, phraseLower: string): boolean {
+  if (!phraseLower.includes(" ")) {
+    return new RegExp(`\\b${escapeRegExp(phraseLower)}\\b`).test(textLower);
+  }
+  return textLower.includes(phraseLower);
+}
 
 function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
   const b = report.astrologyBreakdown;
@@ -32,17 +54,27 @@ export function bannedPhraseCheck(report: AstroLoreReport): BannedPhraseCheck {
   for (const [field, text] of fieldsToScan(report)) {
     const lower = text.toLowerCase();
     for (const phrase of phrases) {
-      if (lower.includes(phrase)) {
+      if (textContainsBannedPhrase(lower, phrase)) {
         violations.push({ field, phrase });
       }
     }
   }
-  return violations.length === 0 ? { ok: true } : { ok: false, violations };
+  return violations.length === 0
+    ? { ok: true }
+    : { ok: false, violations, matchedPhrases: uniqueMatchedPhrases(violations) };
 }
 
 export function formatBannedPhraseReminder(
   violations: Array<{ field: string; phrase: string }>
 ): string {
-  const unique = Array.from(new Set(violations.map((v) => `"${v.phrase}"`))).join(", ");
-  return `Your previous output contained banned phrases (${unique}). Rewrite WITHOUT these phrases. Stay specific and behavior-based.`;
+  const phrases = uniqueMatchedPhrases(violations);
+  const quoted = phrases.map((p) => `"${p}"`).join(", ");
+  const fields = Array.from(new Set(violations.map((v) => v.field))).join(", ");
+  return (
+    `Your previous response used banned phrase(s): ${quoted}. ` +
+    `They appeared in these JSON fields: ${fields}. ` +
+    `Rewrite the entire report without those exact words or close variants (same cliché with punctuation splits, extra spaces, or obvious synonyms like "energies" for "energy"). ` +
+    `Do not use any banned phrase verbatim anywhere in any JSON string value (including tags). ` +
+    `Stay specific and behavior-based.`
+  );
 }

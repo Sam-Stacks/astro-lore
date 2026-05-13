@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Skyfield / JPL ephemeris cache (local download, not committed)
+.skyfield-data/
+
 # vercel
 .vercel
 

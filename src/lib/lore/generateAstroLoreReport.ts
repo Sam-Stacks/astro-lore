@@ -41,12 +41,16 @@ export async function generateAstroLoreReport(
     ? `${prompt.system}\n\nRETRY REMINDER:\n${options.retryReminder}`
     : prompt.system;
 
+  const userContent = options.retryReminder
+    ? `${prompt.user}\n\n---\nREWRITE: Your previous JSON failed automated checks. Read the RETRY REMINDER in the system message and produce a completely new valid JSON object (all fields). Do not repeat the same banned wording.\n`
+    : prompt.user;
+
   const completion = await client.chat.completions.create({
     model,
-    temperature: 0.8,
+    temperature: options.retryReminder ? 0.55 : 0.8,
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: prompt.user },
+      { role: "user", content: userContent },
     ],
     response_format: {
       type: "json_schema",

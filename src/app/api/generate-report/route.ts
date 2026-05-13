@@ -14,6 +14,7 @@
 import { NextResponse } from "next/server";
 import { getAstrologyContext } from "@/lib/astro/getAstrologyContext";
 import { ExternalAstrologyError } from "@/lib/astro/providers/externalApiProvider";
+import { SkyfieldAstrologyError } from "@/lib/astro/providers/skyfieldProvider";
 import {
   generateAstroLoreReport,
   type GenerationResult,
@@ -38,13 +39,22 @@ function checkAll(
   ctx: AstrologyContext
 ):
   | { ok: true }
-  | { ok: false; reminder: string; failed: "banned" | "fact" } {
+  | {
+      ok: false;
+      reminder: string;
+      failed: "banned";
+      bannedMatchedPhrases: string[];
+      bannedViolations: Array<{ field: string; phrase: string }>;
+    }
+  | { ok: false; reminder: string; failed: "fact" } {
   const styleCheck = bannedPhraseCheck(result.report);
   if (!styleCheck.ok) {
     return {
       ok: false,
       reminder: formatBannedPhraseReminder(styleCheck.violations),
       failed: "banned",
+      bannedMatchedPhrases: styleCheck.matchedPhrases,
+      bannedViolations: styleCheck.violations,
     };
   }
   const factCheck = astrologyFactGuard(result.report, ctx, result.selectedTransit);
@@ -139,7 +149,12 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     const e = err as Error;
-    const code = err instanceof ExternalAstrologyError ? err.code : undefined;
+    const code =
+      err instanceof ExternalAstrologyError
+        ? err.code
+        : err instanceof SkyfieldAstrologyError
+          ? err.code
+          : undefined;
     return NextResponse.json(
       {
         error: "Astrology provider failed",
@@ -193,6 +208,7 @@ export async function POST(req: Request) {
 
   let lastReminder: string | undefined;
   let lastGuardFailure: "banned" | "fact" | undefined;
+  let lastBannedMatchedPhrases: string[] = [];
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -232,6 +248,15 @@ export async function POST(req: Request) {
       }
 
       lastGuardFailure = check.failed;
+      if (!check.ok && check.failed === "banned") {
+        lastBannedMatchedPhrases = check.bannedMatchedPhrases;
+        console.warn(
+          "[generate-report] banned phrase guard failed:",
+          check.bannedMatchedPhrases.join(" | "),
+          "| fields:",
+          [...new Set(check.bannedViolations.map((v) => v.field))].join(", ")
+        );
+      }
       logPipeline({
         hasOpenAIKey: true,
         openAIModel,
@@ -244,6 +269,12 @@ export async function POST(req: Request) {
         astrologyFactGuard: check.failed === "fact" ? "fail" : "pass",
         fallbackReason: "none",
         guardFailed: check.failed,
+        ...(check.ok === false && check.failed === "banned"
+          ? {
+              bannedMatchedPhrases: check.bannedMatchedPhrases,
+              bannedViolations: check.bannedViolations,
+            }
+          : {}),
         reminderPreview: redactSecrets(check.reminder).slice(0, 240),
       });
       lastReminder = check.reminder;
@@ -290,6 +321,7 @@ export async function POST(req: Request) {
     astrologyFactGuard: lastGuardFailure === "fact" ? "fail_last" : "unknown",
     fallbackReason,
     lastGuardFailure: lastGuardFailure ?? "unknown",
+    ...(lastBannedMatchedPhrases.length > 0 ? { bannedMatchedPhrasesLast: lastBannedMatchedPhrases } : {}),
   });
   return jsonResponse(buildFallback(context, selected), {
     headers: {

@@ -1,0 +1,4 @@
+# Used only when ASTROLOGY_PROVIDER=skyfield (scripts/skyfield-context.py).
+# Install: pip install -r requirements-skyfield.txt
+skyfield>=1.46,<2
+numpy>=1.24

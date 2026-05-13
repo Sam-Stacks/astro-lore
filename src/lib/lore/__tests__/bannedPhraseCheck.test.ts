@@ -1,0 +1,61 @@
+import { describe, it, expect } from "vitest";
+import { bannedPhraseCheck, formatBannedPhraseReminder } from "@/lib/lore/bannedPhraseCheck";
+import type { AstroLoreReport } from "@/lib/lore/types";
+
+function baseReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
+  return {
+    chapterTitle: "t",
+    oneLineSummary: "t",
+    sourceMaterial: "t",
+    currentSky: "t",
+    currentChapter: "t",
+    astroLore: "t",
+    whyThisIsShowingUp: "t",
+    astrologyBreakdown: {
+      transit: "t",
+      natalActivation: "t",
+      houseArea: null,
+      aspectMeaning: "t",
+    },
+    tags: ["a"],
+    intensity: 5,
+    precisionNote: null,
+    isFallback: false,
+    ...overrides,
+  };
+}
+
+describe("bannedPhraseCheck", () => {
+  it("returns matchedPhrases sorted unique when violations exist", () => {
+    const r = baseReport({
+      astroLore: "The vibe has energy and also energy here.",
+      oneLineSummary: "clean",
+    });
+    const c = bannedPhraseCheck(r);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.matchedPhrases).toEqual(["energy"]);
+    expect(c.violations.length).toBeGreaterThanOrEqual(1);
+    expect(c.violations.every((v) => v.phrase === "energy")).toBe(true);
+  });
+
+  it("does not flag single-word ban inside longer tokens (word boundary)", () => {
+    const r = baseReport({
+      astroLore: "You reconsidered the whole thing and moved on.",
+      oneLineSummary: "clean",
+    });
+    expect(bannedPhraseCheck(r).ok).toBe(true);
+  });
+
+  it("formatBannedPhraseReminder names phrases and fields", () => {
+    const reminder = formatBannedPhraseReminder([
+      { field: "astroLore", phrase: "journey" },
+      { field: "currentChapter", phrase: "alignment" },
+    ]);
+    expect(reminder).toContain('"journey"');
+    expect(reminder).toContain('"alignment"');
+    expect(reminder).toContain("astroLore");
+    expect(reminder).toContain("currentChapter");
+    expect(reminder).toContain("Your previous response used banned phrase(s):");
+  });
+});

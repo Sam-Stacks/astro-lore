@@ -72,6 +72,13 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     (typeof top.orbDegrees === "number" ? ` — orb ${top.orbDegrees.toFixed(1)}°` : "") +
     (top.applying === true ? ", applying" : top.applying === false ? ", separating" : "");
 
+  const bannedListBlock = [
+    "BANNED PHRASES — verbatim forbidden in EVERY JSON string value (chapterTitle, summaries, paragraphs, breakdown lines, tags, precisionNote if you write one, etc.):",
+    ...bannedPhraseStrings.map((p) => `  - "${p}"`),
+    "",
+    "HARD RULE: Do not use any banned phrase verbatim anywhere in the JSON values. Do not sneak the same cliché back with light rewording.",
+  ].join("\n");
+
   const precisionLine = ctx.precision.birthTimeKnown
     ? "Birth time IS known. You may reference houses and rising sign IF they appear in the facts above."
     : "Birth time is UNKNOWN. Do NOT mention rising sign, ascendant, or any specific house. Set precisionNote in the output.";
@@ -85,8 +92,7 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     "FORMULA:",
     promptTemplate.formula,
     "",
-    "HARD NO (banned phrases — these must NEVER appear in the output):",
-    bannedPhraseStrings.map((p) => `  - "${p}"`).join("\n"),
+    "A verbatim-forbidden banned phrase list is printed at the END of this system message (under OUTPUT). Read it before you write. Those substrings must never appear in any JSON string value.",
     "",
     "QUALITY BAR:",
     promptTemplate.qualityBar,
@@ -104,6 +110,8 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
       "Every required field must be present. The currentChapter and astroLore fields should read like " +
       "an AstroTweets atom — hook + behavior + truth — not a paragraph of horoscope filler. " +
       "The sourceMaterial field must read like a concrete natal baseline paragraph, not a section title.",
+    "",
+    bannedListBlock,
   ].join("\n");
 
   const userParts: string[] = [
@@ -143,6 +151,9 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
   );
 
   userParts.push(
+    "",
+    "FINAL JSON SAFETY CHECK — these exact substrings must not appear in any string field of your JSON (same list as the end of the system prompt):",
+    bannedListBlock,
     "",
     "Write the AstroLoreReport now."
   );
