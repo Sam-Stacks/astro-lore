@@ -112,6 +112,7 @@ function findPlanetInSignClaims(
 
 function allReportText(report: AstroLoreReport): Array<[string, string]> {
   const b = report.astrologyBreakdown;
+  const dg = report.discernmentGuide;
   return [
     ["chapterTitle", report.chapterTitle],
     ["oneLineSummary", report.oneLineSummary],
@@ -119,11 +120,15 @@ function allReportText(report: AstroLoreReport): Array<[string, string]> {
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["howLongThisLasts", report.howLongThisLasts],
+    ...dg.spiralingIf.map((t, i) => [`discernmentGuide.spiralingIf[${i}]`, t] as [string, string]),
+    ...dg.trustIntuitionIf.map((t, i) => [`discernmentGuide.trustIntuitionIf[${i}]`, t] as [string, string]),
     ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
     ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
     ["astrologyBreakdown.coreQuestion", b.coreQuestion],
     ["astrologyBreakdown.houseArea", b.houseArea ?? ""],
   ];
@@ -132,18 +137,23 @@ function allReportText(report: AstroLoreReport): Array<[string, string]> {
 /** Main narrative + breakdown fields that must reference only the selected ranked transit. */
 function mainTransitFocusFields(report: AstroLoreReport): Array<[string, string]> {
   const b = report.astrologyBreakdown;
+  const dg = report.discernmentGuide;
   return [
     ["chapterTitle", report.chapterTitle],
     ["oneLineSummary", report.oneLineSummary],
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["howLongThisLasts", report.howLongThisLasts],
+    ...dg.spiralingIf.map((t, i) => [`discernmentGuide.spiralingIf[${i}]`, t] as [string, string]),
+    ...dg.trustIntuitionIf.map((t, i) => [`discernmentGuide.trustIntuitionIf[${i}]`, t] as [string, string]),
     ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
     ["astrologyBreakdown.houseArea", b.houseArea ?? ""],
     ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
     ["astrologyBreakdown.coreQuestion", b.coreQuestion],
   ];
 }
@@ -296,6 +306,7 @@ export function astrologyFactGuard(
     ["astrologyBreakdown.transit", report.astrologyBreakdown.transit],
     ["astrologyBreakdown.natalActivation", report.astrologyBreakdown.natalActivation],
     ["astrologyBreakdown.theme", report.astrologyBreakdown.theme],
+    ["astrologyBreakdown.aspectMeaning", report.astrologyBreakdown.aspectMeaning],
     ["astrologyBreakdown.houseArea", report.astrologyBreakdown.houseArea ?? ""],
   ];
   for (const [field, text] of allReportText(report)) {
@@ -364,7 +375,7 @@ export function formatFactGuardReminder(violations: string[]): string {
     "Your previous output contained factual drift. Fix every issue below before regenerating:",
     ...violations.map((v) => `  - ${v}`),
     "Use only the facts already provided in the brief. Do not substitute planets, aspects, signs, or houses.",
-    "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, theMove, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
+    "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, howLongThisLasts, discernmentGuide, theMove, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
     "Make sourceMaterial a concrete natal-baseline paragraph about the activated natal target (you/your), not a section title.",
   ].join("\n");
 }

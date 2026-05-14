@@ -1,0 +1,228 @@
+import { describe, it, expect } from "vitest";
+import {
+  contentQualityCheck,
+  formatContentQualityReminder,
+  ASTRO_LORE_SCENE_DENSITY_RETRY_HINT,
+} from "@/lib/lore/contentQualityCheck";
+import type { AstroLoreReport } from "@/lib/lore/types";
+import type { RankedTransit } from "@/lib/astro/types";
+
+const MIN_SCENE_ASTRO_LORE = `Someone left you on read all afternoon.
+A group photo went up and you were not in the frame.
+Someone said "we thought you knew" about last night.
+"Did I do something wrong?"
+"Would anyone text if I went quiet?"`;
+
+function baseReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
+  return {
+    chapterTitle: "T",
+    oneLineSummary: "S",
+    astroLore: MIN_SCENE_ASTRO_LORE,
+    currentChapter: "cc",
+    howLongThisLasts: "hl",
+    discernmentGuide: {
+      spiralingIf: ["s1", "s2", "s3", "s4"],
+      trustIntuitionIf: ["t1", "t2", "t3", "t4"],
+    },
+    theMove: "mv",
+    currentSky: "x",
+    whyThisIsShowingUp: "w",
+    sourceMaterial: "Your natal Moon in Libra is the baseline.",
+    astrologyBreakdown: {
+      transit: "x",
+      natalActivation: "x",
+      houseArea: null,
+      aspectMeaning: "Conjunction means the two symbols sit together by degree.",
+      theme: "th",
+      coreQuestion: "cq",
+    },
+    tags: ["a"],
+    intensity: 5,
+    precisionNote: null,
+    isFallback: false,
+    ...overrides,
+  };
+}
+
+const neptuneSelected: RankedTransit = {
+  transitPlanet: "Neptune",
+  transitSign: "Aries",
+  transitHouse: 11,
+  aspect: "conjunction",
+  natalTarget: "Moon",
+  natalTargetSign: "Aries",
+  natalHouse: 11,
+  orbDegrees: 1,
+  applying: true,
+  score: 50,
+  scoreReasons: [],
+};
+
+describe("contentQualityCheck", () => {
+  it("fails Neptune howLongThisLasts that shrinks to a few days", () => {
+    const r = baseReport({
+      howLongThisLasts: "This vibe is here for a few days, so soak it up while Neptune is direct.",
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("howLongThisLasts"))).toBe(true);
+  });
+
+  it("allows Neptune long-wave copy", () => {
+    const r = baseReport({
+      howLongThisLasts:
+        "This is not a random two-day mood. Neptune moves slowly, so this chapter can come in waves.",
+    });
+    expect(contentQualityCheck(r, neptuneSelected).ok).toBe(true);
+  });
+
+  it("fails reassurance bullets in trustIntuitionIf", () => {
+    const r = baseReport({
+      discernmentGuide: {
+        spiralingIf: ["a", "b", "c", "d"],
+        trustIntuitionIf: [
+          "You notice a pattern of your friends being consistent in their support.",
+          "t2",
+          "t3",
+          "t4",
+        ],
+      },
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("trustIntuitionIf"))).toBe(true);
+  });
+
+  it("fails theMove that invalidates with all in your head", () => {
+    const r = baseReport({
+      theMove: "If your pals are messaging back, maybe it is all in your head.",
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("theMove"))).toBe(true);
+  });
+
+  it("fails fake slang in astroLore", () => {
+    const r = baseReport({
+      astroLore: "Neptune is basically your delulu fog machine this week.",
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("delulu"))).toBe(true);
+  });
+
+  it("respects activeWindowLabel quick_hit for Jupiter", () => {
+    const jupiter: RankedTransit = {
+      ...neptuneSelected,
+      transitPlanet: "Jupiter",
+      activeWindowLabel: "quick_hit",
+    };
+    const r = baseReport({ howLongThisLasts: "A tight few days of intensity, then it lifts." });
+    expect(contentQualityCheck(r, jupiter).ok).toBe(true);
+  });
+
+  it("fails internal mechanic leak in narrative fields", () => {
+    const r = baseReport({
+      howLongThisLasts: "Whether it is still tightening is not spelled out in the facts.",
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("howLongThisLasts"))).toBe(true);
+  });
+
+  it("fails aspect mechanic words in astroLore", () => {
+    const r = baseReport({
+      astroLore: `It starts small.
+Someone replies later than usual.
+Everyone laughs at something you missed.
+A group photo goes up without you.
+"Did I miss something?"
+"Would they notice if I stopped showing up?"
+It feels like a square between what you want and what you said.`,
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("astroLore"))).toBe(true);
+  });
+
+  it("fails squad slang", () => {
+    const r = baseReport({
+      astroLore: `${MIN_SCENE_ASTRO_LORE}\nYour squad is acting weird.`,
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("squad"))).toBe(true);
+  });
+
+  it("fails astroLore scene density when concrete details are too thin", () => {
+    const r = baseReport({
+      astroLore: `"Did I miss something?"
+"Would they notice?"
+You keep staring at your phone.
+You keep staring at your phone again.
+This is a lot.`,
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("scene density"))).toBe(true);
+  });
+
+  it("fails astroLore scene density on abstract opening", () => {
+    const r = baseReport({
+      astroLore: `This is about belonging and fear.
+Someone left you on read.
+A group photo went up without you.
+Someone said "we thought you knew" about the plan.
+"Did I miss something?"
+"Would they notice if I went quiet?"`,
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("scene density") && x.includes("abstract"))).toBe(true);
+  });
+
+  it("fails astroLore that names a house", () => {
+    const r = baseReport({
+      astroLore: `You saw a late reply in the group chat.
+A missed invite showed up in email.
+You were not in the group photo.
+They said "we thought you knew."
+You keep thinking about your 11th house drama like it is a courtroom.
+"Did I miss something?"
+"Would they notice?"`,
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("houses"))).toBe(true);
+  });
+
+  it("fails footnote clunk in whyThisIsShowingUp", () => {
+    const r = baseReport({
+      whyThisIsShowingUp:
+        "Mars is stacked on your Moon before you have language for them. The part of you tied to heat is getting squeezed.",
+    });
+    const c = contentQualityCheck(r, neptuneSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("whyThisIsShowingUp"))).toBe(true);
+  });
+
+  it("formatContentQualityReminder mentions outer planets, trust list rules, scene-only astroLore, and scene-density retry", () => {
+    const t = formatContentQualityReminder(["test"]);
+    expect(t).toContain("Uranus");
+    expect(t).toContain("trustIntuitionIf");
+    expect(t).toContain("scene only");
+    expect(t).toContain("not spelled out in the facts");
+    expect(t).toContain(ASTRO_LORE_SCENE_DENSITY_RETRY_HINT);
+  });
+});

@@ -33,6 +33,7 @@ function textContainsBannedPhrase(textLower: string, phraseLower: string): boole
 
 function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
   const b = report.astrologyBreakdown;
+  const dg = report.discernmentGuide;
   return [
     ["chapterTitle", report.chapterTitle],
     ["oneLineSummary", report.oneLineSummary],
@@ -40,11 +41,15 @@ function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["howLongThisLasts", report.howLongThisLasts],
+    ...dg.spiralingIf.map((t, i) => [`discernmentGuide.spiralingIf[${i}]`, t] as [string, string]),
+    ...dg.trustIntuitionIf.map((t, i) => [`discernmentGuide.trustIntuitionIf[${i}]`, t] as [string, string]),
     ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
     ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
     ["astrologyBreakdown.coreQuestion", b.coreQuestion],
     ...(b.houseArea ? [["astrologyBreakdown.houseArea", b.houseArea] as [string, string]] : []),
   ];

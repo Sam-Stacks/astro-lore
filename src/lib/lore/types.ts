@@ -8,10 +8,17 @@ export type AstrologyBreakdown = {
   natalActivation: string;
   /** Null when birth time is unknown (no reliable house). */
   houseArea: string | null;
+  /** What the aspect means in plain English (not workbook shorthand). */
+  aspectMeaning: string;
   /** Short fact row: life-areas / emotional flavor of this transit (no essay). */
   theme: string;
   /** One punchy question in quotes or plain text — the chapter's core doubt. */
   coreQuestion: string;
+};
+
+export type DiscernmentGuide = {
+  spiralingIf: string[];
+  trustIntuitionIf: string[];
 };
 
 export type AstroLoreReport = {
@@ -22,12 +29,16 @@ export type AstroLoreReport = {
   astroLore: string;
   /** What they are living through right now: scene, stakes, named tension. */
   currentChapter: string;
-  /** What to do / not do — short, directive, no horoscope filler. */
+  /** Plain-language duration / waves — only use timing facts supplied in the brief. */
+  howLongThisLasts: string;
+  /** Spiraling vs intuition — behavioral bullets, not generic “trust your gut.” */
+  discernmentGuide: DiscernmentGuide;
+  /** Short action line (discernmentGuide carries the heavier framing). */
   theMove: string;
   /** Transit-in-sign sky line; supporting context after the emotional stack. */
   currentSky: string;
   whyThisIsShowingUp: string;
-  /** Natal baseline only (second person); supports the read after the hook. */
+  /** Natal baseline only (second person); keep after mechanics in the UI. */
   sourceMaterial: string;
   astrologyBreakdown: AstrologyBreakdown;
   tags: string[];
