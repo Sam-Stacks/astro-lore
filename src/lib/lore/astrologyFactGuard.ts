@@ -120,6 +120,7 @@ function allReportText(report: AstroLoreReport): Array<[string, string]> {
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
@@ -137,6 +138,7 @@ function mainTransitFocusFields(report: AstroLoreReport): Array<[string, string]
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
@@ -362,7 +364,7 @@ export function formatFactGuardReminder(violations: string[]): string {
     "Your previous output contained factual drift. Fix every issue below before regenerating:",
     ...violations.map((v) => `  - ${v}`),
     "Use only the facts already provided in the brief. Do not substitute planets, aspects, signs, or houses.",
-    "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
+    "Write only about the selected headline transit in chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, theMove, whyThisIsShowingUp, and astrologyBreakdown — do not name other ranked transits or other transiting planets.",
     "Make sourceMaterial a concrete natal-baseline paragraph about the activated natal target (you/your), not a section title.",
   ].join("\n");
 }

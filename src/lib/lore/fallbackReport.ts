@@ -120,9 +120,12 @@ export function fallbackReport(
 
   const oneLineSummary = `${lead} is turning the volume up on ${coreTopic}. ${plainMeaning.charAt(0).toUpperCase() + plainMeaning.slice(1)}${plainMeaning.endsWith(".") ? "" : "."}`.trim();
 
-  const currentChapter = `${behaviorPlainSecondPerson(selected.aspect)} You notice it in the everyday stuff: how you respond, what you avoid saying, and what you do right after you feel exposed.`.trim();
+  const astroLore = `${yourVoice(`This chapter keeps tightening on one question: what reads as real when ${lead} has the floor?`)} ${behaviorPlainSecondPerson(selected.aspect)} You clock it in small tells, the stories you tell yourself after silence, and how fast you swap between acting fine and scanning for proof.`.trim();
 
-  const astroLore = `${yourVoice(`With ${lead}, you are not imagining the pressure — you are living it.`)} Watch for how you escalate, downplay, or hide the stake when someone names what you are actually feeling.`.trim();
+  const currentChapter = `This is the stretch you are living: ordinary moments carry extra weight because your needs are not neutral right now. ${yourVoice(`You want a clean read the sky will not hand over, and every half-signal tests whether you can stay honest instead of racing ahead of the facts.`)}`.trim();
+
+  const theMove =
+    "Do not send the long message while you are still spun up. Say the smallest true thing first, or wait until you have at least one detail you did not invent to stand on.".trim();
 
   const whyThisIsShowingUp = `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}, so the part of you tied to ${coreTopic} is under direct sky pressure right now.`.trim();
 
@@ -148,11 +151,12 @@ export function fallbackReport(
   return {
     chapterTitle,
     oneLineSummary,
-    sourceMaterial,
-    currentSky,
-    currentChapter,
     astroLore,
+    currentChapter,
+    theMove,
+    currentSky,
     whyThisIsShowingUp,
+    sourceMaterial,
     astrologyBreakdown: {
       transit: transitBreakdown,
       natalActivation,

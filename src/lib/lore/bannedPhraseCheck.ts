@@ -40,6 +40,7 @@ function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
     ["currentSky", report.currentSky],
     ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],

@@ -11,6 +11,9 @@
 //   8. On second failure (any guard), return the deterministic fallbackReport.
 //   9. Return { report, context, selectedTransit } so the UI can render facts.
 //
+// Report narrative order in the UI: title → hook → Astro Lore → Current chapter →
+// The move → Current sky → Why this is showing up → breakdown → natal baseline → facts panels.
+//
 // All secrets stay server-side. The browser never touches OpenAI or vendor keys.
 
 import { NextResponse } from "next/server";

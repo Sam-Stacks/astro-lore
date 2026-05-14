@@ -6,11 +6,12 @@ function minimalReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
   return {
     chapterTitle: "T",
     oneLineSummary: "S",
-    sourceMaterial: "x",
-    currentSky: "x",
-    currentChapter: "x",
     astroLore: "x",
+    currentChapter: "x",
+    theMove: "x",
+    currentSky: "x",
     whyThisIsShowingUp: "x",
+    sourceMaterial: "x",
     astrologyBreakdown: {
       transit: "x",
       natalActivation: "x",

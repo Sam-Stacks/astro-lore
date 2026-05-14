@@ -6,11 +6,12 @@ function base(overrides: Partial<AstroLoreReport>): AstroLoreReport {
   return {
     chapterTitle: "t",
     oneLineSummary: "s",
-    sourceMaterial: "x",
-    currentSky: "x",
-    currentChapter: "cc",
     astroLore: "al",
+    currentChapter: "cc",
+    theMove: "mv",
+    currentSky: "x",
     whyThisIsShowingUp: "w",
+    sourceMaterial: "x",
     astrologyBreakdown: {
       transit: "x",
       natalActivation: "x",
@@ -30,8 +31,9 @@ describe("bodyVoiceCheck", () => {
     expect(
       bodyVoiceCheck(
         base({
-          currentChapter: "You are pacing before hard conversations.",
           astroLore: "You snap faster when you feel unseen.",
+          currentChapter: "You are pacing before hard conversations.",
+          theMove: "Pause before you send.",
           whyThisIsShowingUp: "Mars squares your Moon, so reactive feelings spike.",
           astrologyBreakdown: {
             transit: "x",
@@ -49,6 +51,7 @@ describe("bodyVoiceCheck", () => {
       base({
         currentChapter: "ok",
         astroLore: "Weird vibes everywhere.",
+        theMove: "ok",
         whyThisIsShowingUp: "ok",
         astrologyBreakdown: {
           transit: "x",
@@ -66,6 +69,7 @@ describe("bodyVoiceCheck", () => {
   it("formatBodyVoiceReminder mentions rewrite targets", () => {
     const t = formatBodyVoiceReminder(["currentChapter: remove"]);
     expect(t).toContain("currentChapter");
+    expect(t).toContain("theMove");
     expect(t).toContain("aspectMeaning");
   });
 });

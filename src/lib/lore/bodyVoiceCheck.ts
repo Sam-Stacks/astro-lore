@@ -12,8 +12,9 @@ function hasVibesFiller(text: string): boolean {
 export function bodyVoiceCheck(report: AstroLoreReport): BodyVoiceCheck {
   const reasons: string[] = [];
   const fields: [string, string][] = [
-    ["currentChapter", report.currentChapter],
     ["astroLore", report.astroLore],
+    ["currentChapter", report.currentChapter],
+    ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["aspectMeaning", report.astrologyBreakdown.aspectMeaning],
   ];
@@ -37,10 +38,11 @@ export function bodyVoiceCheck(report: AstroLoreReport): BodyVoiceCheck {
 export function formatBodyVoiceReminder(reasons: string[]): string {
   const bullets = reasons.map((r) => `- ${r}`).join("\n");
   return (
-    `Your previous JSON failed BODY copy rules (currentChapter, astroLore, whyThisIsShowingUp, aspectMeaning):\n${bullets}\n\n` +
+    `Your previous JSON failed BODY copy rules (astroLore, currentChapter, theMove, whyThisIsShowingUp, aspectMeaning):\n${bullets}\n\n` +
     `Rewrite those fields only:\n` +
-    `- currentChapter: immediate situation and stakes — new layer vs oneLineSummary, not a paraphrase.\n` +
-    `- astroLore: behaviors, reactions, inner pattern — must not repeat currentChapter's core sentence; add new detail.\n` +
+    `- astroLore: emotional theme / inner pattern collage — new layer vs the hook; do not paste the same sentence as oneLineSummary.\n` +
+    `- currentChapter: live scene + stakes — new layer vs astroLore (not the same thesis restated).\n` +
+    `- theMove: short do / do-not — must not repeat a whole paragraph from above; 2–4 sentences max.\n` +
     `- whyThisIsShowingUp: plain English — name transit planet + aspect + natal target, then one clear life sentence (see system GOOD EXAMPLE).\n` +
     `- aspectMeaning: explain the aspect mechanic in plain English, then at most one vivid clause (see system GOOD EXAMPLE).\n` +
     `Use at most one slang/metaphor per paragraph across these fields. No "things get intense", "who even knows", or empty "vibes".`

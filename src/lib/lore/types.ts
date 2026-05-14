@@ -13,12 +13,19 @@ export type AstrologyBreakdown = {
 
 export type AstroLoreReport = {
   chapterTitle: string;
+  /** Hook under the title: name the transit early, then the behavioral sting. */
   oneLineSummary: string;
-  sourceMaterial: string;
-  currentSky: string;
-  currentChapter: string;
+  /** Emotional theme / chapter vibe — collage, inner monologue, pattern (before “live chapter”). */
   astroLore: string;
+  /** What they are living through right now: scene, stakes, named tension. */
+  currentChapter: string;
+  /** What to do / not do — short, directive, no horoscope filler. */
+  theMove: string;
+  /** Transit-in-sign sky line; supporting context after the emotional stack. */
+  currentSky: string;
   whyThisIsShowingUp: string;
+  /** Natal baseline only (second person); supports the read after the hook. */
+  sourceMaterial: string;
   astrologyBreakdown: AstrologyBreakdown;
   tags: string[];
   /** 1..10 drama score. */

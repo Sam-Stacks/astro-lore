@@ -58,6 +58,7 @@ function reportBlob(r: ReturnType<typeof fallbackReport>): string {
     r.currentSky,
     r.currentChapter,
     r.astroLore,
+    r.theMove,
     r.whyThisIsShowingUp,
     r.astrologyBreakdown.transit,
     r.astrologyBreakdown.natalActivation,
