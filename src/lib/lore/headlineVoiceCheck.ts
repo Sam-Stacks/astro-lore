@@ -29,6 +29,22 @@ export function headlineVoiceCheck(report: AstroLoreReport): HeadlineVoiceCheck 
   if (summary.includes("who even knows")) {
     reasons.push('oneLineSummary must not contain "who even knows".');
   }
+  if (/\bthis transit indicates\b/i.test(summary)) {
+    reasons.push('oneLineSummary must not use "this transit indicates".');
+  }
+  if (/\byou may experience\b/i.test(summary)) {
+    reasons.push('oneLineSummary must not use "you may experience".');
+  }
+  if (/\byou are likely to\b/i.test(summary)) {
+    reasons.push('oneLineSummary must not use "you are likely to".');
+  }
+  if (
+    /\b(neptune|mars|venus|mercury|jupiter|saturn|uranus|pluto|sun|moon)\s+represents\b/i.test(
+      summary
+    )
+  ) {
+    reasons.push('oneLineSummary must not use textbook "Planet represents…" phrasing.');
+  }
 
   return reasons.length === 0 ? { ok: true } : { ok: false, reasons };
 }
@@ -37,7 +53,7 @@ export function formatHeadlineVoiceReminder(reasons: string[]): string {
   const bullets = reasons.map((r) => `- ${r}`).join("\n");
   return (
     `Your previous JSON failed headline/voice rules:\n${bullets}\n\n` +
-    `Rewrite chapterTitle as a short chapter name (no "be like", no "vibes"). ` +
-    `Rewrite oneLineSummary to lead with the real transit in plain English (e.g. "Neptune conjunct your Moon is …") using the FACTS line, with no vague filler.`
+    `Rewrite chapterTitle as a messy emotional question or TikTok-y chapter name (no "be like", no "vibes"). ` +
+    `Rewrite oneLineSummary as ONE sharp hook: weave the real transit in naturally (not a lecture lead), no Co-Star template lines ("this transit indicates", "you may experience", "Planet represents").`
   );
 }

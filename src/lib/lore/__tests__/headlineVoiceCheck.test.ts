@@ -16,7 +16,8 @@ function minimalReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
       transit: "x",
       natalActivation: "x",
       houseArea: null,
-      aspectMeaning: "x",
+      theme: "x",
+      coreQuestion: "x",
     },
     tags: ["a"],
     intensity: 5,
@@ -62,9 +63,17 @@ describe("headlineVoiceCheck", () => {
     expect(headlineVoiceCheck(r).ok).toBe(false);
   });
 
+  it("fails oneLineSummary with this transit indicates", () => {
+    const r = minimalReport({
+      chapterTitle: "Ok",
+      oneLineSummary: "This transit indicates you will feel emotional.",
+    });
+    expect(headlineVoiceCheck(r).ok).toBe(false);
+  });
+
   it("formatHeadlineVoiceReminder includes reasons", () => {
     const t = formatHeadlineVoiceReminder(['chapterTitle must not contain "vibes".']);
     expect(t).toContain("vibes");
-    expect(t).toContain("Neptune conjunct your Moon");
+    expect(t).toContain("TikTok");
   });
 });

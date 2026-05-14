@@ -7,8 +7,7 @@
 //      transit-actor.
 //   1b. Main fields + sourceMaterial must not reference other ranked transits.
 //   1c. sourceMaterial must be substantive (natal baseline), not placeholders.
-//   2. Aspect — astrologyBreakdown.aspectMeaning must reference the active
-//      aspect (or its workbook label).
+//   2. Aspect — must appear in astrologyBreakdown.transit and/or whyThisIsShowingUp.
 //   3. Natal target — astrologyBreakdown.natalActivation must reference the
 //      active natal target (Sun, Moon, Venus, etc).
 //   4. When birth time is unknown — no field may say "rising", "ascendant",
@@ -124,7 +123,8 @@ function allReportText(report: AstroLoreReport): Array<[string, string]> {
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
-    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
+    ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.coreQuestion", b.coreQuestion],
     ["astrologyBreakdown.houseArea", b.houseArea ?? ""],
   ];
 }
@@ -143,7 +143,8 @@ function mainTransitFocusFields(report: AstroLoreReport): Array<[string, string]
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
     ["astrologyBreakdown.houseArea", b.houseArea ?? ""],
-    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
+    ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.coreQuestion", b.coreQuestion],
   ];
 }
 
@@ -267,17 +268,16 @@ export function astrologyFactGuard(
     );
   }
 
-  // 2. Aspect mention in astrologyBreakdown.aspectMeaning
-  const aspectField = report.astrologyBreakdown.aspectMeaning;
-  const aspectOk = aspectMentioned(aspectField, selected.aspect);
+  // 2. Aspect must appear clearly in breakdown.transit and/or whyThisIsShowingUp
+  const whyField = report.whyThisIsShowingUp;
+  const aspectOk =
+    aspectMentioned(transitField, selected.aspect) ||
+    aspectMentioned(whyField, selected.aspect);
   if (!aspectOk) {
     violations.push(
-      `astrologyBreakdown.aspectMeaning does not reference the active aspect "${selected.aspect}".`
+      `Active aspect "${selected.aspect}" must appear in astrologyBreakdown.transit and/or whyThisIsShowingUp (e.g. conjunct, square, opposite).`
     );
   }
-  // Do not ban other aspect *words* here — models often contrast ("not a trine, a
-  // conjunction") which would false-positive. The aspectOk check above already
-  // requires the real aspect to appear.
 
   // 3. Natal target in astrologyBreakdown.natalActivation
   const natalField = report.astrologyBreakdown.natalActivation;
@@ -295,7 +295,7 @@ export function astrologyFactGuard(
   const strictHouseFields: Array<[string, string]> = [
     ["astrologyBreakdown.transit", report.astrologyBreakdown.transit],
     ["astrologyBreakdown.natalActivation", report.astrologyBreakdown.natalActivation],
-    ["astrologyBreakdown.aspectMeaning", report.astrologyBreakdown.aspectMeaning],
+    ["astrologyBreakdown.theme", report.astrologyBreakdown.theme],
     ["astrologyBreakdown.houseArea", report.astrologyBreakdown.houseArea ?? ""],
   ];
   for (const [field, text] of allReportText(report)) {

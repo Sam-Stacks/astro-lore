@@ -75,9 +75,10 @@ export function ReportView({ data }: { data: GenerateReportResponse }) {
               value={report.astrologyBreakdown.natalActivation}
             />
             <BreakdownRow label="House area" value={houseDisplay} />
+            <BreakdownRow label="Theme" value={report.astrologyBreakdown.theme} />
             <BreakdownRow
-              label="Aspect meaning"
-              value={report.astrologyBreakdown.aspectMeaning}
+              label="Core question"
+              value={report.astrologyBreakdown.coreQuestion}
             />
           </tbody>
         </table>

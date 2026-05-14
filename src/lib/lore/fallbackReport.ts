@@ -52,39 +52,20 @@ function behaviorPlainSecondPerson(aspect: AspectName): string {
   }
 }
 
-function aspectMeaningPlain(
-  aspect: AspectName,
-  transitPlanet: string,
-  natalLabel: string
-): string {
+function aspectMechanicSnippet(aspect: AspectName, tp: string, ntLabel: string): string {
   switch (aspect) {
     case "conjunction":
-      return (
-        "Conjunction means the two symbols are stacked together. " +
-        `${transitPlanet} is not observing your ${natalLabel} from a distance; it is sitting directly on that natal point.`
-      );
+      return `${tp} is stacked on your ${ntLabel}, so instincts and reactions can spike together before you have language for them.`;
     case "square":
-      return (
-        "A square is friction between two needs. " +
-        `${transitPlanet} and your ${natalLabel} are pulling in different directions, so compromise can feel like a cost, not a relief.`
-      );
+      return `${tp} is squaring your ${ntLabel}, so two needs tug against each other and small friction reads huge.`;
     case "opposition":
-      return (
-        "An opposition stretches one theme across another person or outside event. " +
-        `${transitPlanet} opposite your ${natalLabel} can read as push–pull, projection, or a fight you keep replaying.`
-      );
+      return `${tp} is opposite your ${ntLabel}, so the tension keeps showing up through another person or situation before you own your side.`;
     case "trine":
-      return (
-        "A trine is flow with little resistance. " +
-        `${transitPlanet} trine your ${natalLabel} makes related moves feel easy — which can also mean you barely notice you are doing them.`
-      );
+      return `${tp} is trine your ${ntLabel}, so related habits run smooth enough that you might not even notice you are rehearsing the same move.`;
     case "sextile":
-      return (
-        "A sextile is a small, usable opening. " +
-        `${transitPlanet} sextile your ${natalLabel} is a green light that still needs you to act, not just notice.`
-      );
+      return `${tp} is sextile your ${ntLabel}, so there is a small opening, but it only counts if you act instead of waiting for proof.`;
     default:
-      return `${transitPlanet} and your ${natalLabel} are tied by a ${aspect} aspect — same headline transit as your chart facts.`;
+      return `${tp} is tied to your ${ntLabel} by this aspect, so the headline contact is what is steering the week.`;
   }
 }
 
@@ -103,6 +84,10 @@ export function fallbackReport(
     housesKnown && typeof selected.transitHouse === "number"
       ? houseZoneByNumber[selected.transitHouse]
       : null;
+  const natalHouseInfo =
+    housesKnown && typeof selected.natalHouse === "number"
+      ? houseZoneByNumber[selected.natalHouse]
+      : null;
 
   const tp = selected.transitPlanet;
   const ts = selected.transitSign;
@@ -112,7 +97,7 @@ export function fallbackReport(
   const lead = `${tp} ${spoken} your ${ntLabel}`;
   const natalSignClause = selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : "";
 
-  const chapterTitle = `When ${tp} meets your ${ntLabel}`;
+  const chapterTitle = `Wait — Is This Actually About Your ${ntLabel}?`;
   const coreTopic = natal?.partOfUserHit
     ? yourVoice(natal.partOfUserHit.trim())
     : `how you work with ${ntLabel}`;
@@ -120,14 +105,32 @@ export function fallbackReport(
 
   const oneLineSummary = `${lead} is turning the volume up on ${coreTopic}. ${plainMeaning.charAt(0).toUpperCase() + plainMeaning.slice(1)}${plainMeaning.endsWith(".") ? "" : "."}`.trim();
 
-  const astroLore = `${yourVoice(`This chapter keeps tightening on one question: what reads as real when ${lead} has the floor?`)} ${behaviorPlainSecondPerson(selected.aspect)} You clock it in small tells, the stories you tell yourself after silence, and how fast you swap between acting fine and scanning for proof.`.trim();
+  const astroLore = [
+    "Not you acting unbothered while your brain runs a full investigation.",
+    `${yourVoice(`With ${lead} lit, one weird detail becomes a whole storyline.`)}`,
+    behaviorPlainSecondPerson(selected.aspect),
+    "You feel it when you clock silence, late replies, and who got looped in last.",
+  ]
+    .join(" ")
+    .trim();
 
-  const currentChapter = `This is the stretch you are living: ordinary moments carry extra weight because your needs are not neutral right now. ${yourVoice(`You want a clean read the sky will not hand over, and every half-signal tests whether you can stay honest instead of racing ahead of the facts.`)}`.trim();
+  const currentChapter = `This is what this stretch is asking you to notice: ordinary scenes read high-stakes because your system is loud about safety and belonging. ${yourVoice(`You want a clean read the sky will not hand over, so you keep scanning for proof you are not the side plot.`)}`.trim();
 
   const theMove =
-    "Do not send the long message while you are still spun up. Say the smallest true thing first, or wait until you have at least one detail you did not invent to stand on.".trim();
+    "Do not send the paragraph while you are still spun up. Your feelings are real; they are not automatically evidence. Wait for one straight fact before you turn a weird vibe into a full verdict.".trim();
 
-  const whyThisIsShowingUp = `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}, so the part of you tied to ${coreTopic} is under direct sky pressure right now.`.trim();
+  let whyThisIsShowingUp = `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}. ${aspectMechanicSnippet(selected.aspect, tp, ntLabel)} The part of you tied to ${coreTopic} is what is getting squeezed.`.trim();
+  if (housesKnown && typeof selected.natalHouse === "number" && natalHouseInfo) {
+    whyThisIsShowingUp += ` Because your ${ntLabel} is in your ${selected.natalHouse}th house (${natalHouseInfo.genZLabel}), the plot shows up wherever ${natalHouseInfo.whereItShowsUp}.`.trim();
+  }
+
+  const natalActivation = selected.natalTargetSign
+    ? `${ntLabel} in ${selected.natalTargetSign}`
+    : `${ntLabel} as your anchor point in the chart`;
+
+  const theme = `${spoken} ${tp} on ${ntLabel}: ${coreTopic}, signals, and filling in blanks too fast.`.trim();
+
+  const coreQuestion = "Are you clocking something real, or building a case from thin air?".trim();
 
   const houseLine =
     housesKnown && houseInfo
@@ -138,15 +141,9 @@ export function fallbackReport(
 
   const sourceMaterial = `Your natal ${ntLabel}${natalSignClause} anchors this read. This transit is about ${coreTopic}.`.trim();
 
-  const currentSky = `Right now ${tp} is in ${ts}${
-    housesKnown && typeof selected.transitHouse === "number"
-      ? `, moving through your ${selected.transitHouse}th house`
-      : ""
-  }.`.trim();
+  const currentSky = `Right now ${tp} is in ${ts}. That tint shows up in how you reach for certainty when the read goes fuzzy.${housesKnown && typeof selected.transitHouse === "number" ? ` Transit-wise it is moving through your ${selected.transitHouse}th house.` : ""}`.trim();
 
   const transitBreakdown = `${tp} in ${ts} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}.`.trim();
-
-  const natalActivation = `${ntLabel} is your ${natal?.partOfUserHit ?? "personal point"}.`.trim();
 
   return {
     chapterTitle,
@@ -161,7 +158,8 @@ export function fallbackReport(
       transit: transitBreakdown,
       natalActivation,
       houseArea: houseLine,
-      aspectMeaning: aspectMeaningPlain(selected.aspect, tp, ntLabel),
+      theme,
+      coreQuestion,
     },
     tags: [tp.toLowerCase(), selected.aspect, String(nt).toLowerCase()],
     intensity: Math.min(10, Math.max(1, Math.round(selected.score / 8))),

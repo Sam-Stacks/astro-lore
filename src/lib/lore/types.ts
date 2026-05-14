@@ -8,7 +8,10 @@ export type AstrologyBreakdown = {
   natalActivation: string;
   /** Null when birth time is unknown (no reliable house). */
   houseArea: string | null;
-  aspectMeaning: string;
+  /** Short fact row: life-areas / emotional flavor of this transit (no essay). */
+  theme: string;
+  /** One punchy question in quotes or plain text — the chapter's core doubt. */
+  coreQuestion: string;
 };
 
 export type AstroLoreReport = {

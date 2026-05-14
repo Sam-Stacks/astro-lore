@@ -16,7 +16,8 @@ function base(overrides: Partial<AstroLoreReport>): AstroLoreReport {
       transit: "x",
       natalActivation: "x",
       houseArea: null,
-      aspectMeaning: "am",
+      theme: "t",
+      coreQuestion: "cq",
     },
     tags: ["a"],
     intensity: 5,
@@ -39,7 +40,8 @@ describe("bodyVoiceCheck", () => {
             transit: "x",
             natalActivation: "x",
             houseArea: null,
-            aspectMeaning: "A square is friction between two needs.",
+            theme: "t",
+            coreQuestion: "cq",
           },
         })
       ).ok
@@ -57,7 +59,8 @@ describe("bodyVoiceCheck", () => {
           transit: "x",
           natalActivation: "x",
           houseArea: null,
-          aspectMeaning: "ok",
+          theme: "t",
+          coreQuestion: "cq",
         },
       })
     );
@@ -70,6 +73,7 @@ describe("bodyVoiceCheck", () => {
     const t = formatBodyVoiceReminder(["currentChapter: remove"]);
     expect(t).toContain("currentChapter");
     expect(t).toContain("theMove");
-    expect(t).toContain("aspectMeaning");
+    expect(t).toContain("theme");
+    expect(t).toContain("coreQuestion");
   });
 });

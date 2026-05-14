@@ -36,7 +36,8 @@ export const astrologyBreakdownSchema = z.object({
   transit: z.string().min(1),
   natalActivation: z.string().min(1),
   houseArea: z.string().nullable(),
-  aspectMeaning: z.string().min(1),
+  theme: z.string().min(1),
+  coreQuestion: z.string().min(1),
 });
 
 export const astroLoreReportSchema = z.object({
@@ -76,9 +77,10 @@ export const astroLoreReportJsonSchema = {
         transit: { type: "string" },
         natalActivation: { type: "string" },
         houseArea: { type: ["string", "null"] },
-        aspectMeaning: { type: "string" },
+        theme: { type: "string" },
+        coreQuestion: { type: "string" },
       },
-      required: ["transit", "natalActivation", "houseArea", "aspectMeaning"],
+      required: ["transit", "natalActivation", "houseArea", "theme", "coreQuestion"],
     },
     tags: { type: "array", items: { type: "string" } },
     intensity: { type: "integer", minimum: 1, maximum: 10 },

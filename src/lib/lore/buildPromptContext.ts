@@ -89,7 +89,7 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
   ].join("\n");
 
   const precisionLine = ctx.precision.birthTimeKnown
-    ? "Birth time IS known. You may reference houses and rising sign IF they appear in the facts above."
+    ? "Birth time IS known. You can reference houses and rising sign only when they appear in the facts above."
     : "Birth time is UNKNOWN. Do NOT mention rising sign, ascendant, or any specific house. Set precisionNote in the output.";
 
   const system = [
@@ -106,43 +106,46 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     "QUALITY BAR:",
     promptTemplate.qualityBar,
     "",
-    "REPORT READ ORDER (write so the JSON fields read in this emotional → support arc):",
-    "1) chapterTitle → 2) oneLineSummary (hook) → 3) astroLore (emotional theme / inner-pattern collage) → 4) currentChapter (live scene + stakes) → 5) theMove (what to do / not do — short) → 6) currentSky (transit-in-sign context) → 7) whyThisIsShowingUp → 8) astrologyBreakdown + sourceMaterial (natal baseline).",
+    "CORE TONE (read the whole report out loud in your head — it should sound like a TikTok confessional voiceover: emotionally specific, raw, self-aware, a little funny, written like someone is inside the transit right now. Gen Z-adjacent but not forced. Raw recognition first; polished mysticism never.)",
     "",
-    "VOICE — TITLE + HOOK (chapterTitle, oneLineSummary):",
-    "- chapterTitle: a short, memorable chapter name (like a TV episode title). Never use \"Planet in Sign be like:\". Never use the phrase \"be like\" in chapterTitle. Never use \"vibes\" in chapterTitle.",
-    "- oneLineSummary is the HOOK under the title: name the real transit in plain English early in the sentence. Never use \"be like\" in oneLineSummary. Use this lead pattern (adjust words as needed): \"" +
+    "REPORT READ ORDER (emotional arc first, mechanics later):",
+    "1) chapterTitle → 2) oneLineSummary (hook) → 3) astroLore → 4) currentChapter → 5) theMove → 6) currentSky → 7) whyThisIsShowingUp → 8) astrologyBreakdown (facts table) + sourceMaterial (natal baseline).",
+    "",
+    "ANTI-REPETITION (each JSON field has a different job — do not generate every box from the same aspect paragraph):",
+    "- astroLore = messy inner monologue + concrete social/emotional details (late replies, group chat weirdness, being in the room but feeling outside the glass). No textbook astrology. No \"Neptune represents…\". No planet-as-essay.",
+    "- currentChapter = the life chapter / emotional pattern they are in (clearer than astroLore, still lived-in). Answer what this era asks them to feel, notice, or confront — not a recap of astroLore.",
+    "- theMove = ONE grounded directive (punchy, memorable). Validate the feeling, then separate feelings from facts. Prefer 2 tight sentences over a lecture.",
+    "- currentSky = SHORT: where the transiting planet is in the zodiac + one plain sentence on what that does to instincts/reactions (headline transit only).",
+    "- whyThisIsShowingUp = astrology mechanics in simple words: name transit + aspect + natal target + signs; if birth time is known and FACTS include a natal house, say where it shows up. Do NOT paste emotional lines from astroLore/currentChapter.",
+    "- astrologyBreakdown.transit / natalActivation / houseArea / theme / coreQuestion = concise fact rows only (table copy). theme = short comma-friendly labels (life-area flavor). coreQuestion = one sharp doubt in quotes if you want.",
+    "",
+    "TITLE + HOOK (chapterTitle, oneLineSummary):",
+    "- chapterTitle: a messy emotional question OR a TikTok-y chapter name (NOT a polished sign headline). Examples: \"Do They Hate Me or Am I Spiraling?\", \"Am I Included or Just Available?\", \"The Group Chat Feels Weird\". Never \"Planet in Sign be like:\". Never \"be like\". Never \"vibes\" in chapterTitle.",
+    "- oneLineSummary: ONE sharp hook sentence. Mention the transit lightly (you can weave \"" +
       transitLeadIn +
-      " is …\" where the rest is a clear behavioral sting. No vague filler: avoid \"vibes\", \"things get intense\", \"who even knows\".",
-    "- Do not paste rule-pack hook starters or combo \"be like\" lines verbatim into chapterTitle or oneLineSummary if they would break the rules above.",
+      "\" in naturally — it does not have to be the first clause). Never \"be like\". No Co-Star polish. No vague filler: avoid \"vibes\", \"things get intense\", \"who even knows\".",
+    "- Do not paste rule-pack \"Required hook starter\" / combo \"be like\" lines verbatim anywhere in JSON.",
     "",
-    "VOICE — EMOTIONAL BODY (astroLore, currentChapter, theMove) then SUPPORT (currentSky, whyThisIsShowingUp, astrologyBreakdown.aspectMeaning):",
-    "- astroLore (first long read after the hook): emotional theme / chapter vibe — inner monologue, recognizable behaviors, how the pattern shows up in life. Must NOT repeat the hook sentence verbatim or restate the same core beat as oneLineSummary; add texture, consequence, and specificity.",
-    "- currentChapter: the LIVE chapter — scene + stakes + what is tense right now. A NEW layer versus astroLore (not the same thesis restated). Name the transit relationship plainly once if it helps clarity.",
-    "- theMove: what to do / not do — 2–4 short sentences, second person, directive but not preachy. Must not copy-paste whole sentences from astroLore or currentChapter.",
-    "- currentSky: supporting sky context — where the headline transit planet is in the zodiac now, plus one plain sentence on how that colors instincts/needs relevant to the natal target. Not a weather report of the whole chart.",
-    "- whyThisIsShowingUp: plain-English astrology. State transit planet + how the aspect hits + natal target, then one sentence on what that means in real life. Avoid generic therapy cadence.",
-    "- aspectMeaning: explain the aspect dynamic in plain English (what the geometry does to two chart factors). You may add one vivid clause after the clear explanation; avoid meme-only labels.",
-    "- Across astroLore, currentChapter, theMove, whyThisIsShowingUp, aspectMeaning: at most one slang or metaphor per paragraph; prefer emotionally specific plain English.",
-    "- Forbidden filler in those fields: \"things get intense\", \"who even knows\", empty use of \"vibes\".",
+    "FORBIDDEN VOICE (any field):",
+    "- Clinical / app-template lines like: \"This transit indicates…\", \"You may experience…\", \"Neptune represents…\", \"You are likely to…\".",
+    "- Abstract astrology filler unless tied to a specific lived scene: \"emotional landscape\", \"blurred reality\", \"heightened sensitivity\" (if you use a big phrase, pin it to one concrete moment).",
+    "- Across astroLore, currentChapter, theMove: at most one slang or metaphor per paragraph; lean on specific scenes. In whyThisIsShowingUp, keep wording plain (mechanics, not poetry).",
+    "- Forbidden filler: \"things get intense\", \"who even knows\", empty use of \"vibes\".",
     "",
-    "GOOD EXAMPLE — whyThisIsShowingUp:",
-    '"Saturn is conjunct your natal Mars, so the part of you that acts, defends, pushes, and reacts is meeting pressure, delay, or consequence. That can make ordinary conflict feel heavier because the chart is describing friction around action itself."',
-    "",
-    "GOOD EXAMPLE — aspectMeaning:",
-    '"Conjunction means the two symbols are stacked together. Saturn is not politely observing your Mars; it is sitting directly on the action point, making impulse, anger, drive, and restraint harder to separate."',
+    "GOOD EXAMPLE — whyThisIsShowingUp (mechanics, not vibes packaging):",
+    '"Neptune is conjunct your natal Moon. Your Moon is the part of you that needs belonging and reads rooms fast. Neptune makes edges fuzzy, so certainty about people gets harder. Because your Moon is in the 11th house, the confusion shows up through friendships, group chats, and where you think you stand in the squad."',
     "",
     "CRITICAL FACT RULES:",
     "- You are interpreting astrology facts that are already chosen. Do not invent or substitute a different transit, aspect, planet, sign, or natal target.",
     "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
     "- Do not name a planet, sign, or house that is not in the FACTS section.",
-    "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, theMove, whyThisIsShowingUp, sourceMaterial, and every astrologyBreakdown field (transit, natalActivation, houseArea, aspectMeaning), discuss ONLY the selected headline transit from the FACTS block — except sourceMaterial, which must describe ONLY the activated natal baseline (see below). Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
+    "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, theMove, whyThisIsShowingUp, sourceMaterial, and every astrologyBreakdown field (transit, natalActivation, houseArea, theme, coreQuestion), discuss ONLY the selected headline transit from the FACTS block — except sourceMaterial, which must describe ONLY the activated natal baseline (see below). Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
     "- sourceMaterial (natal baseline only): Write 1–2 sentences in second person (you/your). Name your natal point being lit up (the natal target from FACTS) and include its sign in plain language when that sign is in the facts (e.g. \"Your natal Sun in Cancer is the source material here: …\"). Explain what that point is in real life — instincts, needs, how you protect yourself — grounded in the natal target line from FACTS, not generic labels. Never output placeholders like \"Astrology Facts\", \"Natal chart\", or \"Source material\" as the whole field. Do not mention other transits here either.",
     `- ${precisionLine}`,
     "",
     "OUTPUT:",
     "Return a single JSON object that exactly matches the AstroLoreReport schema you have been bound to. " +
-      "Every required field must be present. astroLore + currentChapter + theMove should feel like a tight emotional arc (theme → live stakes → move), not horoscope filler. " +
+      "Every required field must be present. astroLore + currentChapter + theMove must feel like three different narrative intents (inner monologue → chapter pattern → advice), not the same paragraph retyped. " +
       "The sourceMaterial field must read like a concrete natal baseline paragraph, not a section title.",
     "",
     bannedListBlock,
@@ -153,7 +156,7 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
     `Current sky time (UTC): ${ctx.currentSky.dateTimeISO}`,
     "",
     "FACTS (selected headline transit only — do not invent or substitute; do not discuss any other transit in the main report fields):",
-    `- Lead-in phrase (open the HOOK in oneLineSummary early; do not paste verbatim into astroLore as the opening line): ${transitLeadIn}`,
+    `- Lead-in phrase for FACTS (weave "${transitLeadIn}" into oneLineSummary naturally; do not open astroLore with the same sentence as the hook): ${transitLeadIn}`,
     `- ${transitSummary}`,
     `- Natal target ${top.natalTarget} (${natal?.partOfUserHit ?? "personal point"}): ${natal?.genZTranslation ?? ""}`,
     `- Aspect "${top.aspect}" = ${aspectInfo?.dramaType ?? ""} — ${aspectInfo?.behaviorCue ?? ""}`,
@@ -182,7 +185,9 @@ export function buildPromptContext(ctx: AstrologyContext): PromptContext {
       : "  - (no vibe entry)",
     "",
     `Planet-in-sign combo for ${top.transitPlanet} in ${top.transitSign}:`,
-    comboBlock(top.transitPlanet, top.transitSign)
+    comboBlock(top.transitPlanet, top.transitSign),
+    "",
+    "RULE-PACK NOTE: The lines above are flavor references only. Do not copy hook starters or behavior banks verbatim into your JSON."
   );
 
   userParts.push(

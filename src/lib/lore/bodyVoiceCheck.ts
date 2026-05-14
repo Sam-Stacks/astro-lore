@@ -16,7 +16,8 @@ export function bodyVoiceCheck(report: AstroLoreReport): BodyVoiceCheck {
     ["currentChapter", report.currentChapter],
     ["theMove", report.theMove],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
-    ["aspectMeaning", report.astrologyBreakdown.aspectMeaning],
+    ["theme", report.astrologyBreakdown.theme],
+    ["coreQuestion", report.astrologyBreakdown.coreQuestion],
   ];
 
   for (const [name, text] of fields) {
@@ -38,13 +39,13 @@ export function bodyVoiceCheck(report: AstroLoreReport): BodyVoiceCheck {
 export function formatBodyVoiceReminder(reasons: string[]): string {
   const bullets = reasons.map((r) => `- ${r}`).join("\n");
   return (
-    `Your previous JSON failed BODY copy rules (astroLore, currentChapter, theMove, whyThisIsShowingUp, aspectMeaning):\n${bullets}\n\n` +
+    `Your previous JSON failed BODY copy rules (astroLore, currentChapter, theMove, whyThisIsShowingUp, astrologyBreakdown.theme, astrologyBreakdown.coreQuestion):\n${bullets}\n\n` +
     `Rewrite those fields only:\n` +
-    `- astroLore: emotional theme / inner pattern collage — new layer vs the hook; do not paste the same sentence as oneLineSummary.\n` +
-    `- currentChapter: live scene + stakes — new layer vs astroLore (not the same thesis restated).\n` +
-    `- theMove: short do / do-not — must not repeat a whole paragraph from above; 2–4 sentences max.\n` +
-    `- whyThisIsShowingUp: plain English — name transit planet + aspect + natal target, then one clear life sentence (see system GOOD EXAMPLE).\n` +
-    `- aspectMeaning: explain the aspect mechanic in plain English, then at most one vivid clause (see system GOOD EXAMPLE).\n` +
-    `Use at most one slang/metaphor per paragraph across these fields. No "things get intense", "who even knows", or empty "vibes".`
+    `- astroLore: messy inner monologue — new layer vs the hook; no textbook astrology.\n` +
+    `- currentChapter: the life chapter / emotional pattern — new layer vs astroLore.\n` +
+    `- theMove: one grounded directive — validate feeling, split feelings from facts; 2–3 tight sentences max.\n` +
+    `- whyThisIsShowingUp: plain mechanics (transit + aspect + natal + house if allowed) — no emotional recap of astroLore.\n` +
+    `- astrologyBreakdown.theme / coreQuestion: short fact-row labels only (no mini-essays).\n` +
+    `Use at most one slang/metaphor per paragraph in astroLore/currentChapter/theMove. No "things get intense", "who even knows", or empty "vibes".`
   );
 }

@@ -63,7 +63,8 @@ function reportBlob(r: ReturnType<typeof fallbackReport>): string {
     r.astrologyBreakdown.transit,
     r.astrologyBreakdown.natalActivation,
     r.astrologyBreakdown.houseArea ?? "",
-    r.astrologyBreakdown.aspectMeaning,
+    r.astrologyBreakdown.theme,
+    r.astrologyBreakdown.coreQuestion,
   ].join(" ");
 }
 

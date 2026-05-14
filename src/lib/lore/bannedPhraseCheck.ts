@@ -44,7 +44,8 @@ function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
     ["astrologyBreakdown.transit", b.transit],
     ["astrologyBreakdown.natalActivation", b.natalActivation],
-    ["astrologyBreakdown.aspectMeaning", b.aspectMeaning],
+    ["astrologyBreakdown.theme", b.theme],
+    ["astrologyBreakdown.coreQuestion", b.coreQuestion],
     ...(b.houseArea ? [["astrologyBreakdown.houseArea", b.houseArea] as [string, string]] : []),
   ];
 }
