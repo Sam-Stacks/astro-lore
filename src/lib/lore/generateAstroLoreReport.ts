@@ -6,8 +6,8 @@ import OpenAI from "openai";
 import type { AstroLoreReport } from "@/lib/lore/types";
 import {
   astroLoreReportJsonSchema,
-  astroLoreReportSchema,
 } from "@/lib/lore/schemas";
+import { parseAstroLoreReportFromJson } from "@/lib/lore/parseAstroLoreReport";
 import { buildPromptContext } from "@/lib/lore/buildPromptContext";
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 
@@ -74,11 +74,9 @@ export async function generateAstroLoreReport(
       `OpenAI returned non-JSON content: ${(err as Error).message}\n---\n${raw}`
     );
   }
-  const validated = astroLoreReportSchema.safeParse(parsed);
-  if (!validated.success) {
-    throw new Error(
-      `OpenAI response failed Zod validation: ${validated.error.message}`
-    );
+  const validated = parseAstroLoreReportFromJson(parsed);
+  if (!validated.ok) {
+    throw new Error(`OpenAI response failed validation: ${validated.error}`);
   }
-  return { report: validated.data, selectedTransit: prompt.selectedTransit };
+  return { report: validated.report, selectedTransit: prompt.selectedTransit };
 }

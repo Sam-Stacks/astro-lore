@@ -7,9 +7,10 @@
 //   4. Run headlineVoiceCheck. On hit, retry once with a targeted reminder.
 //   5. Run bodyVoiceCheck. On hit, retry once with a targeted reminder.
 //   6. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
-//   7. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
-//   8. On second failure (any guard), return the deterministic fallbackReport.
-//   9. Return { report, context, selectedTransit } so the UI can render facts.
+//   7. Run repetitionCheck. On hit, retry once with a targeted reminder.
+//   8. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
+//   9. On second failure (any guard), return the deterministic fallbackReport.
+//  10. Return { report, context, selectedTransit } so the UI can render facts.
 //
 // Report narrative order in the UI: title → hook → Astro Lore → Current chapter →
 // The move → Current sky → Why this is showing up → breakdown → natal baseline → facts panels.
@@ -37,6 +38,11 @@ import {
   formatBodyVoiceReminder,
 } from "@/lib/lore/bodyVoiceCheck";
 import {
+  repetitionCheck,
+  formatRepetitionReminder,
+  transitLeadInFromSelected,
+} from "@/lib/lore/repetitionCheck";
+import {
   astrologyFactGuard,
   formatFactGuardReminder,
 } from "@/lib/lore/astrologyFactGuard";
@@ -61,6 +67,7 @@ function checkAll(
       bannedMatchedPhrases: string[];
       bannedViolations: Array<{ field: string; phrase: string }>;
     }
+  | { ok: false; reminder: string; failed: "repetition"; repetitionReasons: string[] }
   | { ok: false; reminder: string; failed: "fact" } {
   const headlineCheck = headlineVoiceCheck(result.report);
   if (!headlineCheck.ok) {
@@ -88,6 +95,18 @@ function checkAll(
       failed: "banned",
       bannedMatchedPhrases: styleCheck.matchedPhrases,
       bannedViolations: styleCheck.violations,
+    };
+  }
+  const repetition = repetitionCheck(
+    result.report,
+    transitLeadInFromSelected(result.selectedTransit)
+  );
+  if (!repetition.ok) {
+    return {
+      ok: false,
+      reminder: formatRepetitionReminder(repetition.reasons),
+      failed: "repetition",
+      repetitionReasons: repetition.reasons,
     };
   }
   const factCheck = astrologyFactGuard(result.report, ctx, result.selectedTransit);
@@ -230,6 +249,7 @@ export async function POST(req: Request) {
       headlineVoiceCheck: "skipped",
       bodyVoiceCheck: "skipped",
       bannedPhraseCheck: "skipped",
+      repetitionCheck: "skipped",
       astrologyFactGuard: "skipped",
       fallbackReason,
     });
@@ -242,10 +262,11 @@ export async function POST(req: Request) {
   }
 
   let lastReminder: string | undefined;
-  let lastGuardFailure: "voice" | "bodyVoice" | "banned" | "fact" | undefined;
+  let lastGuardFailure: "voice" | "bodyVoice" | "banned" | "repetition" | "fact" | undefined;
   let lastBannedMatchedPhrases: string[] = [];
   let lastVoiceReasons: string[] = [];
   let lastBodyVoiceReasons: string[] = [];
+  let lastRepetitionReasons: string[] = [];
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -264,6 +285,7 @@ export async function POST(req: Request) {
           headlineVoiceCheck: "pass",
           bodyVoiceCheck: "pass",
           bannedPhraseCheck: "pass",
+          repetitionCheck: "pass",
           astrologyFactGuard: "pass",
           fallbackReason: "none",
         });
@@ -310,6 +332,13 @@ export async function POST(req: Request) {
           [...new Set(check.bannedViolations.map((v) => v.field))].join(", ")
         );
       }
+      if (!check.ok && check.failed === "repetition") {
+        lastRepetitionReasons = check.repetitionReasons;
+        console.warn(
+          "[generate-report] repetition guard failed:",
+          check.repetitionReasons.join(" | ")
+        );
+      }
       logPipeline({
         hasOpenAIKey: true,
         openAIModel,
@@ -325,8 +354,29 @@ export async function POST(req: Request) {
             : check.failed === "bodyVoice"
               ? "fail"
               : "pass",
-        bannedPhraseCheck: check.failed === "banned" ? "fail" : "pass",
-        astrologyFactGuard: check.failed === "fact" ? "fail" : "pass",
+        bannedPhraseCheck:
+          check.failed === "voice" || check.failed === "bodyVoice"
+            ? "skipped"
+            : check.failed === "banned"
+              ? "fail"
+              : "pass",
+        repetitionCheck:
+          check.failed === "voice" ||
+          check.failed === "bodyVoice" ||
+          check.failed === "banned"
+            ? "skipped"
+            : check.failed === "repetition"
+              ? "fail"
+              : "pass",
+        astrologyFactGuard:
+          check.failed === "voice" ||
+          check.failed === "bodyVoice" ||
+          check.failed === "banned" ||
+          check.failed === "repetition"
+            ? "skipped"
+            : check.failed === "fact"
+              ? "fail"
+              : "pass",
         fallbackReason: "none",
         guardFailed: check.failed,
         ...(check.ok === false && check.failed === "voice"
@@ -340,6 +390,9 @@ export async function POST(req: Request) {
               bannedMatchedPhrases: check.bannedMatchedPhrases,
               bannedViolations: check.bannedViolations,
             }
+          : {}),
+        ...(check.ok === false && check.failed === "repetition"
+          ? { repetitionReasons: check.repetitionReasons }
           : {}),
         reminderPreview: redactSecrets(check.reminder).slice(0, 240),
       });
@@ -360,6 +413,7 @@ export async function POST(req: Request) {
         headlineVoiceCheck: "skipped",
         bodyVoiceCheck: "skipped",
         bannedPhraseCheck: "skipped",
+        repetitionCheck: "skipped",
         astrologyFactGuard: "skipped",
         fallbackReason,
         openAIErrorClass: errorClass,
@@ -388,12 +442,14 @@ export async function POST(req: Request) {
     headlineVoiceCheck: lastGuardFailure === "voice" ? "fail_last" : "unknown",
     bodyVoiceCheck: lastGuardFailure === "bodyVoice" ? "fail_last" : "unknown",
     bannedPhraseCheck: lastGuardFailure === "banned" ? "fail_last" : "unknown",
+    repetitionCheck: lastGuardFailure === "repetition" ? "fail_last" : "unknown",
     astrologyFactGuard: lastGuardFailure === "fact" ? "fail_last" : "unknown",
     fallbackReason,
     lastGuardFailure: lastGuardFailure ?? "unknown",
     ...(lastBannedMatchedPhrases.length > 0 ? { bannedMatchedPhrasesLast: lastBannedMatchedPhrases } : {}),
     ...(lastVoiceReasons.length > 0 ? { voiceReasonsLast: lastVoiceReasons } : {}),
     ...(lastBodyVoiceReasons.length > 0 ? { bodyVoiceReasonsLast: lastBodyVoiceReasons } : {}),
+    ...(lastRepetitionReasons.length > 0 ? { repetitionReasonsLast: lastRepetitionReasons } : {}),
   });
   return jsonResponse(buildFallback(context, selected), {
     headers: {
