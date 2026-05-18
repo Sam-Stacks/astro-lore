@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { BirthFormInput } from "@/lib/astro/types";
+import { loadSavedBirthForm, persistBirthForm } from "@/lib/client/savedBirthForm";
 
 export type BirthFormProps = {
   onSubmit: (input: BirthFormInput) => void;
@@ -23,6 +24,35 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
   const [birthTimeUnknown, setBirthTimeUnknown] = useState(false);
   const [birthPlace, setBirthPlace] = useState("");
   const [outputLanguage, setOutputLanguage] = useState("English");
+
+  useEffect(() => {
+    const saved = loadSavedBirthForm();
+    if (!saved) return;
+    queueMicrotask(() => {
+      setName(saved.name);
+      setBirthDate(saved.birthDate);
+      setBirthTimeUnknown(saved.birthTimeUnknown);
+      setBirthTime(saved.birthTimeUnknown ? "" : saved.birthTime ?? "");
+      setBirthPlace(saved.birthPlace);
+      setOutputLanguage(saved.outputLanguage);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!name.trim() || !birthDate || !birthPlace.trim()) return;
+    if (!birthTimeUnknown && !birthTime.trim()) return;
+    const id = window.setTimeout(() => {
+      persistBirthForm({
+        name: name.trim(),
+        birthDate,
+        birthTime: birthTimeUnknown ? null : birthTime || null,
+        birthTimeUnknown,
+        birthPlace: birthPlace.trim(),
+        outputLanguage,
+      });
+    }, 600);
+    return () => window.clearTimeout(id);
+  }, [name, birthDate, birthTime, birthTimeUnknown, birthPlace, outputLanguage]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

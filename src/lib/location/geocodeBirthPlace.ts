@@ -15,8 +15,8 @@ export type Geocode = {
   confidence: number | null;
   /** Formatted address returned by the provider. */
   formatted: string;
-  /** "geoapify" or "stub". */
-  source: "geoapify" | "stub";
+  /** "geoapify" | "stub" | "direct" (direct = from BirthFormInput coordinates). */
+  source: "geoapify" | "stub" | "direct";
 };
 
 const STUB_LATITUDE = 0;

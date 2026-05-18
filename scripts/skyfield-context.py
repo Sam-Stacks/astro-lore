@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 import math
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 # --- Constants aligned with Astro Lore / old script orbs (degrees) ---
@@ -90,6 +90,220 @@ def angle_distance(a: float, b: float) -> float:
     if d > 180.0:
         d = 360.0 - d
     return d
+
+
+ASPECT_BY_NAME = {a[0]: (a[1], a[2]) for a in ASPECTS}
+
+
+def separation_from_exact(transit_lon: float, natal_lon: float, aspect_name: str) -> float:
+    angle, _max_orb = ASPECT_BY_NAME[aspect_name]
+    dist = angle_distance(transit_lon, natal_lon)
+    return abs(dist - angle)
+
+
+def in_aspect_orb(transit_lon: float, natal_lon: float, aspect_name: str) -> bool:
+    _angle, max_orb = ASPECT_BY_NAME[aspect_name]
+    return separation_from_exact(transit_lon, natal_lon, aspect_name) <= max_orb
+
+
+def scan_horizon_days(transit_planet: str) -> tuple[int, int]:
+    """(days_back, days_forward) from now for orb-window search."""
+    if transit_planet in ("Neptune", "Pluto", "Uranus"):
+        return 14 * 365, 16 * 365
+    if transit_planet in ("Jupiter", "Saturn"):
+        return 9 * 365, 11 * 365
+    return 4 * 365, 5 * 365
+
+
+def peak_orb_used_for_display(transit_planet: str, aspect_name: str) -> float:
+    """Tight orb for peak-intensity framing (facts). Broad chapter still uses orbUsed."""
+    _angle, max_orb = ASPECT_BY_NAME[aspect_name]
+    major = aspect_name in ("conjunction", "opposition", "square")
+    if not major:
+        return float(round(min(2.0, max(0.4, max_orb * 0.35)), 3))
+    if transit_planet in ("Neptune", "Pluto", "Uranus"):
+        return 1.0
+    if transit_planet in ("Jupiter", "Saturn"):
+        return 1.5
+    if transit_planet in ("Mars", "Venus", "Mercury"):
+        return 0.75
+    if transit_planet == "Moon":
+        return 0.5
+    return 1.0
+
+
+def peak_window_half_width_days(transit_planet: str) -> int:
+    """Half-width of peak window around each exact (full width ≈ 2x days)."""
+    if transit_planet in ("Neptune", "Pluto", "Uranus"):
+        return 25
+    if transit_planet in ("Jupiter", "Saturn"):
+        return 10
+    if transit_planet in ("Mars", "Venus", "Mercury", "Sun"):
+        return 5
+    if transit_planet == "Moon":
+        return 2
+    return 5
+
+
+def compute_transit_timing(
+    eph,
+    ts,
+    transit_planet: str,
+    natal_lon: float,
+    aspect_name: str,
+    now_utc: datetime,
+) -> dict | None:
+    """Return timing dict or None if now is not inside the aspect orb at now_utc."""
+    if aspect_name not in ASPECT_BY_NAME:
+        return None
+    angle, max_orb = ASPECT_BY_NAME[aspect_name]
+
+    def lon_at(dt: datetime) -> float:
+        t_sf = skyfield_time(ts, dt.astimezone(timezone.utc))
+        return ecliptic_longitude_deg(eph, transit_planet, t_sf)
+
+    def iso_z(dt: datetime) -> str:
+        return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    sep_now = separation_from_exact(lon_at(now_utc), natal_lon, aspect_name)
+    if sep_now > max_orb + 0.05:
+        return None
+
+    back, fwd = scan_horizon_days(transit_planet)
+    scan_lo = now_utc - timedelta(days=back)
+    scan_hi = now_utc + timedelta(days=fwd)
+
+    def step_day(dt: datetime, delta: int) -> datetime:
+        return dt + timedelta(days=delta)
+
+    t = now_utc
+    active_from = scan_lo
+    while t >= scan_lo:
+        if not in_aspect_orb(lon_at(t), natal_lon, aspect_name):
+            active_from = min(t + timedelta(days=1), now_utc)
+            break
+        t = step_day(t, -1)
+    else:
+        active_from = scan_lo
+
+    t = now_utc
+    active_to: datetime | None = None
+    hit_scan_end_in_orb = False
+    while t <= scan_hi:
+        if not in_aspect_orb(lon_at(t), natal_lon, aspect_name):
+            active_to = t - timedelta(days=1)
+            break
+        if t >= scan_hi - timedelta(days=1):
+            hit_scan_end_in_orb = True
+        t = step_day(t, 1)
+    else:
+        active_to = None
+
+    exact_hit_dates: list[str] = []
+    lo = active_from
+    hi = active_to if active_to is not None else min(now_utc + timedelta(days=365 * 2), scan_hi)
+    if hi < lo:
+        hi = lo
+
+    # Daily local minima under ~0.35° from exact. MVP: day grid; later refine with
+    # bracket + bisection around separation minima for true exact timestamps.
+    prev_sep = separation_from_exact(lon_at(lo - timedelta(days=1)), natal_lon, aspect_name)
+    cur_d = lo
+    cur_sep = separation_from_exact(lon_at(cur_d), natal_lon, aspect_name)
+    nxt_d = lo + timedelta(days=1)
+    while nxt_d <= hi + timedelta(days=1):
+        nxt_sep = separation_from_exact(lon_at(nxt_d), natal_lon, aspect_name)
+        if cur_sep <= prev_sep and cur_sep <= nxt_sep and cur_sep < 0.35:
+            iso = iso_z(cur_d)
+            if not exact_hit_dates or exact_hit_dates[-1][:10] != iso[:10]:
+                exact_hit_dates.append(iso)
+        prev_sep = cur_sep
+        cur_d, cur_sep = nxt_d, nxt_sep
+        nxt_d = nxt_d + timedelta(days=1)
+
+    peak_half = peak_window_half_width_days(transit_planet)
+    peak_windows: list[dict] = []
+    for iso in exact_hit_dates:
+        try:
+            dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        pw_lo = max(lo, dt - timedelta(days=peak_half))
+        cap_hi = hi if active_to is not None else scan_hi
+        pw_hi = min(cap_hi, dt + timedelta(days=peak_half))
+        peak_windows.append(
+            {
+                "start": iso_z(pw_lo),
+                "end": iso_z(pw_hi),
+                "label": "peak window (near exact)",
+            }
+        )
+
+    peak_orb_display = peak_orb_used_for_display(transit_planet, aspect_name)
+    is_long_wave = transit_planet in ("Uranus", "Neptune", "Pluto") or (
+        transit_planet in ("Jupiter", "Saturn")
+        and active_to is not None
+        and (active_to - active_from).days > 120
+    )
+
+    partial = (
+        active_from <= scan_lo + timedelta(days=2)
+        or active_to is None
+        or hit_scan_end_in_orb
+        or (active_to is not None and active_to >= scan_hi - timedelta(days=2))
+    )
+
+    return {
+        "orbUsed": float(max_orb),
+        "peakOrbUsed": float(peak_orb_display),
+        "aspectAngle": float(angle),
+        "activeFrom": iso_z(active_from),
+        "activeTo": None if active_to is None else iso_z(active_to),
+        "exactHitDates": exact_hit_dates[:24],
+        "peakWindows": peak_windows[:24] if peak_windows else None,
+        "isLongWave": bool(is_long_wave),
+        "timingConfidence": "partial" if partial else "computed",
+    }
+
+
+def attach_timing_to_candidates(
+    eph,
+    ts,
+    candidates: list[dict],
+    natal_lons: dict[str, float],
+    asc_lon: float | None,
+    now_utc: datetime,
+) -> None:
+    """Mutates candidates in place with a shared timing object per (transit,natal,aspect)."""
+    best: dict[tuple[str, str, str], tuple[float, dict]] = {}
+    for c in candidates:
+        k = (c["transitPlanet"], str(c["natalTarget"]), str(c["aspect"]))
+        o = float(c.get("orb", 99))
+        if k not in best or o < best[k][0]:
+            best[k] = (o, c)
+
+    top = sorted(best.items(), key=lambda kv: kv[1][0])[:22]
+    timing_map: dict[tuple[str, str, str], dict] = {}
+    for k, (_o, c) in top:
+        if k in timing_map:
+            continue
+        nt = str(c["natalTarget"])
+        if nt == "Ascendant":
+            if asc_lon is None:
+                continue
+            nlon = asc_lon
+        else:
+            nlon = natal_lons.get(nt)
+            if nlon is None:
+                continue
+        tim = compute_transit_timing(eph, ts, c["transitPlanet"], nlon, str(c["aspect"]), now_utc)
+        if tim:
+            timing_map[k] = tim
+
+    for c in candidates:
+        key = (c["transitPlanet"], str(c["natalTarget"]), str(c["aspect"]))
+        if key in timing_map:
+            c["timing"] = timing_map[key]
 
 
 def ascendant_longitude(ramc_deg: float, lat_deg: float, eps_deg: float = OBLIQUITY_DEG) -> float:
@@ -331,6 +545,11 @@ def main() -> None:
                     "applying": None,
                 }
             )
+
+    try:
+        attach_timing_to_candidates(eph, ts, candidates, natal_lons, asc_lon, now_utc)
+    except Exception as te:  # noqa: BLE001
+        log_err(f"SKYFIELD_TIMING_SKIPPED: {te}")
 
     if not candidates:
         log_err("SKYFIELD_NO_TRANSITS_FOUND: no major aspects within orbs")

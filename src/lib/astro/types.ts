@@ -49,6 +49,26 @@ export type TransitPlanet = {
   retrograde?: boolean | null;
 };
 
+/** When the facts layer labels a short active window (rare; outer planets usually omit this). */
+export type TransitActiveWindowLabel = "quick_hit";
+
+/** Ephemeris-derived aspect window (Skyfield / future providers). LLM must not invent dates outside this. */
+export type TransitTimingConfidence = "computed" | "partial";
+
+export type RankedTransitTiming = {
+  /** Max orb degrees used for in/out of aspect (matches aspect rules in engine). */
+  orbUsed: number;
+  /** Tighter orb used for “peak intensity” framing vs the broad active chapter (facts-only). */
+  peakOrbUsed: number;
+  aspectAngle: number;
+  activeFrom: string;
+  activeTo: string | null;
+  exactHitDates: string[];
+  peakWindows: Array<{ start: string; end: string; label?: string }> | null;
+  isLongWave: boolean;
+  timingConfidence: TransitTimingConfidence;
+};
+
 export type RankedTransit = {
   transitPlanet: PlanetName;
   transitSign: ZodiacSign;
@@ -63,6 +83,10 @@ export type RankedTransit = {
   orbDegrees: number | null;
   /** True if the aspect is tightening, false if separating, null if unknown. */
   applying: boolean | null;
+  /** Optional facts-only hint for howLongThisLasts when the provider supplies peak/window labels. */
+  activeWindowLabel?: TransitActiveWindowLabel | null;
+  /** Optional ephemeris window for this aspect (same triple as candidate). */
+  timing?: RankedTransitTiming | null;
   score: number;
   scoreReasons: string[];
 };
@@ -96,7 +120,7 @@ export type AstrologyContext = {
   user: AstrologyContextUser;
   natal: AstrologyContextNatal;
   currentSky: AstrologyContextCurrentSky;
-  /** Top 1..3 transits, sorted by score desc. rankedTransits[0] drives the Current Chapter. */
+  /** Top transits, sorted by score desc. Default headline is rankedTransits[0]; the API may select another via selectedTransitKey. */
   rankedTransits: RankedTransit[];
   precision: AstrologyContextPrecision;
 };
@@ -110,4 +134,18 @@ export type BirthFormInput = {
   birthTimeUnknown: boolean;
   birthPlace: string;
   outputLanguage: string;
+  /**
+   * When both latitude and longitude are set, Skyfield skips Geoapify.
+   * Prefer also setting {@link birthTimezone} (IANA) so timezone lookup does not require Google API keys.
+   */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** IANA zone (e.g. America/New_York). When set, Skyfield skips Google Time Zone API. */
+  birthTimezone?: string | null;
+  /**
+   * When set, the report uses this ranked transit instead of the top score.
+   * Must match `transitSelectionKey(t)` for some `t` in `context.rankedTransits`
+   * (see `src/lib/astro/transitSelectionKey.ts`).
+   */
+  selectedTransitKey?: string | null;
 };

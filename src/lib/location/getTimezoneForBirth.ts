@@ -12,7 +12,7 @@ export type TimezoneInfo = {
   utcOffsetSeconds: number;
   /** Human-readable name. */
   timezoneName: string;
-  source: "google" | "stub";
+  source: "google" | "stub" | "direct";
 };
 
 const STUB_TZ: TimezoneInfo = {

@@ -27,13 +27,16 @@ function getClient(): OpenAI {
 export type GenerateOptions = {
   /** Extra reminder appended to the system prompt — used by retries to nudge the model. */
   retryReminder?: string;
+  /** Headline transit for this generation; defaults to highest-ranked. */
+  selectedTransit?: RankedTransit;
 };
 
 export async function generateAstroLoreReport(
   ctx: AstrologyContext,
   options: GenerateOptions = {}
 ): Promise<GenerationResult> {
-  const prompt = buildPromptContext(ctx);
+  const selected = options.selectedTransit ?? ctx.rankedTransits[0]!;
+  const prompt = buildPromptContext(ctx, selected);
   const client = getClient();
   const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
@@ -78,5 +81,5 @@ export async function generateAstroLoreReport(
   if (!validated.ok) {
     throw new Error(`OpenAI response failed validation: ${validated.error}`);
   }
-  return { report: validated.report, selectedTransit: prompt.selectedTransit };
+  return { report: validated.report, selectedTransit: selected };
 }

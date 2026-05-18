@@ -37,9 +37,13 @@ export function repetitionCheck(
 ): RepetitionCheck {
   const reasons: string[] = [];
 
+  const dg = report.discernmentGuide;
+  const discernmentBlob = [...dg.spiralingIf, ...dg.trustIntuitionIf].join(" ");
   const narrative: [string, string][] = [
     ["astroLore", report.astroLore],
     ["currentChapter", report.currentChapter],
+    ["howLongThisLasts", report.howLongThisLasts],
+    ["discernmentGuide", discernmentBlob],
     ["theMove", report.theMove],
     ["currentSky", report.currentSky],
     ["whyThisIsShowingUp", report.whyThisIsShowingUp],
@@ -105,7 +109,9 @@ export function formatRepetitionReminder(reasons: string[]): string {
     `Each section must perform a different job:\n` +
     `- astroLore: inner monologue, concrete social/emotional details.\n` +
     `- currentChapter: lived emotional pattern / what this era is asking.\n` +
-    `- theMove: one grounded action boundary (validate feeling, split feelings from facts).\n` +
+    `- howLongThisLasts: honest time-scale / waves — not a second chapter essay.\n` +
+    `- discernmentGuide: spiraling vs evidence lists — not generic advice paragraphs.\n` +
+    `- theMove: one short action boundary (validate feeling, split feelings from facts).\n` +
     `- currentSky: short transit-in-sign context only.\n` +
     `- whyThisIsShowingUp: astrology mechanics in plain words (no emotional recap of astroLore).\n` +
     `Rewrite the overlapping fields only; do not repeat the same opening or the same abstract phrase across boxes.`

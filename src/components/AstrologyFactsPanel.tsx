@@ -6,13 +6,16 @@ import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 export type AstrologyFactsPanelProps = {
   context: AstrologyContext;
   selectedTransit: RankedTransit;
+  /** For tests / deep links: start with facts expanded. */
+  defaultOpen?: boolean;
 };
 
 export function AstrologyFactsPanel({
   context,
   selectedTransit,
+  defaultOpen = false,
 }: AstrologyFactsPanelProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const t = selectedTransit;
   const birthTimeKnown = context.precision.birthTimeKnown;
 
@@ -49,7 +52,7 @@ export function AstrologyFactsPanel({
               value={t.natalTargetSign ?? "—"}
             />
             <Fact
-              label="Natal house"
+              label="Natal target house"
               value={
                 birthTimeKnown && typeof t.natalHouse === "number"
                   ? String(t.natalHouse)

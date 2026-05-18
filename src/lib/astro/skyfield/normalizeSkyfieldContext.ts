@@ -5,6 +5,7 @@ import type {
   BirthFormInput,
   NatalPlanet,
   PlanetName,
+  RankedTransitTiming,
   TransitPlanet,
   ZodiacSign,
 } from "@/lib/astro/types";
@@ -30,6 +31,7 @@ export type SkyfieldPythonCandidate = {
   transitHouse?: number | null;
   natalHouse?: number | null;
   applying?: boolean | null;
+  timing?: unknown;
 };
 
 export type SkyfieldPythonOutput = {
@@ -46,6 +48,64 @@ export type SkyfieldPythonOutput = {
   };
   candidates: SkyfieldPythonCandidate[];
 };
+
+function isTimingConfidence(s: string): s is RankedTransitTiming["timingConfidence"] {
+  return s === "computed" || s === "partial";
+}
+
+function parseRankedTransitTiming(raw: unknown): RankedTransitTiming | null {
+  if (!raw || typeof raw !== "object") return null;
+  const t = raw as Record<string, unknown>;
+  const orbUsed = Number(t.orbUsed);
+  const aspectAngle = Number(t.aspectAngle);
+  const activeFrom = typeof t.activeFrom === "string" ? t.activeFrom : "";
+  const activeTo = typeof t.activeTo === "string" || t.activeTo === null ? (t.activeTo as string | null) : null;
+  const exactHitDates = Array.isArray(t.exactHitDates)
+    ? t.exactHitDates.filter((x): x is string => typeof x === "string")
+    : [];
+  const isLongWave = Boolean(t.isLongWave);
+  const tc = typeof t.timingConfidence === "string" ? t.timingConfidence : "";
+  const peakOrbUsed =
+    typeof t.peakOrbUsed === "number" && Number.isFinite(t.peakOrbUsed)
+      ? t.peakOrbUsed
+      : Math.min(orbUsed, Math.max(0.5, orbUsed * 0.25));
+  if (
+    !Number.isFinite(orbUsed) ||
+    !Number.isFinite(peakOrbUsed) ||
+    !Number.isFinite(aspectAngle) ||
+    !activeFrom ||
+    !isTimingConfidence(tc)
+  ) {
+    return null;
+  }
+  let peakWindows: RankedTransitTiming["peakWindows"] = null;
+  if (Array.isArray(t.peakWindows)) {
+    const rows: NonNullable<RankedTransitTiming["peakWindows"]> = [];
+    for (const p of t.peakWindows) {
+      if (!p || typeof p !== "object") continue;
+      const o = p as Record<string, unknown>;
+      if (typeof o.start === "string" && typeof o.end === "string") {
+        rows.push({
+          start: o.start,
+          end: o.end,
+          label: typeof o.label === "string" ? o.label : undefined,
+        });
+      }
+    }
+    peakWindows = rows.length > 0 ? rows : null;
+  }
+  return {
+    orbUsed,
+    peakOrbUsed,
+    aspectAngle,
+    activeFrom,
+    activeTo,
+    exactHitDates,
+    peakWindows,
+    isLongWave,
+    timingConfidence: tc,
+  };
+}
 
 function asZodiacSign(s: string): ZodiacSign | null {
   const t = s.trim();
@@ -117,8 +177,17 @@ function isAspectName(s: string): s is CandidateTransit["aspect"] {
   );
 }
 
+/** Optional tuning for diagnostics (e.g. scripts/dump-timing-samples). Clamped 1..50. */
+export type NormalizeSkyfieldOptions = {
+  rankLimit?: number;
+};
+
 /** Normalize stdout JSON from scripts/skyfield-context.py into AstrologyContext. */
-export function normalizeSkyfieldContext(raw: unknown, input: BirthFormInput): AstrologyContext {
+export function normalizeSkyfieldContext(
+  raw: unknown,
+  input: BirthFormInput,
+  options?: NormalizeSkyfieldOptions
+): AstrologyContext {
   const data = raw as SkyfieldPythonOutput;
   if (!data || data.version !== 1 || !Array.isArray(data.natal?.placements)) {
     throw new Error("SKYFIELD_OUTPUT_INVALID: missing version or natal.placements");
@@ -194,6 +263,7 @@ export function normalizeSkyfieldContext(raw: unknown, input: BirthFormInput): A
       natalHouse: nh,
       orbDegrees: Math.min(6, Math.max(0, Number(c.orb) || 0)),
       applying: typeof c.applying === "boolean" ? c.applying : null,
+      timing: parseRankedTransitTiming(c.timing),
     });
   }
 
@@ -201,7 +271,11 @@ export function normalizeSkyfieldContext(raw: unknown, input: BirthFormInput): A
     throw new Error("SKYFIELD_NO_TRANSITS_FOUND");
   }
 
-  const ranked = rankTransits(candidates, 3);
+  const rankLimit =
+    typeof options?.rankLimit === "number" && Number.isFinite(options.rankLimit)
+      ? Math.min(50, Math.max(1, Math.floor(options.rankLimit)))
+      : 3;
+  const ranked = rankTransits(candidates, rankLimit);
   const nowIso = data.transit?.timeUtc ?? new Date().toISOString();
   const currentSky: AstrologyContextCurrentSky = {
     dateTimeISO: nowIso,

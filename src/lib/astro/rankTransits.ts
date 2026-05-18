@@ -101,6 +101,8 @@ export function rankTransits(
       natalHouse: c.natalHouse,
       orbDegrees: c.orbDegrees,
       applying: c.applying,
+      activeWindowLabel: c.activeWindowLabel ?? null,
+      timing: c.timing ?? null,
       score: s.score,
       scoreReasons: s.reasons,
     } satisfies RankedTransit;

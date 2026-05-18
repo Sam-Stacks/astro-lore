@@ -2,8 +2,7 @@ import path from "node:path";
 import { runSkyfieldPython } from "@/lib/astro/providers/runSkyfieldPython";
 import type { AstrologyContext, BirthFormInput } from "@/lib/astro/types";
 import type { AstrologyProvider } from "@/lib/astro/providers/types";
-import { geocodeBirthPlace } from "@/lib/location/geocodeBirthPlace";
-import { getTimezoneForBirth } from "@/lib/location/getTimezoneForBirth";
+import { resolveSkyfieldBirthLocation } from "@/lib/astro/providers/resolveSkyfieldBirthLocation";
 import { normalizeSkyfieldContext } from "@/lib/astro/skyfield/normalizeSkyfieldContext";
 import {
   skyfieldPythonExitToCode,
@@ -28,6 +27,24 @@ function scriptPath(): string {
 
 function pythonCmd(): string {
   return process.env.SKYFIELD_PYTHON?.trim() || "python3";
+}
+
+function mapResolveLocationError(e: unknown): never {
+  if (e instanceof SkyfieldAstrologyError) throw e;
+  const m = e instanceof Error ? e.message : String(e);
+  if (m.startsWith("SKYFIELD_GEOCODING_NOT_CONFIGURED:")) {
+    throw new SkyfieldAstrologyError(m.replace(/^SKYFIELD_GEOCODING_NOT_CONFIGURED:\s*/, ""), "SKYFIELD_GEOCODING_NOT_CONFIGURED");
+  }
+  if (m.startsWith("SKYFIELD_GEOCODING_FAILED:")) {
+    throw new SkyfieldAstrologyError(m.replace(/^SKYFIELD_GEOCODING_FAILED:\s*/, ""), "SKYFIELD_GEOCODING_FAILED");
+  }
+  if (m.startsWith("SKYFIELD_TIMEZONE_NOT_CONFIGURED:")) {
+    throw new SkyfieldAstrologyError(m.replace(/^SKYFIELD_TIMEZONE_NOT_CONFIGURED:\s*/, ""), "SKYFIELD_TIMEZONE_NOT_CONFIGURED");
+  }
+  if (m.startsWith("SKYFIELD_TIMEZONE_FAILED:")) {
+    throw new SkyfieldAstrologyError(m.replace(/^SKYFIELD_TIMEZONE_FAILED:\s*/, ""), "SKYFIELD_TIMEZONE_FAILED");
+  }
+  throw new SkyfieldAstrologyError(m, "SKYFIELD_GEOCODING_FAILED");
 }
 
 async function runSkyfield(payload: Record<string, unknown>): Promise<{ stdout: string; stderr: string; code: number }> {
@@ -56,34 +73,13 @@ async function runSkyfield(payload: Record<string, unknown>): Promise<{ stdout: 
 export const skyfieldProvider: AstrologyProvider = {
   name: "skyfield",
   async fetchContext(input: BirthFormInput): Promise<AstrologyContext> {
-    let geo;
+    let resolution: Awaited<ReturnType<typeof resolveSkyfieldBirthLocation>>;
     try {
-      geo = await geocodeBirthPlace(input.birthPlace);
+      resolution = await resolveSkyfieldBirthLocation(input);
     } catch (e) {
-      throw new SkyfieldAstrologyError(`Geocoding failed: ${(e as Error).message}`, "SKYFIELD_GEOCODING_FAILED");
+      mapResolveLocationError(e);
     }
-    if (geo.source === "stub") {
-      throw new SkyfieldAstrologyError(
-        "Geocoding is not configured (GEOAPIFY_API_KEY missing). Skyfield provider needs real coordinates.",
-        "SKYFIELD_GEOCODING_NOT_CONFIGURED"
-      );
-    }
-
-    let tz;
-    try {
-      tz = await getTimezoneForBirth(geo.latitude, geo.longitude, `${input.birthDate}T12:00:00.000Z`);
-    } catch (e) {
-      throw new SkyfieldAstrologyError(
-        `Timezone lookup failed: ${(e as Error).message}`,
-        "SKYFIELD_TIMEZONE_FAILED"
-      );
-    }
-    if (tz.source === "stub") {
-      throw new SkyfieldAstrologyError(
-        "Timezone lookup is not configured (GOOGLE_TIMEZONE_API_KEY missing).",
-        "SKYFIELD_TIMEZONE_NOT_CONFIGURED"
-      );
-    }
+    const { geo, tz } = resolution;
 
     const birthTimeKnown = !input.birthTimeUnknown;
     const wallTime =
@@ -119,7 +115,11 @@ export const skyfieldProvider: AstrologyProvider = {
       );
     }
     try {
-      return normalizeSkyfieldContext(parsed, input);
+      const rankLimit = (() => {
+        const n = Number(process.env.SKYFIELD_RANK_LIMIT);
+        return Number.isFinite(n) ? Math.min(50, Math.max(1, Math.floor(n))) : 3;
+      })();
+      return normalizeSkyfieldContext(parsed, input, { rankLimit });
     } catch (e) {
       const msg = (e as Error).message;
       if (msg.includes("SKYFIELD_NO_TRANSITS_FOUND")) {

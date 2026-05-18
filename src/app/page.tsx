@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BirthForm } from "@/components/BirthForm";
+import { persistBirthForm } from "@/lib/client/savedBirthForm";
 import { ReportView } from "@/components/ReportView";
 import { LoadingChapter } from "@/components/LoadingChapter";
 import type { BirthFormInput } from "@/lib/astro/types";
@@ -11,32 +12,43 @@ type Phase =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; data: GenerateReportResponse };
+  | { kind: "ready"; data: GenerateReportResponse; birthInput: BirthFormInput };
+
+function withoutChapterSelection(input: BirthFormInput): BirthFormInput {
+  const { selectedTransitKey: _omit, ...rest } = input;
+  return rest;
+}
 
 export default function Home() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  /** Keeps birth fields for chapter switches even if React replays or closures lag. */
+  const birthInputRef = useRef<BirthFormInput | null>(null);
+
+  async function fetchReport(input: BirthFormInput): Promise<GenerateReportResponse> {
+    const res = await fetch("/api/generate-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        details?: unknown;
+      };
+      throw new Error(body.error ?? `Request failed: ${res.status}`);
+    }
+    return (await res.json()) as GenerateReportResponse;
+  }
 
   async function handleSubmit(input: BirthFormInput) {
+    const base = withoutChapterSelection(input);
+    birthInputRef.current = null;
     setPhase({ kind: "loading" });
     try {
-      const res = await fetch("/api/generate-report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          details?: unknown;
-        };
-        setPhase({
-          kind: "error",
-          message: body.error ?? `Request failed: ${res.status}`,
-        });
-        return;
-      }
-      const data = (await res.json()) as GenerateReportResponse;
-      setPhase({ kind: "ready", data });
+      const data = await fetchReport(base);
+      persistBirthForm(base);
+      birthInputRef.current = base;
+      setPhase({ kind: "ready", data, birthInput: base });
     } catch (err) {
       setPhase({
         kind: "error",
@@ -47,17 +59,19 @@ export default function Home() {
 
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-12 sm:px-8 sm:py-20">
-      <div className="mb-10 w-full max-w-2xl text-center">
-        <p className="text-xs font-medium uppercase tracking-[0.3em] text-fuchsia-400">
-          Astro Lore
-        </p>
-        <h1 className="mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">
-          Real astrology in. A read that sounds like you out.
-        </h1>
-        <p className="mt-4 text-balance text-base text-zinc-400">
-          One transit at a time. Specific, behavioral, screenshot-worthy. No vague horoscope filler.
-        </p>
-      </div>
+      {phase.kind !== "ready" ? (
+        <div className="mb-10 w-full max-w-2xl text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.3em] text-fuchsia-400">
+            Astro Lore
+          </p>
+          <h1 className="mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">
+            Real astrology in. A read that sounds like you out.
+          </h1>
+          <p className="mt-4 text-balance text-base text-zinc-400">
+            One transit at a time. Specific, behavioral, screenshot-worthy. No vague horoscope filler.
+          </p>
+        </div>
+      ) : null}
 
       {phase.kind === "idle" ? (
         <BirthForm onSubmit={handleSubmit} />
@@ -78,11 +92,33 @@ export default function Home() {
           </button>
         </div>
       ) : (
-        <div className="w-full max-w-2xl space-y-6">
-          <ReportView data={phase.data} />
+        <div className="w-full max-w-2xl space-y-6 pt-2">
+          <ReportView
+            data={phase.data}
+            onSelectChapter={async (selectionKey) => {
+              const bi = birthInputRef.current ?? phase.birthInput;
+              setPhase({ kind: "loading" });
+              try {
+                const data = await fetchReport({
+                  ...bi,
+                  selectedTransitKey: selectionKey,
+                });
+                birthInputRef.current = bi;
+                setPhase({ kind: "ready", data, birthInput: bi });
+              } catch (err) {
+                setPhase({
+                  kind: "error",
+                  message: (err as Error).message ?? "Unknown error",
+                });
+              }
+            }}
+          />
           <button
             type="button"
-            onClick={() => setPhase({ kind: "idle" })}
+            onClick={() => {
+              birthInputRef.current = null;
+              setPhase({ kind: "idle" });
+            }}
             className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800"
           >
             Read a different chapter

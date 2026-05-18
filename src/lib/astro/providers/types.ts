@@ -24,4 +24,7 @@ export type CandidateTransit = {
   natalHouse: number | null;
   orbDegrees: number | null;
   applying: boolean | null;
+  activeWindowLabel?: import("@/lib/astro/types").TransitActiveWindowLabel | null;
+  /** Ephemeris-derived window (optional; Skyfield attaches when computed). */
+  timing?: import("@/lib/astro/types").RankedTransitTiming | null;
 };

@@ -6,14 +6,18 @@
 //   3. Call OpenAI Structured Outputs to produce an AstroLoreReport.
 //   4. Run headlineVoiceCheck. On hit, retry once with a targeted reminder.
 //   5. Run bodyVoiceCheck. On hit, retry once with a targeted reminder.
-//   6. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
-//   7. Run repetitionCheck. On hit, retry once with a targeted reminder.
-//   8. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
-//   9. On second failure (any guard), return the deterministic fallbackReport.
-//  10. Return { report, context, selectedTransit } so the UI can render facts.
+//   6. Run contentQualityCheck (duration scale, discernment logic, fake slang, theMove tone).
+//   7. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
+//   8. Run repetitionCheck. On hit, retry once with a targeted reminder.
+//   9. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
+//  10. On second failure (any guard), return the deterministic fallbackReport.
+//  11. Return { report, context, selectedTransit } so the UI can render facts.
+//      Default selected transit is rankedTransits[0]; optional JSON field
+//      selectedTransitKey selects another row (see transitSelectionKey).
 //
 // Report narrative order in the UI: title → hook → Astro Lore → Current chapter →
-// The move → Current sky → Why this is showing up → breakdown → natal baseline → facts panels.
+// How long this lasts → Discernment → The move → Current sky → Why this is showing up →
+// breakdown → natal baseline → facts panels.
 //
 // All secrets stay server-side. The browser never touches OpenAI or vendor keys.
 
@@ -38,6 +42,10 @@ import {
   formatBodyVoiceReminder,
 } from "@/lib/lore/bodyVoiceCheck";
 import {
+  contentQualityCheck,
+  formatContentQualityReminder,
+} from "@/lib/lore/contentQualityCheck";
+import {
   repetitionCheck,
   formatRepetitionReminder,
   transitLeadInFromSelected,
@@ -48,8 +56,9 @@ import {
 } from "@/lib/lore/astrologyFactGuard";
 import { fallbackReport } from "@/lib/lore/fallbackReport";
 import { birthFormSchema } from "@/lib/lore/schemas";
-import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
+import type { AstrologyContext, BirthFormInput, RankedTransit } from "@/lib/astro/types";
 import type { GenerateReportResponse } from "@/lib/lore/types";
+import { findRankedTransitBySelectionKey } from "@/lib/astro/transitSelectionKey";
 
 export const runtime = "nodejs";
 
@@ -60,6 +69,12 @@ function checkAll(
   | { ok: true }
   | { ok: false; reminder: string; failed: "voice"; voiceReasons: string[] }
   | { ok: false; reminder: string; failed: "bodyVoice"; bodyVoiceReasons: string[] }
+  | {
+      ok: false;
+      reminder: string;
+      failed: "contentQuality";
+      contentQualityReasons: string[];
+    }
   | {
       ok: false;
       reminder: string;
@@ -85,6 +100,15 @@ function checkAll(
       reminder: formatBodyVoiceReminder(bodyCheck.reasons),
       failed: "bodyVoice",
       bodyVoiceReasons: bodyCheck.reasons,
+    };
+  }
+  const contentQuality = contentQualityCheck(result.report, result.selectedTransit);
+  if (!contentQuality.ok) {
+    return {
+      ok: false,
+      reminder: formatContentQualityReminder(contentQuality.reasons),
+      failed: "contentQuality",
+      contentQualityReasons: contentQuality.reasons,
     };
   }
   const styleCheck = bannedPhraseCheck(result.report);
@@ -188,17 +212,11 @@ export async function POST(req: Request) {
     );
   }
   const input = parsed.data;
+  const { selectedTransitKey, ...providerBirthInput } = input;
 
   let context: AstrologyContext;
   try {
-    context = await getAstrologyContext({
-      name: input.name,
-      birthDate: input.birthDate,
-      birthTime: input.birthTime ?? null,
-      birthTimeUnknown: input.birthTimeUnknown,
-      birthPlace: input.birthPlace,
-      outputLanguage: input.outputLanguage,
-    });
+    context = await getAstrologyContext(providerBirthInput as BirthFormInput);
   } catch (err) {
     const e = err as Error;
     const code =
@@ -222,7 +240,21 @@ export async function POST(req: Request) {
       { status: 422 }
     );
   }
-  const selected = context.rankedTransits[0];
+  let selected: RankedTransit = context.rankedTransits[0]!;
+  const keyWant = selectedTransitKey?.trim();
+  if (keyWant) {
+    const found = findRankedTransitBySelectionKey(context.rankedTransits, keyWant);
+    if (!found) {
+      return jsonResponse(
+        {
+          error: "Unknown selectedTransitKey",
+          details: keyWant,
+        },
+        { status: 400 }
+      );
+    }
+    selected = found;
+  }
 
   const hasOpenAIKey = Boolean(
     process.env.OPENAI_API_KEY && String(process.env.OPENAI_API_KEY).trim().length > 0
@@ -248,6 +280,7 @@ export async function POST(req: Request) {
       didZodValidate: false,
       headlineVoiceCheck: "skipped",
       bodyVoiceCheck: "skipped",
+      contentQualityCheck: "skipped",
       bannedPhraseCheck: "skipped",
       repetitionCheck: "skipped",
       astrologyFactGuard: "skipped",
@@ -262,15 +295,26 @@ export async function POST(req: Request) {
   }
 
   let lastReminder: string | undefined;
-  let lastGuardFailure: "voice" | "bodyVoice" | "banned" | "repetition" | "fact" | undefined;
+  let lastGuardFailure:
+    | "voice"
+    | "bodyVoice"
+    | "contentQuality"
+    | "banned"
+    | "repetition"
+    | "fact"
+    | undefined;
   let lastBannedMatchedPhrases: string[] = [];
   let lastVoiceReasons: string[] = [];
   let lastBodyVoiceReasons: string[] = [];
+  let lastContentQualityReasons: string[] = [];
   let lastRepetitionReasons: string[] = [];
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const result = await generateAstroLoreReport(context, { retryReminder: lastReminder });
+      const result = await generateAstroLoreReport(context, {
+        retryReminder: lastReminder,
+        selectedTransit: selected,
+      });
       const check = checkAll(result, context);
 
       if (check.ok) {
@@ -284,6 +328,7 @@ export async function POST(req: Request) {
           didZodValidate: true,
           headlineVoiceCheck: "pass",
           bodyVoiceCheck: "pass",
+          contentQualityCheck: "pass",
           bannedPhraseCheck: "pass",
           repetitionCheck: "pass",
           astrologyFactGuard: "pass",
@@ -323,6 +368,13 @@ export async function POST(req: Request) {
           check.bodyVoiceReasons.join(" | ")
         );
       }
+      if (!check.ok && check.failed === "contentQuality") {
+        lastContentQualityReasons = check.contentQualityReasons;
+        console.warn(
+          "[generate-report] content quality check failed:",
+          check.contentQualityReasons.join(" | ")
+        );
+      }
       if (!check.ok && check.failed === "banned") {
         lastBannedMatchedPhrases = check.bannedMatchedPhrases;
         console.warn(
@@ -354,8 +406,16 @@ export async function POST(req: Request) {
             : check.failed === "bodyVoice"
               ? "fail"
               : "pass",
-        bannedPhraseCheck:
+        contentQualityCheck:
           check.failed === "voice" || check.failed === "bodyVoice"
+            ? "skipped"
+            : check.failed === "contentQuality"
+              ? "fail"
+              : "pass",
+        bannedPhraseCheck:
+          check.failed === "voice" ||
+          check.failed === "bodyVoice" ||
+          check.failed === "contentQuality"
             ? "skipped"
             : check.failed === "banned"
               ? "fail"
@@ -363,6 +423,7 @@ export async function POST(req: Request) {
         repetitionCheck:
           check.failed === "voice" ||
           check.failed === "bodyVoice" ||
+          check.failed === "contentQuality" ||
           check.failed === "banned"
             ? "skipped"
             : check.failed === "repetition"
@@ -371,6 +432,7 @@ export async function POST(req: Request) {
         astrologyFactGuard:
           check.failed === "voice" ||
           check.failed === "bodyVoice" ||
+          check.failed === "contentQuality" ||
           check.failed === "banned" ||
           check.failed === "repetition"
             ? "skipped"
@@ -384,6 +446,9 @@ export async function POST(req: Request) {
           : {}),
         ...(check.ok === false && check.failed === "bodyVoice"
           ? { bodyVoiceReasons: check.bodyVoiceReasons }
+          : {}),
+        ...(check.ok === false && check.failed === "contentQuality"
+          ? { contentQualityReasons: check.contentQualityReasons }
           : {}),
         ...(check.ok === false && check.failed === "banned"
           ? {
@@ -412,6 +477,7 @@ export async function POST(req: Request) {
         didZodValidate: false,
         headlineVoiceCheck: "skipped",
         bodyVoiceCheck: "skipped",
+        contentQualityCheck: "skipped",
         bannedPhraseCheck: "skipped",
         repetitionCheck: "skipped",
         astrologyFactGuard: "skipped",
@@ -441,6 +507,7 @@ export async function POST(req: Request) {
     didZodValidate: true,
     headlineVoiceCheck: lastGuardFailure === "voice" ? "fail_last" : "unknown",
     bodyVoiceCheck: lastGuardFailure === "bodyVoice" ? "fail_last" : "unknown",
+    contentQualityCheck: lastGuardFailure === "contentQuality" ? "fail_last" : "unknown",
     bannedPhraseCheck: lastGuardFailure === "banned" ? "fail_last" : "unknown",
     repetitionCheck: lastGuardFailure === "repetition" ? "fail_last" : "unknown",
     astrologyFactGuard: lastGuardFailure === "fact" ? "fail_last" : "unknown",
@@ -449,6 +516,9 @@ export async function POST(req: Request) {
     ...(lastBannedMatchedPhrases.length > 0 ? { bannedMatchedPhrasesLast: lastBannedMatchedPhrases } : {}),
     ...(lastVoiceReasons.length > 0 ? { voiceReasonsLast: lastVoiceReasons } : {}),
     ...(lastBodyVoiceReasons.length > 0 ? { bodyVoiceReasonsLast: lastBodyVoiceReasons } : {}),
+    ...(lastContentQualityReasons.length > 0
+      ? { contentQualityReasonsLast: lastContentQualityReasons }
+      : {}),
     ...(lastRepetitionReasons.length > 0 ? { repetitionReasonsLast: lastRepetitionReasons } : {}),
   });
   return jsonResponse(buildFallback(context, selected), {
