@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,13 +13,17 @@
 
 # testing
 /coverage
+coverage/
 
 # next.js
 /.next/
+.next/
 /out/
+out/
 
 # production
 /build
+dist/
 
 # misc
 .DS_Store
@@ -32,9 +37,15 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+.env.local
+
+# Claude worktrees (local only)
+.claude/
 
 # Skyfield / JPL ephemeris cache (local download, not committed)
 .skyfield-data/
+de421.bsp
+*.bsp
 
 # vercel
 .vercel

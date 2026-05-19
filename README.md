@@ -7,7 +7,7 @@ Real astrology facts go in. A specific, behavior-first chapter comes out. No vag
 ## Architecture
 
 ```
-Astrology provider (mock | externalApi)
+Astrology provider (mock | externalApi | skyfield)
         ↓
 Transit ranking + birth-time precision normalization
         ↓
@@ -37,7 +37,7 @@ See [.env.local.example](./.env.local.example) for the full list. All keys are s
 
 - `OPENAI_API_KEY` — required for LLM reports. Leave blank to force `fallbackReport` (still uses real workbook voice).
 - `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must be a **Chat Completions** model your account can call and that supports **Structured Outputs** (JSON Schema). If the dev log shows `404 The model ... does not exist`, the ID is wrong or your org does not have access — pick a model from the [OpenAI models list](https://platform.openai.com/docs/models) (for example `gpt-4o-mini`).
-- `ASTROLOGY_PROVIDER` — `mock` (default) or `externalApi`.
+- `ASTROLOGY_PROVIDER` — `mock` (default), `externalApi`, or `skyfield` (real ephemeris via Python; preferred when you have keys and Python set up).
 - `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — required when `ASTROLOGY_PROVIDER=externalApi` (AstroAPI Cloud: set base URL to `https://api.astroapi.cloud` unless you use a custom gateway). Requests use header `X-Api-Key`.
 - `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — **required** for `externalApi` (stub geocode `0,0` / UTC timezone are rejected so we never silently mis-locate a chart).
 
@@ -69,6 +69,25 @@ Set `ASTROLOGY_PROVIDER=externalApi` plus the env vars above. The adapter in [`s
 If the provider throws (missing keys, geocode/timezone stubs, HTTP errors, or unparseable payloads), `POST /api/generate-report` returns **502** with `{ error, details, code? }` — there is **no** silent fallback to mock.
 
 The mock provider stays available for local development and smoke tests without vendor keys.
+
+## Skyfield provider (`skyfield`)
+
+Real transit math via [`scripts/skyfield-context.py`](./scripts/skyfield-context.py) (Python + JPL ephemeris). Set:
+
+```bash
+pip install -r requirements-skyfield.txt
+```
+
+```env
+ASTROLOGY_PROVIDER=skyfield
+SKYFIELD_EPHEMERIS_DIR=.skyfield-data
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Download ephemeris files (e.g. `de421.bsp`) into `.skyfield-data/` or another local cache — **do not commit** `*.bsp` files. On Replit, use Secrets for the env vars above and install Python deps in the shell; keep ephemeris data in `.skyfield-data/` on the machine.
+
+Geocoding/timezone for birth place uses the same Geoapify / Google Time Zone keys as `externalApi` when you submit a place name instead of lat/lon.
 
 ## Updating the rule pack
 
@@ -130,7 +149,8 @@ src/
       providers/
         types.ts                   AstrologyProvider interface
         mockProvider.ts            deterministic fixture-based provider
-        externalApiProvider.ts     vendor-neutral placeholder
+        externalApiProvider.ts     AstroAPI Cloud adapter
+        skyfieldProvider.ts        Python ephemeris adapter
     location/
       geocodeBirthPlace.ts         Geoapify (no-key stub fallback)
       getTimezoneForBirth.ts       Google Time Zone (no-key stub fallback)
