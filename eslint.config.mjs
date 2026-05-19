@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local-only caches and tooling (not part of the app source tree)
+    ".claude/**",
+    ".skyfield-data/**",
+    "de421.bsp",
+    "*.bsp",
   ]),
   {
     rules: {
