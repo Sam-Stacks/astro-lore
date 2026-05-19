@@ -58,6 +58,20 @@ const neptuneSelected: RankedTransit = {
   scoreReasons: [],
 };
 
+const saturnMarsSelected: RankedTransit = {
+  transitPlanet: "Saturn",
+  transitSign: "Aries",
+  transitHouse: 7,
+  aspect: "conjunction",
+  natalTarget: "Mars",
+  natalTargetSign: "Aries",
+  natalHouse: 7,
+  orbDegrees: 0.5,
+  applying: true,
+  score: 50,
+  scoreReasons: [],
+};
+
 describe("contentQualityCheck", () => {
   it("fails Neptune howLongThisLasts that shrinks to a few days", () => {
     const r = baseReport({
@@ -188,6 +202,17 @@ Someone said "we thought you knew" about the plan.
     expect(c.ok).toBe(false);
     if (c.ok) return;
     expect(c.reasons.some((x) => x.includes("scene density") && x.includes("abstract"))).toBe(true);
+  });
+
+  it("allows a thought-rich non-friendship astroLore with few allowlist details (combined scene-richness)", () => {
+    const r = baseReport({
+      astroLore: `It lands wrong the second you read it.
+"Did they mean it like that?"
+"Why am I the one always smoothing this over?"
+"Am I allowed to be this annoyed?"
+"Would they even notice if I pushed back?"`,
+    });
+    expect(contentQualityCheck(r, saturnMarsSelected).ok).toBe(true);
   });
 
   it("fails astroLore that names a house", () => {
