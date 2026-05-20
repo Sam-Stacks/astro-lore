@@ -29,6 +29,7 @@ Output:
 from __future__ import annotations
 
 import json
+import math
 import sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -69,6 +70,9 @@ SIGNS = (
     "Aquarius",
     "Pisces",
 )
+
+OBLIQUITY_DEG = 23.4392911  # Mean obliquity, close enough for Whole Sign rising calibration.
+
 
 def log_err(msg: str) -> None:
     print(msg, file=sys.stderr)
@@ -309,6 +313,26 @@ def whole_sign_house(planet_lon: float, asc_lon: float) -> int:
     return (p_idx - a_idx) % 12 + 1
 
 
+def ascendant_longitude_from_ramc(
+    ramc_deg: float,
+    lat_deg: float,
+    eps_deg: float = OBLIQUITY_DEG,
+) -> float:
+    """Tropical ecliptic longitude of the Ascendant from RAMC and latitude."""
+    for label, value in (("ramc", ramc_deg), ("latitude", lat_deg), ("obliquity", eps_deg)):
+        if not math.isfinite(float(value)):
+            raise ValueError(f"{label} is not finite")
+    if lat_deg <= -90.0 or lat_deg >= 90.0:
+        raise ValueError("latitude must be between -90 and 90 degrees")
+
+    ramc = math.radians(ramc_deg % 360.0)
+    lat = math.radians(lat_deg)
+    eps = math.radians(eps_deg)
+    y = math.cos(ramc)
+    x = -(math.sin(ramc) * math.cos(eps) + math.tan(lat) * math.sin(eps))
+    return math.degrees(math.atan2(y, x)) % 360.0
+
+
 def load_timescale_and_ephemeris():
     import os
 
@@ -369,26 +393,18 @@ def retrograde_flag(eph, planet: str, t) -> bool:
     return bool(dl < 0)
 
 
-def flatlib_house_reference(birth_dt: datetime, lat: float, lon: float) -> dict:
-    """Return tropical Ascendant data from flatlib for house/rising assignments."""
+def internal_house_reference(t_birth, lat: float, lon: float) -> dict:
+    """Return tropical Ascendant data from internal math for house/rising assignments."""
     try:
-        from flatlib import const
-        from flatlib.chart import Chart
-        from flatlib.datetime import Datetime as FlatlibDatetime
-        from flatlib.geopos import GeoPos
-
-        offset = birth_dt.utcoffset()
-        if offset is None:
-            raise ValueError("birth datetime has no UTC offset")
-
-        flat_dt = FlatlibDatetime(
-            birth_dt.strftime("%Y/%m/%d"),
-            birth_dt.strftime("%H:%M:%S"),
-            offset.total_seconds() / 3600.0,
-        )
-        chart = Chart(flat_dt, GeoPos(lat, lon), hsys=const.HOUSES_WHOLE_SIGN)
-        ascendant = chart.getAngle(const.ASC)
-        asc_lon = float(ascendant.lon) % 360.0
+        if not math.isfinite(lat) or not math.isfinite(lon):
+            raise ValueError("latitude/longitude must be finite")
+        if lat <= -90.0 or lat >= 90.0:
+            raise ValueError("latitude must be between -90 and 90 degrees")
+        gmst_hours = float(t_birth.gmst)
+        if not math.isfinite(gmst_hours):
+            raise ValueError("GMST is not finite")
+        ramc = (gmst_hours * 15.0 + lon) % 360.0
+        asc_lon = ascendant_longitude_from_ramc(ramc, lat)
         rising_sign, rising_deg = longitude_to_sign(asc_lon)
         return {
             "ascendantLongitude": asc_lon,
@@ -396,7 +412,7 @@ def flatlib_house_reference(birth_dt: datetime, lat: float, lon: float) -> dict:
             "risingDegreesInSign": rising_deg,
         }
     except Exception as e:  # noqa: BLE001
-        log_err(f"FLATLIB_HOUSES_FAILED: {e}")
+        log_err(f"INTERNAL_HOUSES_FAILED: {e}")
         sys.exit(4)
 
 
@@ -463,12 +479,12 @@ def main() -> None:
     rising_sign: str | None = None
     natal_houses: dict[str, int] = {}
     transit_houses: dict[str, int] = {}
-    flatlib_house_info: dict | None = None
+    internal_house_info: dict | None = None
 
     if birth_known:
-        flatlib_house_info = flatlib_house_reference(birth_dt, lat, lon)
-        asc_lon = float(flatlib_house_info["ascendantLongitude"])
-        rising_sign = str(flatlib_house_info["risingSign"])
+        internal_house_info = internal_house_reference(t_birth, lat, lon)
+        asc_lon = float(internal_house_info["ascendantLongitude"])
+        rising_sign = str(internal_house_info["risingSign"])
         for p in PLANETS:
             natal_houses[p] = whole_sign_house(natal_lons[p], asc_lon)
             transit_houses[p] = whole_sign_house(transit_lons[p], asc_lon)
@@ -575,12 +591,12 @@ def main() -> None:
         "transit": {"placements": transit_placements, "timeUtc": now_utc.isoformat()},
         "candidates": candidates,
         "diagnostics": {
-            "housesProvider": "flatlib" if birth_known else None,
-            "flatlibAscendantSign": flatlib_house_info.get("risingSign") if flatlib_house_info else None,
-            "flatlibAscendantDegreesInSign": (
+            "housesProvider": "internal" if birth_known else None,
+            "internalAscendantSign": internal_house_info.get("risingSign") if internal_house_info else None,
+            "internalAscendantDegreesInSign": (
                 None
-                if not flatlib_house_info
-                else float(round(float(flatlib_house_info["risingDegreesInSign"]), 4))
+                if not internal_house_info
+                else float(round(float(internal_house_info["risingDegreesInSign"]), 4))
             ),
             "skyfieldMoonSign": longitude_to_sign(natal_lons["Moon"])[0],
         },

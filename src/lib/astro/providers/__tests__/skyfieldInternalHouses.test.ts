@@ -1,0 +1,158 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const scriptPath = path.join(process.cwd(), "scripts", "skyfield-context.py");
+const requirementsPath = path.join(process.cwd(), "requirements-skyfield.txt");
+
+function runPython(code: string) {
+  const raw = execFileSync("python3", ["-c", code], {
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024,
+  });
+  return JSON.parse(raw);
+}
+
+function runHarness(options: { birthTimeKnown: boolean; latitude?: number }) {
+  const payload = {
+    birthTimeKnown: options.birthTimeKnown,
+    birthLocalDatetime: "2000-01-01T00:30",
+    timezone: "America/New_York",
+    latitude: options.latitude ?? 40.7128,
+    longitude: -74.006,
+    nowUtcIso: "2026-05-20T12:00:00.000Z",
+  };
+  const code = String.raw`
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import types
+
+SCRIPT = ${JSON.stringify(scriptPath)}
+PAYLOAD = json.loads(${JSON.stringify(JSON.stringify(payload))})
+
+spec = importlib.util.spec_from_file_location("skyfield_context", SCRIPT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+class FakeTime:
+    def __init__(self, gmst):
+        self.gmst = gmst
+        self.ts = types.SimpleNamespace(tt_jd=lambda _tt: self)
+        self.tt = 0
+
+mod.load_timescale_and_ephemeris = lambda: (object(), {})
+mod.skyfield_time = lambda _ts, _dt_utc: FakeTime(12.179677376209)
+mod.retrograde_flag = lambda _eph, _planet, _t: False
+mod.attach_timing_to_candidates = lambda *args, **kwargs: None
+
+def fake_lon(_eph, body_name, _t):
+    if body_name == "Moon":
+        return 15.0
+    return 15.0
+
+mod.ecliptic_longitude_deg = fake_lon
+
+stdin = io.StringIO(json.dumps(PAYLOAD))
+stdout = io.StringIO()
+stderr = io.StringIO()
+status = 0
+with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+    old_stdin = sys.stdin
+    sys.stdin = stdin
+    try:
+        mod.main()
+    except SystemExit as exc:
+        status = int(exc.code or 0)
+    finally:
+        sys.stdin = old_stdin
+
+print(json.dumps({"status": status, "stdout": stdout.getvalue(), "stderr": stderr.getvalue()}))
+`;
+  const result = runPython(code) as { status: number; stdout: string; stderr: string };
+  return {
+    ...result,
+    output: result.stdout ? JSON.parse(result.stdout) : null,
+  };
+}
+
+describe("skyfield internal house integration", () => {
+  it("known birth time uses internal Ascendant math and preserves Skyfield Moon sign", () => {
+    const result = runHarness({ birthTimeKnown: true });
+
+    expect(result.status).toBe(0);
+    expect(result.output.natal.risingSign).toBe("Libra");
+    expect(result.output.natal.ascendantLongitude).toBeCloseTo(194.8124, 1);
+    expect(result.output.diagnostics.housesProvider).toBe("internal");
+
+    const moon = result.output.natal.placements.find(
+      (p: { planet: string }) => p.planet === "Moon"
+    );
+    expect(moon).toMatchObject({
+      sign: "Aries",
+      degreesInSign: 15,
+      house: 7,
+    });
+  });
+
+  it("unknown birth time does not require houses and strips rising/houses", () => {
+    const result = runHarness({ birthTimeKnown: false });
+
+    expect(result.status).toBe(0);
+    expect(result.output.natal.risingSign).toBeNull();
+    expect(result.output.natal.ascendantLongitude).toBeNull();
+    expect(result.output.diagnostics.housesProvider).toBeNull();
+    expect(
+      result.output.natal.placements.every((p: { house: number | null }) => p.house === null)
+    ).toBe(true);
+  });
+
+  it("known birth time fails clearly when internal house calculation fails", () => {
+    const result = runHarness({ birthTimeKnown: true, latitude: 91 });
+
+    expect(result.status).toBe(4);
+    expect(result.stderr).toContain("INTERNAL_HOUSES_FAILED");
+  });
+
+  it("calibrates internal Ascendant math against non-sensitive flatlib oracle fixtures", () => {
+    const code = String.raw`
+import importlib.util
+import json
+
+SCRIPT = ${JSON.stringify(scriptPath)}
+spec = importlib.util.spec_from_file_location("skyfield_context", SCRIPT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+fixtures = [
+    {"name": "nyc_2000_new_year", "gmst": 12.179677376209, "lat": 40.7128, "lon": -74.006, "expected": 194.812415},
+    {"name": "london_1990_summer", "gmst": 4.564476369215, "lat": 51.5074, "lon": -0.1278, "expected": 164.742287},
+    {"name": "la_1985_spring", "gmst": 2.621774117155, "lat": 34.0522, "lon": -118.2437, "expected": 16.927832},
+    {"name": "sydney_1975_winter", "gmst": 9.88491563545, "lat": -33.8688, "lon": 151.2093, "expected": 24.792297},
+    {"name": "tokyo_2010_autumn", "gmst": 1.316220458355, "lat": 35.6762, "lon": 139.6503, "expected": 236.976962},
+]
+
+out = []
+for fixture in fixtures:
+    ramc = (fixture["gmst"] * 15.0 + fixture["lon"]) % 360.0
+    actual = mod.ascendant_longitude_from_ramc(ramc, fixture["lat"])
+    sign, degree = mod.longitude_to_sign(actual)
+    out.append({"name": fixture["name"], "actual": actual, "expected": fixture["expected"], "sign": sign, "degree": degree})
+
+print(json.dumps(out))
+`;
+    const results = runPython(code) as Array<{ actual: number; expected: number }>;
+
+    for (const result of results) {
+      expect(result.actual).toBeCloseTo(result.expected, 1);
+    }
+  });
+
+  it("does not keep flatlib in the production runtime path", () => {
+    expect(readFileSync(requirementsPath, "utf8")).not.toContain("flatlib");
+    expect(readFileSync(scriptPath, "utf8")).not.toContain("from flatlib");
+  });
+});

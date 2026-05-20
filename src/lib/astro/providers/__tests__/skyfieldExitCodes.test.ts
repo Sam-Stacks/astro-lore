@@ -18,10 +18,10 @@ describe("skyfieldPythonExitToCode", () => {
     expect(skyfieldPythonExitToCode(3, "")).toBe("SKYFIELD_NO_TRANSITS_FOUND");
   });
 
-  it("maps flatlib house failures to FLATLIB_HOUSES_FAILED", () => {
-    expect(skyfieldPythonExitToCode(4, "")).toBe("FLATLIB_HOUSES_FAILED");
-    expect(skyfieldPythonExitToCode(1, "FLATLIB_HOUSES_FAILED: boom")).toBe(
-      "FLATLIB_HOUSES_FAILED"
+  it("maps internal house failures to INTERNAL_HOUSES_FAILED", () => {
+    expect(skyfieldPythonExitToCode(4, "")).toBe("INTERNAL_HOUSES_FAILED");
+    expect(skyfieldPythonExitToCode(1, "INTERNAL_HOUSES_FAILED: boom")).toBe(
+      "INTERNAL_HOUSES_FAILED"
     );
   });
 });
