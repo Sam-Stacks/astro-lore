@@ -20,6 +20,11 @@ UI report (six sections + collapsible Astrology Facts panel)
 
 The LLM **never invents astrology**. It only interprets the typed `AstrologyContext` the provider hands it. Every report is checked against the active `RankedTransit` before it ships.
 
+## Docs
+
+- [Production baseline](./docs/production-baseline.md)
+- [Privacy/data policy](./docs/privacy-data-policy.md)
+
 ## Run locally
 
 ```bash
