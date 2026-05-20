@@ -6,6 +6,7 @@ import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 import { transitSelectionKey } from "@/lib/astro/transitSelectionKey";
 import { AstrologyFactsPanel } from "@/components/AstrologyFactsPanel";
 import { NatalSourcePanel } from "@/components/NatalSourcePanel";
+import { ShareChapterCard } from "@/components/ShareChapterCard";
 import { TimingSummary } from "@/components/TimingSummary";
 
 export type ReportViewProps = {
@@ -49,6 +50,8 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
           <p className="mt-2 text-lg leading-snug text-zinc-200">{report.oneLineSummary}</p>
         </div>
       </header>
+
+      <ShareChapterCard report={report} selectedTransit={selectedTransit} />
 
       <ReportCard title="The Scene" tone="primary">
         <Prose text={report.astroLore} />
