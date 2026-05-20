@@ -288,6 +288,19 @@ export function astrologyFactGuard(
       `Active aspect "${selected.aspect}" must appear in astrologyBreakdown.transit and/or whyThisIsShowingUp (e.g. conjunct, square, opposite).`
     );
   }
+  const aspectMeaningField = report.astrologyBreakdown.aspectMeaning;
+  if (!aspectMentioned(aspectMeaningField, selected.aspect)) {
+    violations.push(
+      `astrologyBreakdown.aspectMeaning must explain the active aspect "${selected.aspect}".`
+    );
+  }
+  for (const aspect of Object.keys(ASPECT_SYNONYMS) as AspectName[]) {
+    if (aspect !== selected.aspect && aspectMentioned(aspectMeaningField, aspect)) {
+      violations.push(
+        `astrologyBreakdown.aspectMeaning describes "${aspect}" but the active aspect is "${selected.aspect}".`
+      );
+    }
+  }
 
   // 3. Natal target in astrologyBreakdown.natalActivation
   const natalField = report.astrologyBreakdown.natalActivation;

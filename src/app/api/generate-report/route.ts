@@ -60,6 +60,7 @@ import { birthFormSchema } from "@/lib/lore/schemas";
 import type { AstrologyContext, BirthFormInput, RankedTransit } from "@/lib/astro/types";
 import type { GenerateReportResponse } from "@/lib/lore/types";
 import { findRankedTransitBySelectionKey } from "@/lib/astro/transitSelectionKey";
+import { normalizeReportBreakdownForSelected } from "@/lib/lore/deterministicBreakdown";
 
 export const runtime = "nodejs";
 
@@ -156,6 +157,13 @@ function buildFallback(
     report: fallbackReport(ctx, selected),
     context: ctx,
     selectedTransit: selected,
+  };
+}
+
+function normalizeGenerationResult(result: GenerationResult): GenerationResult {
+  return {
+    ...result,
+    report: normalizeReportBreakdownForSelected(result.report, result.selectedTransit),
   };
 }
 
@@ -315,10 +323,12 @@ export async function POST(req: Request) {
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const result = await generateAstroLoreReport(context, {
-        retryReminder: lastReminder,
-        selectedTransit: selected,
-      });
+      const result = normalizeGenerationResult(
+        await generateAstroLoreReport(context, {
+          retryReminder: lastReminder,
+          selectedTransit: selected,
+        })
+      );
       let check = checkAll(result, context);
 
       if (check.ok) {
