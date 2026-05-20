@@ -7,10 +7,11 @@
 //   4. Run headlineVoiceCheck. On hit, retry once with a targeted reminder.
 //   5. Run bodyVoiceCheck. On hit, retry once with a targeted reminder.
 //   6. Run contentQualityCheck (duration scale, discernment logic, fake slang, theMove tone).
+//      It retries once, then becomes a warning if every hard guard passes.
 //   7. Run bannedPhraseCheck. On hit, retry once with a targeted reminder.
 //   8. Run repetitionCheck. On hit, retry once with a targeted reminder.
 //   9. Run astrologyFactGuard. On hit, retry once with a targeted reminder.
-//  10. On second failure (any guard), return the deterministic fallbackReport.
+//  10. On second hard-guard failure, return the deterministic fallbackReport.
 //  11. Return { report, context, selectedTransit } so the UI can render facts.
 //      Default selected transit is rankedTransits[0]; optional JSON field
 //      selectedTransitKey selects another row (see transitSelectionKey).
@@ -64,7 +65,8 @@ export const runtime = "nodejs";
 
 function checkAll(
   result: GenerationResult,
-  ctx: AstrologyContext
+  ctx: AstrologyContext,
+  options: { skipContentQuality?: boolean } = {}
 ):
   | { ok: true }
   | { ok: false; reminder: string; failed: "voice"; voiceReasons: string[] }
@@ -102,14 +104,16 @@ function checkAll(
       bodyVoiceReasons: bodyCheck.reasons,
     };
   }
-  const contentQuality = contentQualityCheck(result.report, result.selectedTransit);
-  if (!contentQuality.ok) {
-    return {
-      ok: false,
-      reminder: formatContentQualityReminder(contentQuality.reasons),
-      failed: "contentQuality",
-      contentQualityReasons: contentQuality.reasons,
-    };
+  if (!options.skipContentQuality) {
+    const contentQuality = contentQualityCheck(result.report, result.selectedTransit);
+    if (!contentQuality.ok) {
+      return {
+        ok: false,
+        reminder: formatContentQualityReminder(contentQuality.reasons),
+        failed: "contentQuality",
+        contentQualityReasons: contentQuality.reasons,
+      };
+    }
   }
   const styleCheck = bannedPhraseCheck(result.report);
   if (!styleCheck.ok) {
@@ -315,7 +319,7 @@ export async function POST(req: Request) {
         retryReminder: lastReminder,
         selectedTransit: selected,
       });
-      const check = checkAll(result, context);
+      let check = checkAll(result, context);
 
       if (check.ok) {
         logPipeline({
@@ -351,6 +355,57 @@ export async function POST(req: Request) {
             "x-astro-lore-pipeline": "openai_ok",
           },
         });
+      }
+
+      if (!check.ok && check.failed === "contentQuality") {
+        const hardCheck = checkAll(result, context, { skipContentQuality: true });
+        if (!hardCheck.ok) {
+          check = hardCheck;
+        } else if (attempt === 1) {
+          lastGuardFailure = "contentQuality";
+          lastContentQualityReasons = check.contentQualityReasons;
+          console.warn(
+            "[generate-report] content quality check warning:",
+            check.contentQualityReasons.join(" | ")
+          );
+          logPipeline({
+            hasOpenAIKey: true,
+            openAIModel,
+            astrologyProvider,
+            attempt,
+            didOpenAICallStart: true,
+            didOpenAICallSucceed: true,
+            didZodValidate: true,
+            headlineVoiceCheck: "pass",
+            bodyVoiceCheck: "pass",
+            contentQualityCheck: "warn_nonblocking",
+            bannedPhraseCheck: "pass",
+            repetitionCheck: "pass",
+            astrologyFactGuard: "pass",
+            fallbackReason: "none",
+            guardFailed: "contentQuality",
+            contentQualityReasons: check.contentQualityReasons,
+            contentQualityWarning: true,
+          });
+          const report = { ...result.report };
+          report.isFallback = false;
+          if (!context.precision.birthTimeKnown && context.precision.note) {
+            report.precisionNote = context.precision.note;
+          }
+          const payload: GenerateReportResponse = {
+            report,
+            context,
+            selectedTransit: result.selectedTransit,
+          };
+          return jsonResponse(payload, {
+            headers: {
+              ...debugHeaders(),
+              "x-astro-lore-fallback-reason": "none",
+              "x-astro-lore-pipeline": "openai_ok",
+              "x-astro-lore-content-quality-warning": "1",
+            },
+          });
+        }
       }
 
       lastGuardFailure = check.failed;
@@ -414,8 +469,7 @@ export async function POST(req: Request) {
               : "pass",
         bannedPhraseCheck:
           check.failed === "voice" ||
-          check.failed === "bodyVoice" ||
-          check.failed === "contentQuality"
+          check.failed === "bodyVoice"
             ? "skipped"
             : check.failed === "banned"
               ? "fail"
@@ -423,7 +477,6 @@ export async function POST(req: Request) {
         repetitionCheck:
           check.failed === "voice" ||
           check.failed === "bodyVoice" ||
-          check.failed === "contentQuality" ||
           check.failed === "banned"
             ? "skipped"
             : check.failed === "repetition"
@@ -432,7 +485,6 @@ export async function POST(req: Request) {
         astrologyFactGuard:
           check.failed === "voice" ||
           check.failed === "bodyVoice" ||
-          check.failed === "contentQuality" ||
           check.failed === "banned" ||
           check.failed === "repetition"
             ? "skipped"
