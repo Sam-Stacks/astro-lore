@@ -2,3 +2,4 @@
 # Install: pip install -r requirements-skyfield.txt
 skyfield>=1.46,<2
 numpy>=1.24
+flatlib>=0.2.3,<0.3
