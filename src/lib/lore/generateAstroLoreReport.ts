@@ -9,6 +9,7 @@ import {
 } from "@/lib/lore/schemas";
 import { parseAstroLoreReportFromJson } from "@/lib/lore/parseAstroLoreReport";
 import { buildPromptContext } from "@/lib/lore/buildPromptContext";
+import { normalizeReportBreakdownForSelected } from "@/lib/lore/deterministicBreakdown";
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 
 export type GenerationResult = {
@@ -81,5 +82,8 @@ export async function generateAstroLoreReport(
   if (!validated.ok) {
     throw new Error(`OpenAI response failed validation: ${validated.error}`);
   }
-  return { report: validated.report, selectedTransit: selected };
+  return {
+    report: normalizeReportBreakdownForSelected(validated.report, selected),
+    selectedTransit: selected,
+  };
 }

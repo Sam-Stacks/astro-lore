@@ -216,4 +216,45 @@ describe("POST /api/generate-report guard routing", () => {
     expect(res.headers.get("x-astro-lore-last-guard")).toBe("fact");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBeNull();
   });
+
+  it("normalizes technical breakdown facts before returning OpenAI copy", async () => {
+    const selected: RankedTransit = {
+      ...selectedTransit(),
+      aspect: "square",
+      natalTarget: "Ascendant",
+      natalTargetSign: "Gemini",
+      natalHouse: 1,
+    };
+    mocks.getAstrologyContext.mockResolvedValue(context(selected));
+    mocks.generateAstroLoreReport.mockResolvedValue({
+      report: report({
+        astrologyBreakdown: {
+          ...report().astrologyBreakdown,
+          transit: "Pluto in Aquarius",
+          natalActivation: "Ascendant in Gemini",
+          houseArea: "1st house",
+          aspectMeaning: "Conjunction means the two symbols sit together by degree.",
+        },
+      }),
+      selectedTransit: selected,
+    });
+    const { POST } = await import("../route");
+
+    const res = await POST(request());
+    const body = await res.json();
+
+    expect(body.report.astrologyBreakdown.transit).toBe("Pluto square natal Ascendant");
+    expect(body.report.astrologyBreakdown.aspectMeaning).toContain("A square is");
+    expect(body.report.astrologyBreakdown.aspectMeaning).not.toContain("Conjunction means");
+    expect(mocks.astrologyFactGuard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        astrologyBreakdown: expect.objectContaining({
+          transit: "Pluto square natal Ascendant",
+          aspectMeaning: expect.stringContaining("A square is"),
+        }),
+      }),
+      expect.anything(),
+      selected
+    );
+  });
 });
