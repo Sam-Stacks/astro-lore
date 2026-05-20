@@ -76,7 +76,7 @@ const ASPECT_MECHANIC_WORDS = /\b(conjunction|conjunct|square|opposition|opposit
 
 /** Shown to the model when astroLore fails scene-density checks. */
 export const ASTRO_LORE_SCENE_DENSITY_RETRY_HINT =
-  "Rewrite Astro Lore as a concrete scene. Do not explain the astrology. Start with something that happened.";
+  "Rewrite Astro Lore as a concrete scene. Do not explain the astrology. Start with something that happened. Include at least 2 quoted or question-style inner thoughts, at least 1 concrete observable moment, and at least 4 total scene beats across concrete moments plus inner thoughts.";
 
 const ABSTRACT_ASTRO_LORE_OPENERS =
   /^(This is about|You're feeling|You are feeling|It(?:'| i)s about|This transit|When you feel|Right now, you(?:'| a)re feeling|You feel like you(?:'| a)re)\b/i;
@@ -107,6 +107,24 @@ const CONCRETE_SCENE_DETAIL_PATTERNS: RegExp[] = [
   /\bone\s+late\s+reply\b/i,
   /\breplay(ing)?\s+someone'?s\s+tone\b/i,
   /\bmentions?\s+a\s+plan\b/i,
+  // Anger / conflict / drive scenes (Mars-, Saturn-Mars-, 7th-house axis). The block
+  // above is friendship-exclusion only; non-friendship headlines need their own moments.
+  /\bbit\s+(?:your\s+)?(?:tongue|lip)\b/i,
+  /\bsnapp(?:ed|ing)\b/i,
+  /\bclipped\s+(?:repl|text|tone|answer|response|word|")/i,
+  /\bone[-\s]word\s+(?:answer|reply|text|response)\b/i,
+  /\btyped\b[\s\S]{0,80}?\bdelet(?:e|ed|ing)\b/i,
+  /\bdeleted\s+(?:it|that|the\s+(?:text|message|reply|paragraph))\b/i,
+  /\bsent\s+(?:it|that|the\s+(?:text|message))\s+(?:too\s+fast|before\s+you)/i,
+  /\btalk(?:ed|ing)?\s+over\s+(?:you|each\s+other|me)\b/i,
+  /\b(?:had|wanted|got)\s+the\s+last\s+word\b/i,
+  /\bchang(?:ed|ing)\s+the\s+subject\b/i,
+  /\bwalked\s+(?:out|off|away)\b/i,
+  /\bdoor\s+(?:slam|shut|clos)/i,
+  /\b(?:jaw|fists?|shoulders?)\s+(?:tight|set|clench|tense)/i,
+  /\ba\s+"?fine"?\s+that\s+(?:was\s+not|wasn'?t)\b/i,
+  /\bre-?read(?:ing)?\s+(?:the\s+|that\s+|their\s+)?(?:text|message|reply|tone)\b/i,
+  /\bleft\s+(?:it|the\s+(?:text|message|reply))\s+unread\b/i,
 ];
 
 const HOUSES_IN_ASTRO_LORE = /\b([1-9]|1[0-2])(st|nd|rd|th)\s+house\b/i;
@@ -162,15 +180,23 @@ function astroLoreSceneDensityReasons(astroLore: string): string[] {
     );
   }
   const concrete = countConcreteSceneDetails(astroLore);
-  if (concrete < 3) {
-    out.push(
-      `astroLore (scene density): need at least 3 concrete observable details (late reply, missed invite, group photo, inside joke, left on read, plans you heard about after, someone saying "we thought you knew", story views, checking who viewed a story, etc.).`
-    );
-  }
   const thoughts = countInnerThoughtMoments(astroLore);
   if (thoughts < 2) {
     out.push(
       "astroLore (scene density): need at least 2 quoted inner-thought lines or first-person-style question lines (\"Did I…?\", \"Would they…?\")."
+    );
+  }
+  if (concrete < 1) {
+    out.push(
+      `astroLore (scene density): need at least 1 concrete observable moment so the scene is not only inner monologue (a reply you typed and deleted, a one-word answer, a clipped "fine", left on read, a missed invite, a group photo).`
+    );
+  }
+  // Scene richness = concrete observable details + inner-thought lines. A fixed
+  // concrete-detail allowlist cannot recognize every transit theme's vocabulary,
+  // so density is satisfied by a combined floor, not a concrete-only count.
+  if (concrete + thoughts < 4) {
+    out.push(
+      `astroLore (scene density): scene is too thin — pack more concrete observable moments (a reply you typed and deleted, a one-word answer, a clipped "fine", left on read, a missed invite, a group photo) and/or quoted inner-thought lines so it reads dense and lived-in.`
     );
   }
   return out;
@@ -301,7 +327,7 @@ export function formatContentQualityReminder(reasons: string[]): string {
     `- theMove: grounding, not dismissive.\n` +
     `- Remove canned slang (delulu, fog machine, emotional Wi-Fi, squad, crew/pals, this vibe, background character, murky waters, etc.). Use specific scenes: late replies, story views, plans you find out about after, inside jokes, group photos, "we thought you knew."\n` +
     `- astroLore: no transit planet name, natal target planet name, or aspect type — scene only.\n` +
-    `- astroLore scene density: ${ASTRO_LORE_SCENE_DENSITY_RETRY_HINT} Pack at least 3 observable social/behavioral details and 2 inner-thought lines (quotes or clear first-person questions). No houses in astroLore.\n` +
+    `- astroLore scene density: ${ASTRO_LORE_SCENE_DENSITY_RETRY_HINT} Use theme-matched observable moments for this headline (anger/drive beats for a Mars headline, not forced friendship details) so the scene reads dense and lived-in. No houses in astroLore.\n` +
     `- Strip internal model lines ("not spelled out in the facts", "cannot clock to the day", "two chart themes…") from user-facing fields.`
   );
 }

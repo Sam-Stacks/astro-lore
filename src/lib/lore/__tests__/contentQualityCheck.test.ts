@@ -4,6 +4,8 @@ import {
   formatContentQualityReminder,
   ASTRO_LORE_SCENE_DENSITY_RETRY_HINT,
 } from "@/lib/lore/contentQualityCheck";
+import { buildPromptContext } from "@/lib/lore/buildPromptContext";
+import type { AstrologyContext } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
 import type { RankedTransit } from "@/lib/astro/types";
 
@@ -56,6 +58,45 @@ const neptuneSelected: RankedTransit = {
   applying: true,
   score: 50,
   scoreReasons: [],
+};
+
+const saturnMarsSelected: RankedTransit = {
+  transitPlanet: "Saturn",
+  transitSign: "Aries",
+  transitHouse: 7,
+  aspect: "conjunction",
+  natalTarget: "Mars",
+  natalTargetSign: "Aries",
+  natalHouse: 7,
+  orbDegrees: 0.5,
+  applying: true,
+  score: 50,
+  scoreReasons: [],
+};
+
+const context: AstrologyContext = {
+  user: {
+    name: "Test",
+    birthTimeKnown: true,
+    outputLanguage: "en",
+  },
+  natal: {
+    sunSign: "Cancer",
+    moonSign: "Libra",
+    risingSign: "Aries",
+    housesKnown: true,
+    planets: [{ planet: "Mars", sign: "Aries", house: 7 }],
+  },
+  currentSky: {
+    dateTimeISO: "2026-05-20T12:00:00.000Z",
+    transitingPlanets: [{ planet: "Saturn", sign: "Aries", house: 7, retrograde: false }],
+  },
+  rankedTransits: [saturnMarsSelected],
+  precision: {
+    birthTimeKnown: true,
+    housesReliable: true,
+    note: null,
+  },
 };
 
 describe("contentQualityCheck", () => {
@@ -190,6 +231,45 @@ Someone said "we thought you knew" about the plan.
     expect(c.reasons.some((x) => x.includes("scene density") && x.includes("abstract"))).toBe(true);
   });
 
+  it("allows a thought-rich non-friendship astroLore with few allowlist details (combined scene-richness)", () => {
+    const r = baseReport({
+      astroLore: `It lands wrong the second you read it.
+You typed the whole reply, then deleted it.
+"Did they mean it like that?"
+"Why am I the one always smoothing this over?"
+"Am I allowed to be this annoyed?"
+"Would they even notice if I pushed back?"`,
+    });
+    expect(contentQualityCheck(r, saturnMarsSelected).ok).toBe(true);
+  });
+
+  it("allows typed and deleted detail split across lines", () => {
+    const r = baseReport({
+      astroLore: `It lands wrong the second you read it.
+You typed the whole reply.
+Then deleted it before anyone saw it.
+"Did they mean it like that?"
+"Am I allowed to be this annoyed?"
+"Would they even notice if I pushed back?"`,
+    });
+
+    expect(contentQualityCheck(r, saturnMarsSelected).ok).toBe(true);
+  });
+
+  it("fails thought-only astroLore with no concrete observable moment", () => {
+    const r = baseReport({
+      astroLore: `It lands wrong the second you read it.
+"Did they mean it like that?"
+"Why am I the one always smoothing this over?"
+"Am I allowed to be this annoyed?"
+"Would they even notice if I pushed back?"`,
+    });
+    const c = contentQualityCheck(r, saturnMarsSelected);
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.reasons.some((x) => x.includes("at least 1 concrete observable moment"))).toBe(true);
+  });
+
   it("fails astroLore that names a house", () => {
     const r = baseReport({
       astroLore: `You saw a late reply in the group chat.
@@ -224,5 +304,19 @@ You keep thinking about your 11th house drama like it is a courtroom.
     expect(t).toContain("scene only");
     expect(t).toContain("not spelled out in the facts");
     expect(t).toContain(ASTRO_LORE_SCENE_DENSITY_RETRY_HINT);
+    expect(t).toContain("at least 2 quoted or question-style inner thoughts");
+    expect(t).toContain("at least 1 concrete observable moment");
+    expect(t).toContain("at least 4 total scene beats");
+    expect(t).not.toContain("plus at least 3 concrete");
+  });
+
+  it("buildPromptContext describes the same combined scene-density floor as the checker", () => {
+    const prompt = buildPromptContext(context, saturnMarsSelected);
+
+    expect(prompt.system).toContain("at least 2 short quoted inner-thought lines");
+    expect(prompt.system).toContain("at least 1 concrete observable micro-moment");
+    expect(prompt.system).toContain("at least 4 total scene beats");
+    expect(prompt.system).toContain("low concrete floor plus combined floor");
+    expect(prompt.system).not.toContain("plus at least 3 concrete");
   });
 });
