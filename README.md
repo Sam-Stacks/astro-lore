@@ -41,7 +41,7 @@ See [.env.local.example](./.env.local.example) for the full list. All keys are s
 - `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — required when `ASTROLOGY_PROVIDER=externalApi` (AstroAPI Cloud: set base URL to `https://api.astroapi.cloud` unless you use a custom gateway). Requests use header `X-Api-Key`.
 - `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — **required** for `externalApi` (stub geocode `0,0` / UTC timezone are rejected so we never silently mis-locate a chart).
 
-On Replit or similar, put these in Secrets, not in the codebase.
+On hosted services, put these in runtime environment variables or Secrets, not in the codebase.
 
 ## When you still see the Fallback badge
 
@@ -56,7 +56,7 @@ The LLM path can fail for env, model access, or guard rejections — the UI will
    - On OpenAI throw: `x-astro-lore-openai-error-class` — e.g. `openai_api_error_auth`, `openai_api_error_model`, …
    - On guard exhaustion: `x-astro-lore-last-guard` — `banned` or `fact`
 
-If `fallback-reason` is `missing_openai_api_key`, the deployed host does not have `OPENAI_API_KEY` in its runtime environment (Vercel project env, Replit Secrets, etc.). If it is `openai_call_threw`, read `openai-error-class` and the server log line. If it is `guard_checks_exhausted`, the model output failed the style or fact guard twice — check the log `reminderPreview` and `last-guard`.
+If `fallback-reason` is `missing_openai_api_key`, the deployed host does not have `OPENAI_API_KEY` in its runtime environment. If it is `openai_call_threw`, read `openai-error-class` and the server log line. If it is `guard_checks_exhausted`, the model output failed the style or fact guard twice — check the log `reminderPreview` and `last-guard`.
 
 ## Switching from mock to AstroAPI Cloud (`externalApi`)
 
@@ -85,9 +85,45 @@ OPENAI_API_KEY=...
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Download ephemeris files (e.g. `de421.bsp`) into `.skyfield-data/` or another local cache — **do not commit** `*.bsp` files. On Replit, use Secrets for the env vars above and install Python deps in the shell; keep ephemeris data in `.skyfield-data/` on the machine.
+Download ephemeris files (e.g. `de421.bsp`) into `.skyfield-data/` or another local cache — **do not commit** `*.bsp` files. On hosted services, use runtime environment variables or Secrets for the env vars above and keep ephemeris data in `.skyfield-data/` on the machine.
 
 Geocoding/timezone for birth place uses the same Geoapify / Google Time Zone keys as `externalApi` when you submit a place name instead of lat/lon.
+
+## Docker deployment
+
+The production container runs the Next.js standalone server with Python + Skyfield available at runtime. Runtime secrets stay outside the image.
+
+Create a local env file from the sample and fill in secrets:
+
+```bash
+cp .env.production.example .env.production
+# fill in OPENAI_API_KEY
+```
+
+Build and run:
+
+```bash
+docker build -t astro-lore .
+docker run --env-file .env.production -p 3000:3000 astro-lore
+```
+
+The container defaults to:
+
+```env
+OPENAI_MODEL=gpt-4o-mini
+ASTROLOGY_PROVIDER=skyfield
+SKYFIELD_EPHEMERIS_DIR=.skyfield-data
+PORT=3000
+```
+
+Set `OPENAI_API_KEY` in the host environment or deployment provider secrets. Do not pass secrets as Docker build arguments. The image creates `.skyfield-data/` for Skyfield's runtime ephemeris cache; `*.bsp` files remain ignored by git and excluded from the Docker build context.
+
+For a Docker web service host such as Render, use this image build and set the same runtime environment variables in the service settings:
+
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL=gpt-4o-mini`
+- `ASTROLOGY_PROVIDER=skyfield`
+- `SKYFIELD_EPHEMERIS_DIR=.skyfield-data`
 
 ## Updating the rule pack
 
