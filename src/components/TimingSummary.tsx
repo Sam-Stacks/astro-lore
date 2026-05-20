@@ -45,10 +45,10 @@ export function TimingSummary({ timing }: TimingSummaryProps) {
       : "Computed";
 
   return (
-    <div className="mt-4 rounded-xl border border-zinc-700/80 bg-zinc-950/50 px-4 py-3 text-sm text-zinc-300">
-      <h3 className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Timing</h3>
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 text-sm text-zinc-300 sm:p-6">
+      <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">Timing</h2>
       {timing.isLongWave ? (
-        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
           This is not the same intensity every day. The chapter arc shows the full window. Plot points are when
           it may feel the loudest.
         </p>
@@ -68,7 +68,7 @@ export function TimingSummary({ timing }: TimingSummaryProps) {
           <SummaryRow label="Timing confidence" value={confidenceLine} />
         </dl>
       </details>
-    </div>
+    </section>
   );
 }
 
