@@ -20,17 +20,24 @@ export function AstrologyFactsPanel({
   const birthTimeKnown = context.precision.birthTimeKnown;
 
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-950/25">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-5 py-4 text-left"
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
       >
-        <span className="text-sm font-medium uppercase tracking-wider text-zinc-400">
-          Astrology facts
+        <span>
+          <span className="block text-sm font-medium uppercase tracking-wider text-zinc-400">
+            Raw astrology facts
+          </span>
+          <span className="mt-1 block text-xs normal-case tracking-normal text-zinc-500">
+            Technical backup for the selected transit
+          </span>
         </span>
-        <span className="text-xs text-zinc-500">{open ? "Hide" : "Show"}</span>
+        <span className="shrink-0 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1 text-xs text-zinc-400">
+          {open ? "Hide" : "Show"}
+        </span>
       </button>
       {open ? (
         <div className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-300">

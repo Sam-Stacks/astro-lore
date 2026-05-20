@@ -80,7 +80,7 @@ describe("ReportView timing wiring", () => {
     const src = await fs.readFile(path.join(process.cwd(), "src/components/ReportView.tsx"), "utf8");
     expect(src).toMatch(/selectedTransit\.timing\s*\?\s*</);
     expect(src).toMatch(/TimingSummary/);
-    expect(src).toContain("How to read this page");
-    expect(src).toContain("Footnotes");
+    expect(src).toContain("How To Read This Page");
+    expect(src).toContain("The Astrology Behind It");
   });
 });
