@@ -21,7 +21,7 @@ export function ShareChapterCard({ report, selectedTransit }: ShareChapterCardPr
   const timingLabel = formatShareTimingLabel(selectedTransit.timing);
 
   async function handleCopy() {
-    const copied = await copyTextToClipboard(shareText);
+    const copied = await copyShareTextToClipboard(shareText);
     setCopyState(copied ? "copied" : "unavailable");
     window.setTimeout(() => setCopyState("idle"), 1800);
   }
@@ -96,7 +96,7 @@ export function buildShareText({
   return lines.join("\n");
 }
 
-async function copyTextToClipboard(text: string): Promise<boolean> {
+export async function copyShareTextToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
