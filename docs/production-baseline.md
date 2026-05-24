@@ -47,8 +47,7 @@
 
 ## Backlog
 
-- Privacy/data policy
-- Share/screenshot card
+- Real-browser share-card copy verification
 - Voice refinement pass 2
 - Analytics/logging
 - Optional mobile UI polish pass 2

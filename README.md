@@ -15,7 +15,7 @@ Astro Lore output engine (OpenAI Structured Outputs)
         ↓
 Banned-phrase scan + anti-hallucination fact guard
         ↓
-UI report (six sections + collapsible Astrology Facts panel)
+UI report (card hierarchy + share card + collapsible Astrology Facts panel)
 ```
 
 The LLM **never invents astrology**. It only interprets the typed `AstrologyContext` the provider hands it. Every report is checked against the active `RankedTransit` before it ships.
