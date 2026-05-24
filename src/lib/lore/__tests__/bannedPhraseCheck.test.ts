@@ -45,6 +45,7 @@ describe("bannedPhraseCheck", () => {
     expect(c.matchedPhrases).toEqual(["energy"]);
     expect(c.violations.length).toBeGreaterThanOrEqual(1);
     expect(c.violations.every((v) => v.phrase === "energy")).toBe(true);
+    expect(c.violations[0]?.excerpt).toContain("[energy]");
   });
 
   it("does not flag single-word ban inside longer tokens (word boundary)", () => {
@@ -80,13 +81,15 @@ describe("bannedPhraseCheck", () => {
 
   it("formatBannedPhraseReminder names phrases and fields", () => {
     const reminder = formatBannedPhraseReminder([
-      { field: "astroLore", phrase: "journey" },
-      { field: "currentChapter", phrase: "alignment" },
+      { field: "astroLore", phrase: "journey", excerpt: "This is a [journey] now." },
+      { field: "currentChapter", phrase: "alignment", excerpt: "The [alignment] is clear." },
     ]);
     expect(reminder).toContain('"journey"');
     expect(reminder).toContain('"alignment"');
     expect(reminder).toContain("astroLore");
     expect(reminder).toContain("currentChapter");
+    expect(reminder).toContain("This is a [journey] now.");
+    expect(reminder).toContain("The [alignment] is clear.");
     expect(reminder).toContain("Your previous response used banned phrase(s):");
   });
 });

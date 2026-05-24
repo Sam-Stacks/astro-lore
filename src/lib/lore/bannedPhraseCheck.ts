@@ -10,10 +10,17 @@ export type BannedPhraseCheck =
   | {
       ok: false;
       /** Every field/phrase hit (same phrase may repeat per field). */
-      violations: Array<{ field: string; phrase: string }>;
+      violations: BannedPhraseViolation[];
       /** Unique banned substrings that matched (stable sort). */
       matchedPhrases: string[];
     };
+
+export type BannedPhraseViolation = {
+  field: string;
+  phrase: string;
+  /** Short safe context for logs and retry reminders. */
+  excerpt: string;
+};
 
 function uniqueMatchedPhrases(violations: Array<{ field: string; phrase: string }>): string[] {
   return Array.from(new Set(violations.map((v) => v.phrase))).sort((a, b) => a.localeCompare(b));
@@ -24,11 +31,29 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function textContainsBannedPhrase(textLower: string, phraseLower: string): boolean {
+function bannedPhraseMatch(
+  text: string,
+  textLower: string,
+  phraseLower: string
+): { index: number; length: number } | null {
   if (!phraseLower.includes(" ")) {
-    return new RegExp(`\\b${escapeRegExp(phraseLower)}\\b`).test(textLower);
+    const match = new RegExp(`\\b${escapeRegExp(phraseLower)}\\b`).exec(textLower);
+    return match ? { index: match.index, length: match[0]?.length ?? phraseLower.length } : null;
   }
-  return textLower.includes(phraseLower);
+  const index = textLower.indexOf(phraseLower);
+  if (index < 0) return null;
+  return { index, length: Math.min(text.length - index, phraseLower.length) };
+}
+
+function excerptAround(text: string, index: number, length: number): string {
+  const start = Math.max(0, index - 42);
+  const end = Math.min(text.length, index + length + 42);
+  const prefix = start > 0 ? "..." : "";
+  const suffix = end < text.length ? "..." : "";
+  const before = text.slice(start, index);
+  const match = text.slice(index, index + length);
+  const after = text.slice(index + length, end);
+  return `${prefix}${before}[${match}]${after}${suffix}`.replace(/\s+/g, " ").trim();
 }
 
 function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
@@ -56,13 +81,18 @@ function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
 }
 
 export function bannedPhraseCheck(report: AstroLoreReport): BannedPhraseCheck {
-  const violations: Array<{ field: string; phrase: string }> = [];
+  const violations: BannedPhraseViolation[] = [];
   const phrases = allBannedPhraseStrings.map((p) => p.toLowerCase());
   for (const [field, text] of fieldsToScan(report)) {
     const lower = text.toLowerCase();
     for (const phrase of phrases) {
-      if (textContainsBannedPhrase(lower, phrase)) {
-        violations.push({ field, phrase });
+      const match = bannedPhraseMatch(text, lower, phrase);
+      if (match) {
+        violations.push({
+          field,
+          phrase,
+          excerpt: excerptAround(text, match.index, match.length),
+        });
       }
     }
   }
@@ -77,9 +107,15 @@ export function formatBannedPhraseReminder(
   const phrases = uniqueMatchedPhrases(violations);
   const quoted = phrases.map((p) => `"${p}"`).join(", ");
   const fields = Array.from(new Set(violations.map((v) => v.field))).join(", ");
+  const excerpts = violations
+    .filter((v): v is BannedPhraseViolation => "excerpt" in v && typeof v.excerpt === "string")
+    .slice(0, 4)
+    .map((v) => `${v.field}: ${v.excerpt}`)
+    .join(" | ");
   return (
     `Your previous response used banned phrase(s): ${quoted}. ` +
     `They appeared in these JSON fields: ${fields}. ` +
+    (excerpts ? `Violating excerpts: ${excerpts}. ` : "") +
     `Rewrite the entire report without those exact words or close variants (same cliché with punctuation splits, extra spaces, or obvious synonyms like "energies" for "energy"). ` +
     `Do not use any banned phrase verbatim anywhere in any JSON string value (including tags). ` +
     `Stay specific and behavior-based.`

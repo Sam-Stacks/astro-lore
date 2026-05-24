@@ -33,6 +33,7 @@ import {
 import {
   bannedPhraseCheck,
   formatBannedPhraseReminder,
+  type BannedPhraseViolation,
 } from "@/lib/lore/bannedPhraseCheck";
 import {
   headlineVoiceCheck,
@@ -83,7 +84,7 @@ function checkAll(
       reminder: string;
       failed: "banned";
       bannedMatchedPhrases: string[];
-      bannedViolations: Array<{ field: string; phrase: string }>;
+      bannedViolations: BannedPhraseViolation[];
     }
   | { ok: false; reminder: string; failed: "repetition"; repetitionReasons: string[] }
   | { ok: false; reminder: string; failed: "fact" } {
@@ -316,6 +317,7 @@ export async function POST(req: Request) {
     | "fact"
     | undefined;
   let lastBannedMatchedPhrases: string[] = [];
+  let lastBannedFields: string[] = [];
   let lastVoiceReasons: string[] = [];
   let lastBodyVoiceReasons: string[] = [];
   let lastContentQualityReasons: string[] = [];
@@ -442,11 +444,14 @@ export async function POST(req: Request) {
       }
       if (!check.ok && check.failed === "banned") {
         lastBannedMatchedPhrases = check.bannedMatchedPhrases;
+        lastBannedFields = [...new Set(check.bannedViolations.map((v) => v.field))];
         console.warn(
           "[generate-report] banned phrase guard failed:",
           check.bannedMatchedPhrases.join(" | "),
           "| fields:",
-          [...new Set(check.bannedViolations.map((v) => v.field))].join(", ")
+          lastBannedFields.join(", "),
+          "| excerpts:",
+          check.bannedViolations.map((v) => `${v.field}: ${v.excerpt}`).join(" | ")
         );
       }
       if (!check.ok && check.failed === "repetition") {
@@ -576,6 +581,7 @@ export async function POST(req: Request) {
     fallbackReason,
     lastGuardFailure: lastGuardFailure ?? "unknown",
     ...(lastBannedMatchedPhrases.length > 0 ? { bannedMatchedPhrasesLast: lastBannedMatchedPhrases } : {}),
+    ...(lastBannedFields.length > 0 ? { bannedFieldsLast: lastBannedFields } : {}),
     ...(lastVoiceReasons.length > 0 ? { voiceReasonsLast: lastVoiceReasons } : {}),
     ...(lastBodyVoiceReasons.length > 0 ? { bodyVoiceReasonsLast: lastBodyVoiceReasons } : {}),
     ...(lastContentQualityReasons.length > 0
@@ -583,11 +589,23 @@ export async function POST(req: Request) {
       : {}),
     ...(lastRepetitionReasons.length > 0 ? { repetitionReasonsLast: lastRepetitionReasons } : {}),
   });
+  const bannedDebugHeaders =
+    lastGuardFailure === "banned"
+      ? {
+          ...(lastBannedMatchedPhrases.length > 0
+            ? { "x-astro-lore-banned-phrases": lastBannedMatchedPhrases.join(", ").slice(0, 240) }
+            : {}),
+          ...(lastBannedFields.length > 0
+            ? { "x-astro-lore-banned-fields": lastBannedFields.join(", ").slice(0, 240) }
+            : {}),
+        }
+      : {};
   return jsonResponse(buildFallback(context, selected), {
     headers: {
       ...debugHeaders(),
       "x-astro-lore-fallback-reason": fallbackReason,
       "x-astro-lore-last-guard": lastGuardFailure ?? "unknown",
+      ...bannedDebugHeaders,
     },
   });
 }
