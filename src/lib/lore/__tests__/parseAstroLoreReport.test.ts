@@ -128,8 +128,8 @@ describe("parseAstroLoreReportFromJson", () => {
     expect(r.report.astrologyBreakdown.aspectMeaning).not.toContain("Legacy row");
   });
 
-  it("ReportView renders an Aspect meaning breakdown row", () => {
-    const p = path.join(process.cwd(), "src/components/ReportView.tsx");
+  it("LoreBoard renders an Aspect meaning breakdown row", () => {
+    const p = path.join(process.cwd(), "src/components/LoreBoard.tsx");
     const s = readFileSync(p, "utf8");
     expect(s).toContain("Aspect meaning");
     expect(s).toContain("aspectMeaning");

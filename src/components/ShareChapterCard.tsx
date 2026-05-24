@@ -9,9 +9,14 @@ const SITE_URL = "https://astro-lore.onrender.com";
 export type ShareChapterCardProps = {
   report: AstroLoreReport;
   selectedTransit: RankedTransit;
+  variant?: "standalone" | "inline";
 };
 
-export function ShareChapterCard({ report, selectedTransit }: ShareChapterCardProps) {
+export function ShareChapterCard({
+  report,
+  selectedTransit,
+  variant = "standalone",
+}: ShareChapterCardProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "unavailable">("idle");
   const shareText = useMemo(
     () => buildShareText({ report, selectedTransit }),
@@ -26,8 +31,13 @@ export function ShareChapterCard({ report, selectedTransit }: ShareChapterCardPr
     window.setTimeout(() => setCopyState("idle"), 1800);
   }
 
+  const shellClass =
+    variant === "inline"
+      ? "space-y-5"
+      : "rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_34%),rgba(24,24,27,0.72)] p-5 shadow-xl shadow-fuchsia-950/10 sm:p-6";
+
   return (
-    <section className="rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_34%),rgba(24,24,27,0.72)] p-5 shadow-xl shadow-fuchsia-950/10 sm:p-6">
+    <section className={shellClass}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-wider text-fuchsia-300/80">
