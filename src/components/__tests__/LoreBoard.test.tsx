@@ -92,18 +92,21 @@ function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
 }
 
 describe("LoreBoard", () => {
-  it("renders the report as a vertical evidence board with expandable pins", () => {
+  it("renders the report as a compact evidence board with expandable pins", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
-    expect(html).toContain("Today’s Chapter");
+    expect(html).toContain("Today’s board");
+    expect(html).toContain("Current chapter");
     expect(html).toContain("Scene Pin");
     expect(html).toContain("Pattern Pin");
     expect(html).toContain("Spiral vs Signal");
-    expect(html).toContain("Timing Pin");
-    expect(html).toContain("Astrology Receipt");
-    expect(html).toContain("Natal Source");
-    expect(html).toContain("Share Pin");
+    expect(html).toContain("Timing");
+    expect(html).toContain("Receipts");
+    expect(html).toContain("Source");
+    expect(html).toContain("Share");
     expect(html).toContain("<details");
+    expect(html).toContain("grid-cols-2");
+    expect(html).toContain("Open file");
     expect(html).toContain("Copy share text");
     expect(html).toContain("Neptune conjunct Moon");
   });

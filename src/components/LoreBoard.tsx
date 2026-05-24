@@ -42,11 +42,13 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     process.env.NEXT_PUBLIC_SHOW_FALLBACK_DEBUG === "1" && report.isFallback;
 
   return (
-    <article className="w-full max-w-3xl">
-      <div className="relative ml-6 space-y-4 before:absolute before:-left-4 before:bottom-4 before:top-4 before:w-px before:bg-gradient-to-b before:from-fuchsia-300/60 before:via-zinc-700/70 before:to-transparent sm:ml-8 sm:space-y-5 sm:before:-left-5">
+    <article className="w-full max-w-5xl">
+      <BoardHeader pinCount={pins.length} />
+
+      <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-4">
         <LorePinCard pin={requiredPin(pinById, "chapter")} />
 
-        <LorePinCard pin={requiredPin(pinById, "scene")} defaultOpen>
+        <LorePinCard pin={requiredPin(pinById, "scene")}>
           <Prose text={report.astroLore} />
         </LorePinCard>
 
@@ -70,7 +72,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
           ) : null}
         </LorePinCard>
 
-        <LorePinCard pin={requiredPin(pinById, "move")} defaultOpen>
+        <LorePinCard pin={requiredPin(pinById, "move")}>
           <Prose text={report.theMove} />
         </LorePinCard>
 
@@ -119,6 +121,34 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
         </p>
       ) : null}
     </article>
+  );
+}
+
+function BoardHeader({ pinCount }: { pinCount: number }) {
+  return (
+    <div className="mb-4 space-y-3">
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-fuchsia-200/80">
+          Today’s board
+        </p>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-500">
+          Current chapter · {pinCount} pins
+        </p>
+      </div>
+      <nav
+        aria-label="Lore board categories"
+        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {["today", "scene", "timing", "receipts", "source", "read next"].map((chip) => (
+          <span
+            key={chip}
+            className="shrink-0 rounded-full border border-zinc-800/90 bg-zinc-950/55 px-3 py-1.5 text-xs font-medium text-zinc-300 shadow-inner shadow-white/5"
+          >
+            {chip}
+          </span>
+        ))}
+      </nav>
+    </div>
   );
 }
 

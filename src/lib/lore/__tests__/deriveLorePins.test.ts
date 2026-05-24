@@ -95,7 +95,7 @@ function response(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
 }
 
 describe("deriveLorePins", () => {
-  it("creates a mobile-first evidence timeline order from existing report data", () => {
+  it("creates a mobile-first evidence board order from existing report data", () => {
     const pins = deriveLorePins(response());
 
     expect(pins.map((p) => p.id)).toEqual([
@@ -112,10 +112,11 @@ describe("deriveLorePins", () => {
     ]);
     expect(pins[0]).toMatchObject({
       type: "chapter",
-      title: "Today’s Chapter",
+      title: "Current chapter",
       shortText: "Do They Even See Me?",
       importance: "hero",
     });
+    expect(pins[0]?.tags).toContain("Neptune conjunct Moon");
     expect(pins.find((p) => p.id === "timing")?.shortText).toContain("Jan 10, 2025");
     expect(pins.find((p) => p.id === "share")?.locked).toBe(true);
   });
