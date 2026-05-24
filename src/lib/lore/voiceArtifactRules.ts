@@ -22,6 +22,14 @@ export const voiceArtifactBannedPhraseStrings: readonly string[] = [
   "hidden mechanic",
   "transformation portal",
   "shadow work",
+  "public persona",
+  "hidden chaos",
+  "shadows of self-doubt",
+  "walking a tightrope",
+  "the contrast is loud",
+  "project confidence",
+  "emotional truth",
+  "inner chaos",
 ] as const;
 
 export const allBannedPhraseStrings: readonly string[] = [

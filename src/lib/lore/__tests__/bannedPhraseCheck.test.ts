@@ -78,6 +78,32 @@ describe("bannedPhraseCheck", () => {
     );
   });
 
+  it("flags therapy-poetic abstraction phrases from the specific-recognition voice pass", () => {
+    const r = baseReport({
+      oneLineSummary: "Your public persona is fighting hidden chaos.",
+      astroLore:
+        "Shadows of self-doubt show up while you are walking a tightrope and trying to project confidence.",
+      currentChapter: "The contrast is loud, and inner chaos wants emotional truth.",
+    });
+
+    const c = bannedPhraseCheck(r);
+
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.matchedPhrases).toEqual(
+      expect.arrayContaining([
+        "emotional truth",
+        "hidden chaos",
+        "inner chaos",
+        "project confidence",
+        "public persona",
+        "shadows of self-doubt",
+        "the contrast is loud",
+        "walking a tightrope",
+      ])
+    );
+  });
+
   it("formatBannedPhraseReminder names phrases and fields", () => {
     const reminder = formatBannedPhraseReminder([
       { field: "astroLore", phrase: "journey" },
