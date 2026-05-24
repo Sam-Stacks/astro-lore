@@ -55,6 +55,29 @@ describe("bannedPhraseCheck", () => {
     expect(bannedPhraseCheck(r).ok).toBe(true);
   });
 
+  it("flags voice-artifact phrases that make the report sound generic or engine-exposed", () => {
+    const r = baseReport({
+      oneLineSummary: "This chapter invites you to honor your needs.",
+      astroLore: "The emotional operating system is revealing hidden mechanics.",
+      currentChapter: "Trust the divine timing of this healing journey.",
+    });
+
+    const c = bannedPhraseCheck(r);
+
+    expect(c.ok).toBe(false);
+    if (c.ok) return;
+    expect(c.matchedPhrases).toEqual(
+      expect.arrayContaining([
+        "divine timing",
+        "emotional operating system",
+        "healing journey",
+        "hidden mechanic",
+        "honor your needs",
+        "this chapter invites you",
+      ])
+    );
+  });
+
   it("formatBannedPhraseReminder names phrases and fields", () => {
     const reminder = formatBannedPhraseReminder([
       { field: "astroLore", phrase: "journey" },

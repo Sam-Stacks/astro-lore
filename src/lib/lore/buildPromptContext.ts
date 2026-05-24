@@ -11,7 +11,6 @@
 
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 import { aspectDramaByName, type AspectName } from "@/lib/data/aspectDrama";
-import { bannedPhraseStrings } from "@/lib/data/bannedPhrases";
 import { comboOverrideByKey } from "@/lib/data/comboOverrides";
 import { houseZoneByNumber } from "@/lib/data/houseZones";
 import { natalTargetByName } from "@/lib/data/natalTargets";
@@ -20,6 +19,7 @@ import { planetSignComboByKey } from "@/lib/data/planetSignCombos";
 import { signVibeByName } from "@/lib/data/signVibes";
 import { promptTemplate } from "@/lib/lore/rulePack";
 import { timingCardHowLongInstruction } from "@/lib/lore/timingCardInstruction";
+import { allBannedPhraseStrings } from "@/lib/lore/voiceArtifactRules";
 
 /** Scene-first teaching slice: structure + density, not copy-paste when FACTS differ. */
 const GOOD_EXAMPLE_SCENE_FIRST_FULL_STACK = [
@@ -86,6 +86,17 @@ const GOOD_EXAMPLE_SCENE_FIRST_FULL_STACK = [
 
 const OUTER_WAVE_PLANETS: readonly RankedTransit["transitPlanet"][] = ["Uranus", "Neptune", "Pluto"];
 const JUPITER_SATURN_PLANETS: readonly RankedTransit["transitPlanet"][] = ["Jupiter", "Saturn"];
+
+const VOICE_ARTIFACT_DIRECTION = [
+  "VOICE STRATEGY (artifact integration):",
+  "- Astrology is source data, not the public voice. The main read should feel like a personal file, not an astrology report.",
+  "- Make it more specific, not more Gen Z. The win is pattern recognition, real-life examples, timing, and receipts — not slang density.",
+  "- Public read first: what changed, what happened, what they keep checking, what the room feels like, what pattern keeps repeating.",
+  "- Astrology terms are receipts. Keep planet/aspect/house mechanics mostly in currentSky, whyThisIsShowingUp, astrologyBreakdown, tags, and Raw facts.",
+  "- If it sounds clever, flatten it. If it sounds like a horoscope, translate it. If it explains too much, compress it.",
+  "- Prefer low-abstraction labels when they fit: aura, money, gc, home, attention, routine, relationships, weird secrets, escape plans, reputation, mutuals, hidden stuff, pressure, random chaos, crashout, power weirdness. Do not force slang everywhere.",
+  "- If the natal target is Ascendant / Rising, translate it as how people read you, how you enter the room, the version of you people meet first, your public-facing edge, or the mask before the explanation. Never write \"how you work with Ascendant\".",
+] as const;
 
 function durationScaleHint(selected: RankedTransit): string {
   if (selected.activeWindowLabel === "quick_hit") {
@@ -201,7 +212,7 @@ export function buildPromptContext(ctx: AstrologyContext, selected: RankedTransi
 
   const bannedListBlock = [
     "BANNED PHRASES — verbatim forbidden in EVERY JSON string value (chapterTitle, summaries, paragraphs, breakdown lines, tags, precisionNote if you write one, etc.):",
-    ...bannedPhraseStrings.map((p) => `  - "${p}"`),
+    ...allBannedPhraseStrings.map((p) => `  - "${p}"`),
     "",
     "HARD RULE: Do not use any banned phrase verbatim anywhere in the JSON values. Do not sneak the same cliché back with light rewording.",
   ].join("\n");
@@ -224,7 +235,9 @@ export function buildPromptContext(ctx: AstrologyContext, selected: RankedTransi
     "QUALITY BAR:",
     promptTemplate.qualityBar,
     "",
-    "CORE TONE (read the whole report out loud in your head — it should sound like a TikTok confessional voiceover: emotionally specific, raw, self-aware, a little funny, written like someone is inside the transit right now. Gen Z-adjacent but not forced. Raw recognition first; polished mysticism never.)",
+    ...VOICE_ARTIFACT_DIRECTION,
+    "",
+    "CORE TONE (read the whole report out loud in your head — it should sound like a private notes-app file that finally names the pattern: emotionally specific, raw, self-aware, a little funny, written like someone is inside the transit right now. Internet-native but not slang-stuffed. Raw recognition first; polished mysticism never.)",
     "",
     "REPORT READ ORDER (emotional arc first, mechanics later):",
     "1) chapterTitle → 2) oneLineSummary (hook) → 3) astroLore → 4) currentChapter → 5) howLongThisLasts → 6) discernmentGuide → 7) theMove (short) → 8) currentSky → 9) whyThisIsShowingUp → 10) astrologyBreakdown (facts table) → 11) sourceMaterial (natal baseline).",
@@ -241,7 +254,7 @@ export function buildPromptContext(ctx: AstrologyContext, selected: RankedTransi
     "- discernmentGuide: spiralingIf = thin or single-point \"evidence\" (one late reply, story views, tone replay). trustIntuitionIf = repeated real-world behaviors a neutral third party would still clock (left out of plans, dodged questions, same exclusion pattern). Spiraling = one-off clue, no pattern. Signal = pattern + direct evidence. Do NOT write reassurance bullets in trustIntuitionIf.",
     "- theMove = 1–2 SHORT sentences, grounding not dismissive. Never invalidate (no \"all in your head\", no \"if your friends text you back then you are making it up\"). Example tone: \"Do not send the paragraph from inside the fog. Name the feeling, check the pattern, and ask one clear question before you decide what it means.\"",
     "- currentSky = 1–2 SHORT sentences: open with \"Right now, [transit planet] is moving through [sign]\" and, if FACTS include transitHouse, continue \"and your [N]th house\" in the same sentence. Then one plain sentence on what that does to instincts/reactions for THIS transit (headline transit only). Example when Neptune is in Aries in the 11th: \"Right now, Neptune is moving through Aries and your 11th house. That puts the fog around friendships, group dynamics, social media, and the need to know where you stand.\" When Saturn is in the 11th, prefer consequence over generic \"belonging\" tails, e.g. \"Right now, Saturn is moving through Aries and your 11th house. That puts pressure on friendships, group dynamics, and the question of who still shows up when you stop carrying the connection.\" Avoid keyword-list tails (e.g. \"community, friends, internet, hopes — especially belonging\").",
-    "- whyThisIsShowingUp = astrology mechanics in simple words: name transit + aspect + natal target + signs; if birth time is known and FACTS include natalHouse for the natal target, say where that point lives. Do NOT paste emotional lines from astroLore/currentChapter. If FACTS include BOTH natalHouse (natal target) AND transitHouse and they are different numbers, add TWO short human sentences after the mechanics (not a dry \"connect both life areas\" bridge): first sentence = natal target in natal house with what that life area is about in plain English; second sentence = headline transit planet moving through transit house + where the test shows up (e.g. Venus in 5th vs Saturn in 11th: \"Your natal Venus lives in your 5th house, where love, attention, pleasure, and being chosen matter. Saturn is moving through your 11th house, so the test may arrive through friends, groups, social media, or the people you hoped would show up for you.\"). If natalHouse equals transitHouse, do not duplicate that bridge.",
+    "- whyThisIsShowingUp = astrology mechanics in simple words: name transit + aspect + natal target + signs; if birth time is known and FACTS include natalHouse for the natal target, say where that point lives. Do NOT paste emotional lines from astroLore/currentChapter. If the natal target is Ascendant, explain it as how people read you / the version of you people meet first, not as an abstract chart point. If FACTS include BOTH natalHouse (natal target) AND transitHouse and they are different numbers, add TWO short human sentences after the mechanics (not a dry \"connect both life areas\" bridge): first sentence = natal target in natal house with what that life area is about in plain English; second sentence = headline transit planet moving through transit house + where the test shows up (e.g. Venus in 5th vs Saturn in 11th: \"Your natal Venus lives in your 5th house, where love, attention, pleasure, and being chosen matter. Saturn is moving through your 11th house, so the test may arrive through friends, groups, social media, or the people you hoped would show up for you.\"). If natalHouse equals transitHouse, do not duplicate that bridge.",
     "- astrologyBreakdown = tight fact rows only: transit (short contact line), natalActivation (natal point + sign), houseArea = the NATAL TARGET's house from FACTS (e.g. \"11th house — friends, groups, social media, belonging\"), NOT the transit house — transit house belongs in currentSky and is also listed in the product's Astrology facts panel. aspectMeaning = 1–2 sentences of clean plain English on what the aspect is doing (no workbook shorthand like \"two characters become one loud thing\"). theme and coreQuestion = short scan-friendly strings.",
     "",
     "TITLE + HOOK (chapterTitle, oneLineSummary):",
@@ -263,7 +276,7 @@ export function buildPromptContext(ctx: AstrologyContext, selected: RankedTransi
     "- Only name the active transit planet, aspect, and natal target listed in the FACTS section.",
     "- Do not name a planet, sign, or house that is not in the FACTS section.",
     "- ONE TRANSIT ONLY: In chapterTitle, oneLineSummary, currentSky, currentChapter, astroLore, howLongThisLasts, discernmentGuide, theMove, whyThisIsShowingUp, sourceMaterial, and every astrologyBreakdown field (transit, natalActivation, houseArea, aspectMeaning, theme, coreQuestion), discuss ONLY the selected headline transit from the FACTS block — except sourceMaterial, which must describe ONLY the activated natal baseline (see below). Do not mention any other ranked transit, other transiting-to-natal aspect, or other sky actors (for example no Saturn/Jupiter lines if the headline is Mars). currentSky describes where the headline transit planet is now — not a weather report of the whole chart.",
-    "- sourceMaterial (natal baseline only): Write 1–2 sentences in second person (you/your). Name your natal point being lit up (the natal target from FACTS) and include its sign in plain language when that sign is in the facts (e.g. \"Your natal Sun in Cancer is the source material here: …\"). Explain what that point is in real life — instincts, needs, how you protect yourself — grounded in the natal target line from FACTS, not generic labels. Never output placeholders like \"Astrology Facts\", \"Natal chart\", or \"Source material\" as the whole field. Do not mention other transits here either.",
+    "- sourceMaterial (natal baseline only): Write 1–2 sentences in second person (you/your). Name your natal point being lit up (the natal target from FACTS) and include its sign in plain language when that sign is in the facts (e.g. \"Your natal Sun in Cancer is the source material here: …\"). Explain what that point is in real life — instincts, needs, how you protect yourself — grounded in the natal target line from FACTS, not generic labels. For Ascendant, use the version of you people meet first / how you enter the room / how people read you. Never output placeholders like \"Astrology Facts\", \"Natal chart\", or \"Source material\" as the whole field. Do not mention other transits here either.",
     `- ${precisionLine}`,
     "",
     "OUTPUT:",

@@ -3,7 +3,7 @@
 // targeted retry reminder ("do not write: 'lean into'").
 
 import type { AstroLoreReport } from "@/lib/lore/types";
-import { bannedPhraseStrings } from "@/lib/data/bannedPhrases";
+import { allBannedPhraseStrings } from "@/lib/lore/voiceArtifactRules";
 
 export type BannedPhraseCheck =
   | { ok: true }
@@ -57,7 +57,7 @@ function fieldsToScan(report: AstroLoreReport): Array<[string, string]> {
 
 export function bannedPhraseCheck(report: AstroLoreReport): BannedPhraseCheck {
   const violations: Array<{ field: string; phrase: string }> = [];
-  const phrases = bannedPhraseStrings.map((p) => p.toLowerCase());
+  const phrases = allBannedPhraseStrings.map((p) => p.toLowerCase());
   for (const [field, text] of fieldsToScan(report)) {
     const lower = text.toLowerCase();
     for (const phrase of phrases) {
