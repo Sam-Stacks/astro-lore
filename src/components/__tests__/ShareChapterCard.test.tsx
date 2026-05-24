@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { buildShareText, ShareChapterCard } from "@/components/ShareChapterCard";
+import {
+  buildShareText,
+  copyShareTextToClipboard,
+  ShareChapterCard,
+} from "@/components/ShareChapterCard";
 import type { AstroLoreReport } from "@/lib/lore/types";
 import type { RankedTransit } from "@/lib/astro/types";
 
@@ -56,6 +60,10 @@ const transit: RankedTransit = {
 };
 
 describe("ShareChapterCard", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("builds public-safe share text without birth data or raw chart details", () => {
     const text = buildShareText({ report, selectedTransit: transit });
 
@@ -63,7 +71,7 @@ describe("ShareChapterCard", () => {
     expect(text).toContain("Transit: Neptune conjunct Moon");
     expect(text).toContain("Intensity: 8/10");
     expect(text).toContain("astro-lore.onrender.com");
-    expect(text).not.toMatch(/birth date|birth time|birth place|Rahway|1991|17:29|40\.608|-74\.277/i);
+    expect(text).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
     expect(text).not.toContain("Moon in Aries");
     expect(text).not.toContain("4th house");
   });
@@ -78,6 +86,47 @@ describe("ShareChapterCard", () => {
     expect(html).toContain("Neptune conjunct Moon");
     expect(html).toContain("Intensity 8/10");
     expect(html).toContain("Copy share text");
-    expect(html).not.toMatch(/birth date|birth time|birth place|Rahway|1991|17:29|40\.608|-74\.277/i);
+    expect(html).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
+  });
+
+  it("writes exactly the compact share text to navigator.clipboard", async () => {
+    const text = buildShareText({ report, selectedTransit: transit });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+    await expect(copyShareTextToClipboard(text)).resolves.toBe(true);
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith(text);
+    expect(writeText.mock.calls[0]?.[0]).not.toContain(report.astroLore);
+    expect(writeText.mock.calls[0]?.[0]).not.toContain("Moon in Aries");
+    expect(writeText.mock.calls[0]?.[0]).not.toContain("4th house");
+  });
+
+  it("falls back to a hidden textarea when navigator.clipboard is unavailable", async () => {
+    const text = buildShareText({ report, selectedTransit: transit });
+    const textarea = {
+      value: "",
+      style: {} as Record<string, string>,
+      setAttribute: vi.fn(),
+      select: vi.fn(),
+    };
+    const appendChild = vi.fn();
+    const removeChild = vi.fn();
+    const execCommand = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => textarea),
+      body: { appendChild, removeChild },
+      execCommand,
+    });
+
+    await expect(copyShareTextToClipboard(text)).resolves.toBe(true);
+
+    expect(textarea.value).toBe(text);
+    expect(textarea.select).toHaveBeenCalledTimes(1);
+    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(appendChild).toHaveBeenCalledWith(textarea);
+    expect(removeChild).toHaveBeenCalledWith(textarea);
   });
 });
