@@ -92,7 +92,7 @@ export default function Home() {
           </button>
         </div>
       ) : (
-        <div className="w-full max-w-2xl space-y-6 pt-2">
+        <div className="w-full max-w-5xl space-y-6 pt-2">
           <ReportView
             data={phase.data}
             onSelectChapter={async (selectionKey) => {

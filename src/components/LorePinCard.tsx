@@ -1,0 +1,286 @@
+import type { ReactNode } from "react";
+import type { LorePin } from "@/lib/lore/deriveLorePins";
+
+export type LorePinCardProps = {
+  pin: LorePin;
+  children?: ReactNode;
+  defaultOpen?: boolean;
+};
+
+export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardProps) {
+  const style = pinStyle(pin);
+  const marker = markerStyle(pin);
+  const layout = pinLayout(pin);
+
+  if (!children) {
+    return (
+      <section className={`${layout} ${style.shell}`}>
+        <DeckTexture pin={pin} />
+        <CardOrnaments />
+        <PinMarker className={marker} />
+        <div className="relative z-10">
+          <PinHeader pin={pin} />
+        </div>
+      </section>
+    );
+  }
+
+  if (pin.importance === "hero") {
+    return (
+      <section className={`${layout} ${style.shell}`}>
+        <DeckTexture pin={pin} />
+        <CardOrnaments />
+        <PinMarker className={marker} />
+        <div className="relative z-10">
+          <PinHeader pin={pin} />
+        </div>
+        <div className="relative z-10 mt-5 border-t border-white/10 pt-5 text-sm leading-relaxed text-zinc-200">
+          {children}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <details className={`${layout} ${style.shell} group`} open={defaultOpen}>
+      <DeckTexture pin={pin} />
+      <CardOrnaments />
+      <PinMarker className={marker} />
+      <summary className="relative z-10 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
+        <PinHeader pin={pin} />
+        <span className="mt-3 inline-flex min-h-8 items-center rounded-full border border-zinc-700/80 bg-zinc-950/55 px-2.5 text-[11px] font-medium text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-fuchsia-400/30 group-open:text-fuchsia-100">
+          <span className="group-open:hidden">Open file</span>
+          <span className="hidden group-open:inline">Close file</span>
+        </span>
+      </summary>
+      <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function PinHeader({ pin }: { pin: LorePin }) {
+  const meta = pinMeta(pin);
+  const visibleTags = pin.importance === "hero" ? pin.tags : pin.tags?.slice(0, 2);
+  return (
+    <div className="min-w-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-fuchsia-100/85">
+            {pin.title}
+          </p>
+          {pin.locked ? (
+            <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-200">
+              public-safe
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="grid h-8 min-w-8 place-items-center rounded-full border border-white/25 bg-black/50 px-2 font-serif text-xs font-semibold text-zinc-100 shadow-inner shadow-white/10">
+            {meta.index}
+          </span>
+          <span className="hidden rounded-full border border-fuchsia-300/20 bg-fuchsia-300/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-fuchsia-100/80 sm:inline">
+            {meta.label}
+          </span>
+        </div>
+      </div>
+      <p
+        className={
+          pin.importance === "hero"
+            ? "mt-2 text-xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-3xl lg:text-4xl"
+            : `mt-2 overflow-hidden font-medium leading-snug text-zinc-50 transition [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] group-open:hidden ${pin.importance === "small" ? "text-[0.82rem]" : "text-[0.9rem]"}`
+        }
+      >
+        {pin.shortText}
+      </p>
+      {pin.detailText && pin.importance === "hero" ? (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+          {pin.detailText}
+        </p>
+      ) : null}
+      {visibleTags && visibleTags.length > 0 ? (
+        <div className={pin.importance === "hero" ? "mt-3 flex flex-wrap gap-2" : "mt-3 flex flex-wrap gap-1.5"}>
+          {visibleTags.map((tag) => (
+            <span
+              key={tag}
+              className={
+                pin.importance === "hero"
+                  ? "rounded-full border border-zinc-700/70 bg-zinc-950/60 px-3 py-1 text-xs text-zinc-300 shadow-inner shadow-white/5"
+                  : "rounded-full border border-zinc-700/70 bg-zinc-950/60 px-2 py-0.5 text-[10px] leading-snug text-zinc-300 shadow-inner shadow-white/5"
+              }
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <PinMotifs pin={pin} />
+    </div>
+  );
+}
+
+function PinMarker({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute left-4 top-[-0.35rem] z-20 h-3.5 w-3.5 rounded-full border shadow-[0_0_18px_currentColor] ${className}`}
+    />
+  );
+}
+
+function pinStyle(pin: LorePin) {
+  if (pin.type === "share") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.1rem] border border-emerald-300/25 bg-[radial-gradient(circle_at_50%_20%,rgba(52,211,153,0.12),transparent_35%),radial-gradient(circle_at_20%_80%,rgba(217,70,239,0.08),transparent_32%),linear-gradient(145deg,rgba(10,10,12,0.96),rgba(24,24,27,0.88))] p-3 shadow-xl shadow-emerald-950/15 sm:p-4",
+    };
+  }
+  if (pin.importance === "hero") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.25rem] border border-fuchsia-300/30 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_32%),radial-gradient(circle_at_88%_12%,rgba(34,211,238,0.08),transparent_28%),linear-gradient(135deg,rgba(39,39,42,0.96),rgba(9,9,11,0.93))] p-4 shadow-2xl shadow-fuchsia-950/20 sm:p-5",
+    };
+  }
+  if (pin.importance === "large") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1rem] border border-zinc-700/80 bg-[radial-gradient(circle_at_18%_16%,rgba(217,70,239,0.10),transparent_30%),linear-gradient(135deg,rgba(39,39,42,0.84),rgba(24,24,27,0.72))] p-3 shadow-xl shadow-black/20 sm:p-4",
+    };
+  }
+  if (pin.importance === "small") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[0.95rem] border border-zinc-800/90 bg-[radial-gradient(circle_at_82%_18%,rgba(244,114,182,0.07),transparent_32%),rgba(9,9,11,0.48)] p-3 shadow-lg shadow-black/10",
+    };
+  }
+  return {
+    shell:
+      "relative isolate overflow-hidden rounded-[1rem] border border-zinc-800 bg-[radial-gradient(circle_at_78%_14%,rgba(34,211,238,0.07),transparent_30%),rgba(24,24,27,0.54)] p-3 shadow-lg shadow-black/10 sm:p-4",
+  };
+}
+
+function pinLayout(pin: LorePin) {
+  if (pin.importance === "hero") return "col-span-2 lg:col-span-4";
+  if (pin.type === "spiral") return "col-span-2 lg:col-span-2 lg:open:col-span-4";
+  if (pin.type === "astrologyReceipt" || pin.type === "natalSource") {
+    return "col-span-1 open:col-span-2 lg:col-span-2 lg:open:col-span-4";
+  }
+  if (pin.type === "share") return "col-span-1 open:col-span-2 lg:col-span-2 lg:open:col-span-4";
+  return "col-span-1 open:col-span-2 lg:open:col-span-4";
+}
+
+function markerStyle(pin: LorePin) {
+  if (pin.importance === "hero") {
+    return "border-fuchsia-200 bg-fuchsia-300 text-fuchsia-300";
+  }
+  if (pin.type === "move" || pin.type === "share") {
+    return "border-emerald-200 bg-emerald-300 text-emerald-300";
+  }
+  if (pin.type === "timing") {
+    return "border-cyan-200 bg-cyan-300 text-cyan-300";
+  }
+  return "border-zinc-200 bg-zinc-300 text-zinc-300";
+}
+
+function DeckTexture({ pin }: { pin: LorePin }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-[0.32rem] rounded-[0.78rem] border border-white/10"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.055] [background-image:radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.72)_1px,transparent_0)] [background-size:16px_16px]"
+      />
+      <span
+        aria-hidden="true"
+        className={
+          pin.type === "share"
+            ? "pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 font-serif text-7xl font-black tracking-[-0.14em] text-white/[0.035] sm:text-8xl"
+            : "hidden"
+        }
+      >
+        LORE
+      </span>
+    </>
+  );
+}
+
+function CardOrnaments() {
+  return (
+    <>
+      <Corner className="left-3 top-3 rotate-0" />
+      <Corner className="right-3 top-3 rotate-90" />
+      <Corner className="bottom-3 right-3 rotate-180" />
+      <Corner className="bottom-3 left-3 -rotate-90" />
+    </>
+  );
+}
+
+function Corner({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute h-7 w-7 opacity-45 ${className}`}
+    >
+      <span className="absolute left-0 top-0 h-6 w-6 rounded-tl-xl border-l border-t border-white/25" />
+      <span className="absolute left-1 top-1 h-4 w-4 rounded-tl-lg border-l border-t border-fuchsia-200/20" />
+      <span className="absolute left-3 top-3 h-2 w-2 rounded-full border border-white/15" />
+    </span>
+  );
+}
+
+function PinMotifs({ pin }: { pin: LorePin }) {
+  const motifs = motifLabels(pin);
+  if (motifs.length === 0) return null;
+  return (
+    <div className="pointer-events-none mt-2 flex flex-wrap gap-1.5">
+      {motifs.map((motif, index) => (
+        <span
+          key={`${motif}-${index}`}
+          className={
+            index === 0
+              ? "rotate-[-1deg] rounded-md border border-pink-300/25 bg-pink-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-pink-100/80"
+              : "rotate-[1deg] rounded-md border border-cyan-300/20 bg-cyan-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-cyan-100/75"
+          }
+        >
+          {motif}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function pinMeta(pin: LorePin) {
+  const indexById: Record<string, string> = {
+    chapter: "I",
+    scene: "II",
+    pattern: "III",
+    "spiral-signal": "IV",
+    timing: "V",
+    move: "VI",
+    "astrology-receipt": "VII",
+    "natal-source": "VIII",
+    "read-next": "IX",
+    share: "LO",
+  };
+  return {
+    index: indexById[pin.id] ?? "X",
+    label: pin.type === "share" ? "card back" : pin.type.replace(/[A-Z]/g, " $&").toLowerCase(),
+  };
+}
+
+function motifLabels(pin: LorePin): string[] {
+  if (pin.type === "chapter") return ["private file", "today"];
+  if (pin.type === "scene") return ["irl clue", "watch"];
+  if (pin.type === "spiral") return ["proof check", "overread"];
+  if (pin.type === "timing") return ["timeline"];
+  if (pin.type === "move") return ["next move"];
+  if (pin.type === "astrologyReceipt") return ["receipt", "sky proof"];
+  if (pin.type === "natalSource") return ["source"];
+  if (pin.type === "readNext") return ["queue"];
+  if (pin.type === "share") return ["public-safe", "copy"];
+  return ["pattern"];
+}

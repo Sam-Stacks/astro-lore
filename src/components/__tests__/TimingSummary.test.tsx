@@ -74,13 +74,12 @@ describe("TimingSummary", () => {
 });
 
 describe("ReportView timing wiring", () => {
-  it("only mounts TimingSummary when selectedTransit.timing is present", async () => {
+  it("keeps the LoreBoard timing receipt conditional on selectedTransit.timing", async () => {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
-    const src = await fs.readFile(path.join(process.cwd(), "src/components/ReportView.tsx"), "utf8");
-    expect(src).toMatch(/selectedTransit\.timing\s*\?\s*</);
-    expect(src).toMatch(/TimingSummary/);
-    expect(src).toContain("How To Read This Page");
-    expect(src).toContain("The Astrology Behind It");
+    const src = await fs.readFile(path.join(process.cwd(), "src/components/LoreBoard.tsx"), "utf8");
+    expect(src).toMatch(/selectedTransit\.timing\s*\?/);
+    expect(src).toMatch(/TimingReceipt/);
+    expect(src).toContain("astrology-receipt");
   });
 });
