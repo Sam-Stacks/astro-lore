@@ -319,4 +319,17 @@ You keep thinking about your 11th house drama like it is a courtroom.
     expect(prompt.system).toContain("low concrete floor plus combined floor");
     expect(prompt.system).not.toContain("plus at least 3 concrete");
   });
+
+  it("buildPromptContext integrates the voice-artifact public/private split", () => {
+    const prompt = buildPromptContext(context, saturnMarsSelected);
+
+    expect(prompt.system).toContain("Astrology is source data, not the public voice");
+    expect(prompt.system).toContain("personal file");
+    expect(prompt.system).toContain("If it sounds like a horoscope, translate it");
+    expect(prompt.system).toContain("Make it more specific, not more Gen Z");
+    expect(prompt.system).toContain("Astrology terms are receipts");
+    expect(prompt.system).toContain("If the natal target is Ascendant");
+    expect(prompt.system).toContain("how people read you");
+    expect(prompt.system).toContain("the version of you people meet first");
+  });
 });

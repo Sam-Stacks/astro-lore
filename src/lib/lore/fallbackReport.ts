@@ -136,6 +136,42 @@ function natalPlainLabel(target: RankedTransit["natalTarget"]): string {
   return target === "Ascendant" ? "Ascendant" : target;
 }
 
+function natalTargetPublicTopic(
+  selected: RankedTransit,
+  natalPartOfUserHit: string | undefined
+): string {
+  if (selected.natalTarget === "Ascendant") return "how people read you";
+  if (natalPartOfUserHit) return yourVoice(natalPartOfUserHit.trim());
+  return `how you work with ${natalPlainLabel(selected.natalTarget)}`;
+}
+
+function genericSourceMaterial(
+  selected: RankedTransit,
+  ntLabel: string,
+  natalSignClause: string,
+  coreTopic: string
+): string {
+  if (selected.natalTarget === "Ascendant") {
+    const sign = selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : "";
+    return `Your natal Ascendant${sign} is the version of you people meet first: how you enter the room, what they clock before you explain yourself, and the edge you lead with.`;
+  }
+  return `Your natal ${ntLabel}${natalSignClause} anchors this read. This transit is about ${coreTopic}.`.trim();
+}
+
+function genericWhyThisIsShowingUp(
+  selected: RankedTransit,
+  tp: string,
+  ntLabel: string,
+  natalSignClause: string,
+  coreTopic: string
+): string {
+  const mechanic = `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}. ${aspectMechanicSnippet(selected.aspect, tp, ntLabel)}`;
+  if (selected.natalTarget === "Ascendant") {
+    return `${mechanic} Your Ascendant is how people read you before the explanation, so this contact can make your public-facing edge feel charged, watched, or harder to keep neutral.`.trim();
+  }
+  return `${mechanic} The part of you tied to ${coreTopic} is what feels most activated.`.trim();
+}
+
 function isSaturnVenusOpposition(selected: RankedTransit): boolean {
   return (
     selected.transitPlanet === "Saturn" &&
@@ -1045,9 +1081,7 @@ export function fallbackReport(
   const natalSignClause = selected.natalTargetSign ? ` in ${selected.natalTargetSign}` : "";
 
   const chapterTitle = fallbackChapterTitle(ctx, selected);
-  const coreTopic = natal?.partOfUserHit
-    ? yourVoice(natal.partOfUserHit.trim())
-    : `how you work with ${ntLabel}`;
+  const coreTopic = natalTargetPublicTopic(selected, natal?.partOfUserHit);
   const plainHook = `${lead} is turning up sensitivity around ${coreTopic}. Ordinary moments can feel loaded while you try to spot what changed.`.trim();
 
   const neptuneMoon = selected.transitPlanet === "Neptune" && selected.natalTarget === "Moon";
@@ -1087,7 +1121,10 @@ export function fallbackReport(
             : MARS_MERCURY_SCENE
           : [
                 "It starts as a detail that should not matter.",
+                "You typed the reply, then deleted it before anyone saw how fast your mood changed.",
                 aspectSceneVoice(selected.aspect),
+                '"Did they mean it like that?"',
+                '"Why does this feel bigger than it should?"',
                 "Your body reacts first. Your brain builds the closing argument second.",
               ].join("\n\n")
                 .trim();
@@ -1135,7 +1172,7 @@ export function fallbackReport(
       ? saturnVenusOppositionWhyThisIsShowingUp(selected, housesKnown, natalHouseInfo)
       : neptuneVenus
         ? neptuneVenusWhyThisIsShowingUp(selected, housesKnown, natalHouseInfo)
-        : `${tp} ${aspectCopulaPhrase(selected.aspect)} your natal ${ntLabel}${natalSignClause}. ${aspectMechanicSnippet(selected.aspect, tp, ntLabel)} The part of you tied to ${coreTopic} is what feels most activated.`.trim();
+        : genericWhyThisIsShowingUp(selected, tp, ntLabel, natalSignClause, coreTopic);
   if (!neptuneMoon && !saturnVenusOpp && !neptuneVenus) {
     if (housesKnown && typeof selected.natalHouse === "number" && natalHouseInfo) {
       const nh = selected.natalHouse;
@@ -1198,7 +1235,7 @@ export function fallbackReport(
           ? mercuryHitsMars
             ? mercuryMarsSourceMaterial(selected)
             : marsMercurySourceMaterial(selected)
-          : `Your natal ${ntLabel}${natalSignClause} anchors this read. This transit is about ${coreTopic}.`.trim();
+          : genericSourceMaterial(selected, ntLabel, natalSignClause, coreTopic);
 
   const currentSky = currentSkyFallback(selected, housesKnown);
 

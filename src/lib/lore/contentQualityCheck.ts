@@ -70,6 +70,9 @@ const FOOTNOTE_VOICE_CLUNK: { re: RegExp; label: string }[] = [
   { re: /\bgetting\s+squeezed\b/i, label: "getting squeezed" },
   { re: /\baudience\s*\+\s*friends\b/i, label: "audience + friends (workbook label)" },
   { re: /\bbefore\s+you\s+have\s+language\b/i, label: "before you have language" },
+  { re: /\bhow\s+you\s+work\s+with\s+ascendant\b/i, label: "how you work with Ascendant" },
+  { re: /\bthe\s+part\s+of\s+you\s+tied\s+to\s+ascendant\b/i, label: "part of you tied to Ascendant" },
+  { re: /\bthe\s+part\s+of\s+you\s+tied\s+to\s+how\s+you\s+work\s+with\b/i, label: "part of you tied to how you work with" },
 ];
 
 const ASPECT_MECHANIC_WORDS = /\b(conjunction|conjunct|square|opposition|opposite|trine|sextile)\b/i;

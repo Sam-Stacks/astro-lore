@@ -116,6 +116,20 @@ const mercurySquareMars: RankedTransit = {
   scoreReasons: [],
 };
 
+const plutoSquareAscendant: RankedTransit = {
+  transitPlanet: "Pluto",
+  transitSign: "Aquarius",
+  transitHouse: 4,
+  aspect: "square",
+  natalTarget: "Ascendant",
+  natalTargetSign: "Gemini",
+  natalHouse: 1,
+  orbDegrees: 1.4,
+  applying: true,
+  score: 82,
+  scoreReasons: [],
+};
+
 function ctxSaturnOppositeVenus(): AstrologyContext {
   return minimalCtx({
     natal: {
@@ -235,6 +249,19 @@ describe("fallbackReport", () => {
     expect(blob).not.toMatch(/\bascendant\b/);
     expect(blob).not.toMatch(/\d+th house/);
     expect(r.astrologyBreakdown.houseArea).toBeNull();
+  });
+
+  it("Ascendant fallback uses public-facing language instead of internal chart labels", () => {
+    const r = fallbackReport(minimalCtx(), plutoSquareAscendant);
+    const blob = reportBlob(r).toLowerCase();
+
+    expect(r.oneLineSummary.toLowerCase()).toContain("how people read you");
+    expect(r.sourceMaterial.toLowerCase()).toContain("version of you people meet first");
+    expect(blob).not.toContain("how you work with ascendant");
+    expect(blob).not.toContain("part of you tied to ascendant");
+    expect(blob).not.toContain("part of you tied to how you work with");
+    expect(contentQualityCheck(r, plutoSquareAscendant).ok).toBe(true);
+    expect(astrologyFactGuard(r, minimalCtx(), plutoSquareAscendant).ok).toBe(true);
   });
 
   it("uses spoken aspect wording for opposition", () => {
