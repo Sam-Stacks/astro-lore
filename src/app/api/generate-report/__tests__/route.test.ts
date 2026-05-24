@@ -183,10 +183,27 @@ describe("POST /api/generate-report guard routing", () => {
   });
 
   it("still falls back when banned phrases fail after retry", async () => {
+    const selected: RankedTransit = {
+      ...selectedTransit(),
+      transitPlanet: "Saturn",
+      transitSign: "Aries",
+      transitHouse: 12,
+      aspect: "square",
+      natalTarget: "Sun",
+      natalTargetSign: "Capricorn",
+      natalHouse: 9,
+    };
+    mocks.getAstrologyContext.mockResolvedValue(context(selected));
     mocks.bannedPhraseCheck.mockReturnValue({
       ok: false,
       matchedPhrases: ["energy"],
-      violations: [{ field: "astroLore", phrase: "energy" }],
+      violations: [
+        {
+          field: "sourceMaterial",
+          phrase: "energy",
+          excerpt: "Your natal Sun carries [energy] around confidence.",
+        },
+      ],
     });
     const { POST } = await import("../route");
 
@@ -197,6 +214,8 @@ describe("POST /api/generate-report guard routing", () => {
     expect(body.report.isFallback).toBe(true);
     expect(res.headers.get("x-astro-lore-fallback-reason")).toBe("guard_checks_exhausted");
     expect(res.headers.get("x-astro-lore-last-guard")).toBe("banned");
+    expect(res.headers.get("x-astro-lore-banned-phrases")).toBe("energy");
+    expect(res.headers.get("x-astro-lore-banned-fields")).toBe("sourceMaterial");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBeNull();
   });
 
