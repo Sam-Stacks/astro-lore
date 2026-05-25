@@ -19,7 +19,10 @@ import { planetSignComboByKey } from "@/lib/data/planetSignCombos";
 import { signVibeByName } from "@/lib/data/signVibes";
 import { promptTemplate } from "@/lib/lore/rulePack";
 import { timingCardHowLongInstruction } from "@/lib/lore/timingCardInstruction";
-import { allBannedPhraseStrings } from "@/lib/lore/voiceArtifactRules";
+import {
+  hardBannedPhraseStrings,
+  softStylePhraseStrings,
+} from "@/lib/lore/voiceArtifactRules";
 
 /** Scene-first teaching slice: structure + density, not copy-paste when FACTS differ. */
 const GOOD_EXAMPLE_SCENE_FIRST_FULL_STACK = [
@@ -212,9 +215,12 @@ export function buildPromptContext(ctx: AstrologyContext, selected: RankedTransi
 
   const bannedListBlock = [
     "BANNED PHRASES — verbatim forbidden in EVERY JSON string value (chapterTitle, summaries, paragraphs, breakdown lines, tags, precisionNote if you write one, etc.):",
-    ...allBannedPhraseStrings.map((p) => `  - "${p}"`),
+    ...hardBannedPhraseStrings.map((p) => `  - "${p}"`),
     "",
     "HARD RULE: Do not use any banned phrase verbatim anywhere in the JSON values. Do not sneak the same cliché back with light rewording.",
+    "",
+    "SOFT STYLE WARNINGS — avoid these generic words when possible, but do not contort the report to dodge them:",
+    ...softStylePhraseStrings.map((p) => `  - "${p}"`),
   ].join("\n");
 
   const precisionLine = ctx.precision.birthTimeKnown

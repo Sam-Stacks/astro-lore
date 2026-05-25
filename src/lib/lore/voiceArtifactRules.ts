@@ -24,7 +24,20 @@ export const voiceArtifactBannedPhraseStrings: readonly string[] = [
   "shadow work",
 ] as const;
 
-export const allBannedPhraseStrings: readonly string[] = [
-  ...bannedPhraseStrings,
+export const softStylePhraseStrings: readonly string[] = [
+  "journey",
+  "energy",
+  "alignment",
+] as const;
+
+const softStylePhraseSet = new Set<string>(softStylePhraseStrings);
+
+export const hardBannedPhraseStrings: readonly string[] = [
+  ...bannedPhraseStrings.filter((phrase) => !softStylePhraseSet.has(phrase)),
   ...voiceArtifactBannedPhraseStrings,
+] as const;
+
+export const allDiscouragedPhraseStrings: readonly string[] = [
+  ...hardBannedPhraseStrings,
+  ...softStylePhraseStrings,
 ] as const;

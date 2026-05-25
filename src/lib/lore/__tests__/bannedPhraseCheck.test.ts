@@ -36,16 +36,25 @@ function baseReport(overrides: Partial<AstroLoreReport>): AstroLoreReport {
 describe("bannedPhraseCheck", () => {
   it("returns matchedPhrases sorted unique when violations exist", () => {
     const r = baseReport({
-      astroLore: "The vibe has energy and also energy here.",
+      astroLore: "Please lean into this and lean into the shift.",
       oneLineSummary: "clean",
     });
     const c = bannedPhraseCheck(r);
     expect(c.ok).toBe(false);
     if (c.ok) return;
-    expect(c.matchedPhrases).toEqual(["energy"]);
+    expect(c.matchedPhrases).toEqual(["lean into"]);
     expect(c.violations.length).toBeGreaterThanOrEqual(1);
-    expect(c.violations.every((v) => v.phrase === "energy")).toBe(true);
-    expect(c.violations[0]?.excerpt).toContain("[energy]");
+    expect(c.violations.every((v) => v.phrase === "lean into")).toBe(true);
+    expect(c.violations[0]?.excerpt).toContain("[lean into]");
+  });
+
+  it("does not hard-fail mild style drift terms that should stay soft", () => {
+    const r = baseReport({
+      astroLore: "The energy changes once the journey gets specific.",
+      whyThisIsShowingUp: "The alignment is not elegant, but the behavior is clear.",
+    });
+
+    expect(bannedPhraseCheck(r).ok).toBe(true);
   });
 
   it("does not flag single-word ban inside longer tokens (word boundary)", () => {
@@ -81,15 +90,15 @@ describe("bannedPhraseCheck", () => {
 
   it("formatBannedPhraseReminder names phrases and fields", () => {
     const reminder = formatBannedPhraseReminder([
-      { field: "astroLore", phrase: "journey", excerpt: "This is a [journey] now." },
-      { field: "currentChapter", phrase: "alignment", excerpt: "The [alignment] is clear." },
+      { field: "astroLore", phrase: "lean into", excerpt: "Please [lean into] this." },
+      { field: "currentChapter", phrase: "divine timing", excerpt: "Trust the [divine timing]." },
     ]);
-    expect(reminder).toContain('"journey"');
-    expect(reminder).toContain('"alignment"');
+    expect(reminder).toContain('"lean into"');
+    expect(reminder).toContain('"divine timing"');
     expect(reminder).toContain("astroLore");
     expect(reminder).toContain("currentChapter");
-    expect(reminder).toContain("This is a [journey] now.");
-    expect(reminder).toContain("The [alignment] is clear.");
+    expect(reminder).toContain("Please [lean into] this.");
+    expect(reminder).toContain("Trust the [divine timing].");
     expect(reminder).toContain("Your previous response used banned phrase(s):");
   });
 });
