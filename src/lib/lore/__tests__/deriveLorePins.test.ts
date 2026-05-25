@@ -112,7 +112,7 @@ describe("deriveLorePins", () => {
     ]);
     expect(pins[0]).toMatchObject({
       type: "chapter",
-      title: "Current chapter",
+      title: "Today’s active chapter",
       shortText: "Do They Even See Me?",
       importance: "hero",
     });

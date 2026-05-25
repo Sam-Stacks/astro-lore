@@ -33,7 +33,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "chapter",
       type: "chapter",
-      title: "Current chapter",
+      title: "Today’s active chapter",
       shortText: report.chapterTitle,
       detailText: report.oneLineSummary,
       tags: [
@@ -46,7 +46,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "scene",
       type: "scene",
-      title: "Scene Pin",
+      title: "The thing you noticed",
       shortText: summarize(report.astroLore, 85),
       detailText: report.astroLore,
       tags: ["scene"],
@@ -55,7 +55,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "pattern",
       type: "pattern",
-      title: "Pattern Pin",
+      title: "The pattern is not one text",
       shortText: summarize(report.currentChapter, 85),
       detailText: report.currentChapter,
       tags: ["pattern"],
@@ -64,7 +64,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "spiral-signal",
       type: "spiral",
-      title: "Spiral vs Signal",
+      title: "Proof check",
       shortText: "Is this evidence, or did one clue get too loud?",
       detailText: [
         "Spiraling:",
@@ -79,7 +79,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "timing",
       type: "timing",
-      title: "Timing",
+      title: "When it gets loud",
       shortText: timingShortText(selectedTransit.timing) ?? summarize(report.howLongThisLasts, 150),
       detailText: report.howLongThisLasts,
       tags: selectedTransit.timing?.isLongWave ? ["chapter arc"] : ["active window"],
@@ -88,7 +88,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "move",
       type: "move",
-      title: "The Move",
+      title: "Ask one clean question",
       shortText: summarize(report.theMove, 80),
       detailText: report.theMove,
       tags: ["next action"],
@@ -97,7 +97,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "astrology-receipt",
       type: "astrologyReceipt",
-      title: "Receipts",
+      title: "This is the receipt",
       shortText: report.astrologyBreakdown.transit,
       detailText: [report.currentSky, report.whyThisIsShowingUp].filter(Boolean).join("\n\n"),
       tags: report.tags.length > 0 ? report.tags : [selectedTransit.transitPlanet, selectedTransit.aspect, selectedTransit.natalTarget],
@@ -106,7 +106,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     {
       id: "natal-source",
       type: "natalSource",
-      title: "Source",
+      title: "Source material",
       shortText: natalSnapshotText(context),
       detailText: report.sourceMaterial,
       tags: context.natal.housesKnown && context.precision.birthTimeKnown ? ["source material"] : ["precision note"],
@@ -118,7 +118,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
     pins.push({
       id: "read-next",
       type: "readNext",
-      title: "Read next",
+      title: "Next file",
       shortText: `${nextTransits.length} other active chapter${nextTransits.length === 1 ? "" : "s"}`,
       tags: ["queue"],
       importance: "small",
@@ -128,7 +128,7 @@ export function deriveLorePins(data: GenerateReportResponse): LorePin[] {
   pins.push({
     id: "share",
     type: "share",
-    title: "Share",
+    title: "Share-safe card",
     shortText: "Copy a public-safe version of this chapter.",
     tags: ["share-safe"],
     importance: "small",

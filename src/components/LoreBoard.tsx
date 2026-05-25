@@ -42,10 +42,10 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     process.env.NEXT_PUBLIC_SHOW_FALLBACK_DEBUG === "1" && report.isFallback;
 
   return (
-    <article className="w-full max-w-5xl">
-      <BoardHeader pinCount={pins.length} />
+    <article className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(168,85,247,0.16),transparent_30%),linear-gradient(180deg,rgba(24,14,36,0.74),rgba(8,7,13,0.9))] p-3 shadow-2xl shadow-fuchsia-950/25 sm:p-4">
+      <BoardHeader pinCount={pins.length} userName={context.user.name} />
 
-      <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 items-start gap-2.5 sm:gap-3">
         <LorePinCard pin={requiredPin(pinById, "chapter")} />
 
         <LorePinCard pin={requiredPin(pinById, "scene")}>
@@ -124,16 +124,27 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   );
 }
 
-function BoardHeader({ pinCount }: { pinCount: number }) {
+function BoardHeader({ pinCount, userName }: { pinCount: number; userName?: string }) {
   return (
-    <div className="mb-4 space-y-3">
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-fuchsia-200/80">
-          Today’s board
-        </p>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-500">
-          Current chapter · {pinCount} pins
-        </p>
+    <div className="mb-4 space-y-4 px-1 pt-1">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-zinc-50">
+            <span className="grid h-6 w-6 place-items-center rounded-full border border-fuchsia-200/30 bg-fuchsia-300/15 text-[11px] text-fuchsia-100 shadow-[0_0_20px_rgba(217,70,239,0.22)]">
+              al
+            </span>
+            Astro Lore
+          </p>
+          <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.24em] text-fuchsia-100/55">
+            today’s board
+          </p>
+          <p className="mt-1 max-w-sm text-sm leading-relaxed text-zinc-400">
+            {userName ? `${userName} · ` : ""}Current chapter · {pinCount} pins
+          </p>
+        </div>
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-400">
+          live file
+        </span>
       </div>
       <nav
         aria-label="Lore board categories"
@@ -142,7 +153,11 @@ function BoardHeader({ pinCount }: { pinCount: number }) {
         {["today", "scene", "timing", "receipts", "source", "read next"].map((chip) => (
           <span
             key={chip}
-            className="shrink-0 rounded-full border border-zinc-800/90 bg-zinc-950/55 px-3 py-1.5 text-xs font-medium text-zinc-300 shadow-inner shadow-white/5"
+            className={
+              chip === "today"
+                ? "shrink-0 rounded-full border border-fuchsia-200/30 bg-fuchsia-200/90 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,70,239,0.18)]"
+                : "shrink-0 rounded-full border border-white/10 bg-white/[0.035] px-3 py-1.5 text-xs font-medium text-zinc-400 shadow-inner shadow-white/5"
+            }
           >
             {chip}
           </span>
