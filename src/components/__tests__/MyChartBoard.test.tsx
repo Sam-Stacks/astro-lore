@@ -34,7 +34,7 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("My Chart");
     expect(html).toContain("Natal Chart Report");
-    expect(html).toContain("stable source material");
+    expect(html).toContain("the placements underneath today’s activations");
     expect(html).toContain("Big Three");
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
@@ -47,6 +47,9 @@ describe("MyChartBoard", () => {
     expect(html).toContain("<details");
     expect(html).toContain("Open pin");
     expect(html).toContain("grid-cols-2");
+    expect(html).not.toContain("stable natal source material");
+    expect(html).not.toContain("simple handle");
+    expect(html).not.toContain("placement indicates");
   });
 
   it("hides rising and houses when birth time is unknown", () => {

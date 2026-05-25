@@ -54,7 +54,7 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
               Natal Chart Report
             </p>
             <p className="mt-1 max-w-sm text-sm leading-relaxed text-zinc-400">
-              stable source material from your natal placements.
+              the placements underneath today’s activations.
             </p>
           </div>
           <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-400">

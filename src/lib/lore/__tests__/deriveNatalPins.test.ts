@@ -56,12 +56,12 @@ describe("deriveNatalPins", () => {
     );
     expect(pins.find((pin) => pin.id === "big-three-moon")).toMatchObject({
       title: "Moon in Aries",
-      shortLabel: "fast feelings",
+      shortLabel: "Fast feelings. Zero patience for weird mixed signals.",
       group: "Big Three",
     });
     expect(pins.find((pin) => pin.id === "big-three-rising")).toMatchObject({
       title: "Gemini Rising",
-      shortLabel: "how people read you",
+      shortLabel: "Quick, observant, hard to pin down.",
     });
     expect(pins.find((pin) => pin.id === "house-6")).toMatchObject({
       title: "6th house stack",
@@ -106,5 +106,20 @@ describe("deriveNatalPins", () => {
 
     expect(text).not.toMatch(/birth date|birth time|birth place|coordinates|latitude|longitude/i);
     expect(text).not.toMatch(/1991|17:29|Rahway|40\.608|-74\.277/i);
+  });
+
+  it("uses Astro Lore natal copy instead of debug placement prose", () => {
+    const pins = deriveNatalPins(context());
+    const text = pins.map((pin) => [pin.shortLabel, pin.detailText].join(" ")).join(" ");
+
+    expect(text).toContain("You notice what is off before anyone says it out loud.");
+    expect(text).toContain("Fast feelings. Zero patience for weird mixed signals.");
+    expect(text).toContain("This is how people read you first: quick, observant, hard to pin down.");
+    expect(text).toContain("You say the thing people were trying to avoid.");
+    expect(text).toContain("Power lives in what you repeat.");
+    expect(text).not.toMatch(/one piece of your stable natal source material/i);
+    expect(text).not.toMatch(/simple handle/i);
+    expect(text).not.toMatch(/placement indicates/i);
+    expect(text).not.toMatch(/This makes the .* area more visible/i);
   });
 });
