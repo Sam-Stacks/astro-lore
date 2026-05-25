@@ -196,12 +196,12 @@ describe("POST /api/generate-report guard routing", () => {
     mocks.getAstrologyContext.mockResolvedValue(context(selected));
     mocks.bannedPhraseCheck.mockReturnValue({
       ok: false,
-      matchedPhrases: ["energy"],
+      matchedPhrases: ["lean into"],
       violations: [
         {
           field: "sourceMaterial",
-          phrase: "energy",
-          excerpt: "Your natal Sun carries [energy] around confidence.",
+          phrase: "lean into",
+          excerpt: "Your natal Sun wants you to [lean into] confidence.",
         },
       ],
     });
@@ -214,7 +214,7 @@ describe("POST /api/generate-report guard routing", () => {
     expect(body.report.isFallback).toBe(true);
     expect(res.headers.get("x-astro-lore-fallback-reason")).toBe("guard_checks_exhausted");
     expect(res.headers.get("x-astro-lore-last-guard")).toBe("banned");
-    expect(res.headers.get("x-astro-lore-banned-phrases")).toBe("energy");
+    expect(res.headers.get("x-astro-lore-banned-phrases")).toBe("lean into");
     expect(res.headers.get("x-astro-lore-banned-fields")).toBe("sourceMaterial");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBeNull();
   });
