@@ -257,17 +257,24 @@ const NEPTUNE_VENUS_ONE_LINE_SUMMARY =
 
 const NEPTUNE_VENUS_SCENE = `They like your story but do not text you back.
 
-You reread the caption, then check if they watched again.
+One late reply lands anyway, and you read it like a cliffhanger ending.
 
-The late reply lands just warm enough to keep you checking your phone.
+They left you on read after an almost-flirt, then popped back with something just warm enough to keep you checking your phone.
 
-You tell yourself it is nothing, but you are already building a version of them from eye contact, timing, and one message that could mean five things.
+You replay their tone in three variations like you are doing voice work for a movie you did not get cast in.
+
+Not a confession.
+Not a plan.
+
+Just a little spark you can replay until it starts looking like proof.
+
+You tell yourself you are being realistic, but you are already building a whole version of them from eye contact, timing, and one message that could mean five different things.
 
 "Do they want me?"
 "Was that flirting?"
-"Did I write the whole scene myself?"
+"Am I feeling chemistry, or did I write the whole scene myself?"
 
-The fantasy feels good until real behavior asks for a receipt.`.trim();
+The worst part is that the fantasy feels good until reality asks for a receipt.`.trim();
 
 const NEPTUNE_VENUS_CURRENT_CHAPTER = `This is the page where desire gets blurry.
 
@@ -360,16 +367,22 @@ const MARS_MERCURY_SCENE = `I said it too fast.
 
 My tone got sharper than I meant.
 
-You typed a real paragraph, deleted it down to five words, and sent those five words anyway.
+I sent the message before I had a real point — then sat there acting like that was always the plan.
 
 You meant tone B. It landed as tone A.
 
-The late reply lands and you read it like proof you sounded wrong.
+You type a real paragraph, delete it down to five words, and send those five words anyway.
+
+One late reply lands and your brain files it under something worse than boredom.
+
+You get left on read just long enough to invent three backstories, then the typing bubble appears.
+
+You replay someone's tone in every version until each version sounds personal.
 
 "Why did I send that?"
 "Why does that read hostile when I was joking?"
 
-You want to fix it with another message, which is exactly the problem.`.trim();
+You are one notification away from saying the thing you will have to apologize for later.`.trim();
 
 const MARS_MERCURY_CURRENT_CHAPTER = `This is the page where your mouth gets faster than your filter.
 
@@ -418,18 +431,25 @@ const MERCURY_MARS_ONE_LINE_SUMMARY =
 const MERCURY_MARS_SCENE = `Someone says one small thing.
 
 Not even a full insult.
+Not even enough to explain why your whole body is suddenly online.
 
-You reread the message like it picked a fight with you personally.
+One late reply lands anyway — not rude, just late — and the first line suddenly reads louder than it did an hour ago.
 
-You typed a reply. Deleted it. Typed again.
+But now you are rereading the sentence like it picked a fight with you personally.
 
-They leave you on read long enough for your brain to upgrade their intent.
+You type. Delete. Type again.
+
+They leave you on read just long enough for your brain to upgrade their intent.
+
+You replay someone's tone until the version in your head is worse than what they actually sent, but your hands are already trying to answer it.
 
 "Was that a dig?"
 "Why did they say it like that?"
 "Do I need to clear this up right now?"
 
-Your reaction is moving faster than your read.`.trim();
+The problem is not that you are wrong to react.
+
+It is that your reaction is moving faster than your read.`.trim();
 
 const MERCURY_MARS_CURRENT_CHAPTER = `This is the page where words arrive with heat on them.
 
@@ -469,19 +489,23 @@ function mercuryMarsSourceMaterial(selected: RankedTransit): string {
 
 const SATURN_VENUS_OPPOSITION_SCENE = `You stop texting first for one day.
 
-Not as a test. You just get tired.
+Not as a test. Not officially. You just get tired.
+
+And then the silence tells on everyone.
 
 No check-in.
 No "are you okay?"
+No one noticing that the person who usually keeps the thread alive has gone quiet.
 
-You get left on read with no follow-up, and the quiet thread says more than a fight would.
+You get left on read with no follow-up — not a fight, just a quiet thread that used to stay warm.
 
 They used to answer fast. Now the late reply lands like a shrug.
 
-"Do they miss me, or just what I do for them?"
-"What would change if I stopped auditioning?"
+You replay someone's tone in the last few messages and realize how little warmth made it through.
 
-You do not want drama. You want proof of warmth.`.trim();
+You tell yourself not to make it dramatic, but your chest already knows the question:
+"Do they miss me, or just what I do for them?"
+"What would change if I stopped auditioning?"`.trim();
 
 const SATURN_VENUS_OPPOSITION_CURRENT_CHAPTER = `This is the page where affection starts feeling measured.
 
