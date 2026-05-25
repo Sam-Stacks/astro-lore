@@ -95,17 +95,20 @@ describe("LoreBoard", () => {
   it("renders the report as a compact evidence board with expandable pins", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
-    expect(html).toContain("Today’s board");
+    expect(html).toContain("Astro Lore");
+    expect(html).toContain("today’s board");
     expect(html).toContain("Current chapter");
-    expect(html).toContain("Scene Pin");
-    expect(html).toContain("Pattern Pin");
-    expect(html).toContain("Spiral vs Signal");
-    expect(html).toContain("Timing");
-    expect(html).toContain("Receipts");
-    expect(html).toContain("Source");
-    expect(html).toContain("Share");
+    expect(html).toContain("Today’s active chapter");
+    expect(html).toContain("The thing you noticed");
+    expect(html).toContain("The pattern is not one text");
+    expect(html).toContain("Proof check");
+    expect(html).toContain("When it gets loud");
+    expect(html).toContain("This is the receipt");
+    expect(html).toContain("Source material");
+    expect(html).toContain("Share-safe card");
     expect(html).toContain("<details");
     expect(html).toContain("grid-cols-2");
+    expect(html).toContain("max-w-[520px]");
     expect(html).toContain("Open file");
     expect(html).toContain("Copy share text");
     expect(html).toContain("Neptune conjunct Moon");
