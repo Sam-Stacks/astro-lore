@@ -119,7 +119,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setPhase({ kind: "idle" })}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800"
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
           >
             Try again
           </button>
@@ -152,9 +152,9 @@ export default function Home() {
               birthInputRef.current = null;
               setPhase({ kind: "idle" });
             }}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800"
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
           >
-            Read a different chapter
+            Open another activation
           </button>
         </div>
       )}

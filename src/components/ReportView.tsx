@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { GenerateReportResponse } from "@/lib/lore/types";
 import { LoreBoard } from "@/components/LoreBoard";
 import { MyChartBoard } from "@/components/MyChartBoard";
@@ -11,47 +11,105 @@ export type ReportViewProps = {
   chapterSwitchPending?: boolean;
 };
 
+type ReportMode = "activations" | "chart";
+
 export function ReportView({ data, onSelectChapter, chapterSwitchPending }: ReportViewProps) {
-  const [mode, setMode] = useState<"activations" | "chart">("chart");
+  const [mode, setMode] = useState<ReportMode>("chart");
+
+  function selectMode(nextMode: ReportMode) {
+    setMode(nextMode);
+    window.requestAnimationFrame(() => {
+      document.getElementById(tabId(nextMode))?.focus();
+    });
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const nextMode = nextModeForKey(event.key, mode);
+    if (!nextMode) return;
+    event.preventDefault();
+    selectMode(nextMode);
+  }
 
   return (
     <section className="mx-auto w-full max-w-[560px] space-y-4">
-      <div className="mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5">
+      <div
+        role="tablist"
+        aria-label="Report view"
+        className="mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5"
+      >
         <button
+          id="my-chart-tab"
           type="button"
-          aria-pressed={mode === "chart"}
-          onClick={() => setMode("chart")}
-          className={
-            mode === "chart"
-              ? "min-h-11 flex-1 rounded-xl bg-fuchsia-200/90 px-3 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,70,239,0.18)]"
-              : "min-h-11 flex-1 rounded-xl px-3 text-sm font-medium text-zinc-400 transition hover:text-zinc-100"
-          }
+          role="tab"
+          aria-selected={mode === "chart"}
+          aria-controls="my-chart-panel"
+          tabIndex={mode === "chart" ? 0 : -1}
+          onClick={() => selectMode("chart")}
+          onKeyDown={handleTabKeyDown}
+          className={tabClass(mode === "chart")}
         >
           My Chart
         </button>
         <button
+          id="today-tab"
           type="button"
-          aria-pressed={mode === "activations"}
-          onClick={() => setMode("activations")}
-          className={
-            mode === "activations"
-              ? "min-h-11 flex-1 rounded-xl bg-fuchsia-200/90 px-3 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,70,239,0.18)]"
-              : "min-h-11 flex-1 rounded-xl px-3 text-sm font-medium text-zinc-400 transition hover:text-zinc-100"
-          }
+          role="tab"
+          aria-selected={mode === "activations"}
+          aria-controls="today-panel"
+          tabIndex={mode === "activations" ? 0 : -1}
+          onClick={() => selectMode("activations")}
+          onKeyDown={handleTabKeyDown}
+          className={tabClass(mode === "activations")}
         >
-          Today’s Activations
+          Today
         </button>
       </div>
 
-      {mode === "chart" ? (
-        <MyChartBoard context={data.context} />
-      ) : (
-        <LoreBoard
-          data={data}
-          onSelectChapter={onSelectChapter}
-          chapterSwitchPending={chapterSwitchPending}
-        />
-      )}
+      <div
+        id="my-chart-panel"
+        role="tabpanel"
+        aria-labelledby="my-chart-tab"
+        tabIndex={0}
+        hidden={mode !== "chart"}
+      >
+        {mode === "chart" ? <MyChartBoard context={data.context} /> : null}
+      </div>
+
+      <div
+        id="today-panel"
+        role="tabpanel"
+        aria-labelledby="today-tab"
+        tabIndex={0}
+        hidden={mode !== "activations"}
+      >
+        {mode === "activations" ? (
+          <LoreBoard
+            data={data}
+            onSelectChapter={onSelectChapter}
+            chapterSwitchPending={chapterSwitchPending}
+          />
+        ) : null}
+      </div>
     </section>
   );
+}
+
+function tabClass(isActive: boolean) {
+  const base =
+    "min-h-11 flex-1 rounded-xl px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
+  return isActive
+    ? `${base} bg-fuchsia-200/90 font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,70,239,0.18)]`
+    : `${base} font-medium text-zinc-400 hover:text-zinc-100`;
+}
+
+function tabId(mode: ReportMode) {
+  return mode === "chart" ? "my-chart-tab" : "today-tab";
+}
+
+function nextModeForKey(key: string, currentMode: ReportMode): ReportMode | null {
+  if (key === "Home") return "chart";
+  if (key === "End") return "activations";
+  if (key === "ArrowRight") return currentMode === "chart" ? "activations" : "chart";
+  if (key === "ArrowLeft") return currentMode === "chart" ? "activations" : "chart";
+  return null;
 }

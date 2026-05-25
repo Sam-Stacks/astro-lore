@@ -32,21 +32,27 @@ describe("MyChartBoard", () => {
   it("renders a mobile-first natal board with expandable placement pins", () => {
     const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
 
-    expect(html).toContain("My Chart");
-    expect(html).toContain("Natal Chart Report");
-    expect(html).toContain("the placements underneath today’s activations");
+    expect(html).toContain("Your Chart");
+    expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
+    expect(html).not.toContain("Natal Chart Report");
+    expect(html).not.toContain("the placements underneath today’s activations");
     expect(html).toContain("Big Three");
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Gemini Rising");
     expect(html).toContain("Personal Planets");
     expect(html).toContain("Mercury in Sagittarius");
-    expect(html).toContain("House Emphasis");
-    expect(html).toContain("6th house stack");
-    expect(html).toContain("Full Placements");
+    expect(html).toContain("Loud houses");
+    expect(html).toContain("Loud 6th house");
+    expect(html).toContain("All placements");
     expect(html).toContain("<details");
-    expect(html).toContain("Open pin");
-    expect(html).toContain("grid-cols-2");
+    expect(html).toContain("Read more");
+    expect(html).toContain("Close");
+    expect(html).not.toContain("Open pin");
+    expect(html).not.toContain("Close pin");
+    expect(html).toContain("grid-cols-1");
+    expect(html).toContain("min-[400px]:grid-cols-2");
+    expect(html).toContain("aria-hidden=\"true\"");
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");
     expect(html).not.toContain("placement indicates");
@@ -82,7 +88,7 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Chart angles and houses are hidden because exact clock detail was not provided.");
     expect(html).not.toContain("Birth time is unknown.");
     expect(html).not.toContain("Rising");
-    expect(html).not.toContain("House Emphasis");
+    expect(html).not.toContain("Loud houses");
     expect(html).not.toContain("House</th>");
   });
 });

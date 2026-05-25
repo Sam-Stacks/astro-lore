@@ -64,7 +64,7 @@ describe("deriveNatalPins", () => {
       shortLabel: "People meet the quick version first.",
     });
     expect(pins.find((pin) => pin.id === "house-6")).toMatchObject({
-      title: "6th house stack",
+      title: "Loud 6th house",
       group: "House Emphasis",
     });
   });
