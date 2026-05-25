@@ -74,9 +74,18 @@ describe("ReportView", () => {
   it("renders My Chart as the default post-submit view with the transit switcher still available", () => {
     const html = renderToStaticMarkup(<ReportView data={data()} />);
 
-    expect(html).toContain("My Chart");
-    expect(html).toContain("Today’s Activations");
-    expect(html).toContain("Natal Chart Report");
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('role="tabpanel"');
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain('aria-selected="false"');
+    expect(html).toContain('aria-controls="my-chart-panel"');
+    expect(html).toContain('aria-controls="today-panel"');
+    expect(html).toContain(">My Chart</button>");
+    expect(html).toContain(">Today</button>");
+    expect(html).toContain("Your Chart");
+    expect(html).not.toContain("Today’s Activations</button>");
+    expect(html).not.toContain("Natal Chart Report");
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Gemini Rising");

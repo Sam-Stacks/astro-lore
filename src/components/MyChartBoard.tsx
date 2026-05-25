@@ -47,20 +47,20 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-zinc-50">
-              <span className="grid h-6 w-6 place-items-center rounded-full border border-cyan-200/30 bg-cyan-300/15 text-[11px] text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.18)]">
+              <span
+                aria-hidden="true"
+                className="grid h-6 w-6 place-items-center rounded-full border border-cyan-200/30 bg-cyan-300/15 text-[11px] text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.18)]"
+              >
                 mc
               </span>
-              My Chart
+              Your Chart
             </p>
-            <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.24em] text-cyan-100/55">
-              Natal Chart Report
-            </p>
-            <p className="mt-1 max-w-sm text-sm leading-relaxed text-zinc-400">
-              the placements underneath today’s activations.
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300/80">
+              Your fixed chart. For what’s moving today, switch to Today.
             </p>
           </div>
           <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-400">
-            source
+            chart
           </span>
         </div>
         {precisionNote ? (
@@ -78,14 +78,14 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
           return (
             <section key={group} aria-labelledby={id} className="space-y-2.5">
               <div className="flex items-center justify-between gap-3 px-1">
-                <h2 id={id} className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                  {group}
+                <h2 id={id} className="text-xs font-semibold tracking-wide text-zinc-400">
+                  {groupLabel(group)}
                 </h2>
-                <span className="text-[11px] text-zinc-600">
-                  {groupPins.length} {groupPins.length === 1 ? "pin" : "pins"}
+                <span className="text-[11px] text-zinc-500">
+                  {groupPins.length} {groupPins.length === 1 ? "card" : "cards"}
                 </span>
               </div>
-              <div className="grid grid-cols-2 items-start gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-1 items-start gap-2.5 min-[400px]:grid-cols-2 sm:gap-3">
                 {groupPins.map((pin) => (
                   <NatalPinCard key={pin.id} pin={pin} />
                 ))}
@@ -95,14 +95,14 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
         })}
 
         <details className="rounded-2xl border border-white/10 bg-zinc-950/35 px-4 py-3 text-sm text-zinc-300">
-          <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400 marker:text-zinc-500">
-            Full Placements
+          <summary className="cursor-pointer select-none text-xs font-semibold tracking-wide text-zinc-300 marker:text-zinc-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">
+            All placements
           </summary>
           <div className="mt-4 overflow-x-auto border-t border-zinc-800/80 pt-3">
             <table className="w-full min-w-[280px] border-collapse text-left">
               <caption className="sr-only">Natal planet placements</caption>
               <thead>
-                <tr className="border-b border-zinc-700 text-xs uppercase tracking-wider text-zinc-500">
+                <tr className="border-b border-zinc-700 text-xs tracking-wide text-zinc-500">
                   <th className="py-2 pr-3 font-medium">Planet</th>
                   <th className="py-2 pr-3 font-medium">Sign</th>
                   {housesKnown ? <th className="py-2 pr-3 font-medium">House</th> : null}
@@ -134,8 +134,8 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
 function NatalPinCard({ pin }: { pin: NatalPin }) {
   return (
     <details
-      className={`group relative isolate min-h-[9rem] overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 open:col-span-2 sm:p-4 ${pinShell(pin)}`}
-      data-natal-pin-type={pin.group}
+      className={`group relative isolate min-h-[9rem] overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 open:col-span-full sm:p-4 ${pinShell(pin)}`}
+      data-natal-pin-type={pinType(pin)}
       onToggle={(event) => {
         if (event.currentTarget.open) {
           trackEvent("pin_opened", {
@@ -145,13 +145,18 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
       }}
     >
       <PinTexture />
-      <summary className="relative z-10 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
+      <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-zinc-100">{pin.title}</p>
-            <p className="mt-3 text-lg font-semibold leading-tight text-zinc-50">{pin.shortLabel}</p>
+            <p className="mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
+              {pin.shortLabel}
+            </p>
           </div>
-          <span className="grid h-8 min-w-8 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-2 text-[10px] font-semibold text-zinc-300 shadow-inner shadow-white/10">
+          <span
+            aria-hidden="true"
+            className="grid h-8 min-w-8 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-2 text-[10px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
+          >
             {pinGlyph(pin)}
           </span>
         </div>
@@ -162,9 +167,12 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
             </span>
           ))}
         </div>
-        <span className="mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
-          <span className="group-open:hidden">Open pin</span>
-          <span className="hidden group-open:inline">Close pin</span>
+        <span className="mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
+          <span className="group-open:hidden">Read more</span>
+          <span className="hidden group-open:inline">Close</span>
+          <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
+            ▾
+          </span>
         </span>
       </summary>
       <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
@@ -181,7 +189,7 @@ function PlacementFacts({ pin }: { pin: NatalPin }) {
       {pin.planet ? <FactRow label="Planet" value={pin.planet} /> : null}
       {pin.sign ? <FactRow label="Sign" value={pin.sign} /> : null}
       {typeof pin.house === "number" ? <FactRow label="House" value={formatHouse(pin.house)} /> : null}
-      <FactRow label="Group" value={pin.group} />
+      <FactRow label="Group" value={groupLabel(pin.group)} />
     </dl>
   );
 }
@@ -189,7 +197,7 @@ function PlacementFacts({ pin }: { pin: NatalPin }) {
 function FactRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-1 text-xs sm:grid-cols-[5rem_1fr] sm:gap-3">
-      <dt className="font-medium uppercase tracking-wider text-zinc-500">{label}</dt>
+      <dt className="font-medium tracking-wide text-zinc-500">{label}</dt>
       <dd className="font-medium text-zinc-200">{value}</dd>
     </div>
   );
@@ -215,6 +223,16 @@ function pinGlyph(pin: NatalPin) {
   if (pin.visualVariant === "rising") return "ASC";
   if (pin.visualVariant === "house") return "H";
   return pin.planet ? PLANET_ORDER.indexOf(pin.planet) + 1 : "P";
+}
+
+function groupLabel(group: NatalPinGroup) {
+  if (group === "House Emphasis") return "Loud houses";
+  return group;
+}
+
+function pinType(pin: NatalPin) {
+  if (pin.group === "House Emphasis") return "house-emphasis";
+  return pin.group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function sectionId(group: NatalPinGroup) {

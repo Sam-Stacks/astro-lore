@@ -147,7 +147,7 @@ function houseEmphasisPins(planets: NatalPlanet[]): NatalPin[] {
       id: `house-${house}`,
       group: "House Emphasis" as const,
       visualVariant: "house" as const,
-      title: `${formatHouse(house)} stack`,
+      title: `Loud ${formatHouse(house)}`,
       shortLabel: houseLabel(house),
       detailText: `${formatHouse(house)} is loud here: ${placements.map((placement) => `${placement.planet} in ${placement.sign}`).join(", ")}. This points to ${houseStackDetail(house)}`,
       tags: [`${placements.length} placements`, ...placements.map((placement) => placement.planet)],
