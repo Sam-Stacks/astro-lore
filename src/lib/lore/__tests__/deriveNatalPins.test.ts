@@ -61,7 +61,7 @@ describe("deriveNatalPins", () => {
     });
     expect(pins.find((pin) => pin.id === "big-three-rising")).toMatchObject({
       title: "Gemini Rising",
-      shortLabel: "Quick, observant, hard to pin down.",
+      shortLabel: "People meet the quick version first.",
     });
     expect(pins.find((pin) => pin.id === "house-6")).toMatchObject({
       title: "6th house stack",
@@ -112,14 +112,58 @@ describe("deriveNatalPins", () => {
     const pins = deriveNatalPins(context());
     const text = pins.map((pin) => [pin.shortLabel, pin.detailText].join(" ")).join(" ");
 
-    expect(text).toContain("You notice what is off before anyone says it out loud.");
+    expect(pins.find((pin) => pin.id === "big-three-sun")).toMatchObject({
+      shortLabel: "You clock subtext before people finish the sentence.",
+    });
+    expect(pins.find((pin) => pin.id === "big-three-moon")).toMatchObject({
+      shortLabel: "Fast feelings. Zero patience for weird mixed signals.",
+    });
+    expect(pins.find((pin) => pin.id === "big-three-rising")).toMatchObject({
+      shortLabel: "People meet the quick version first.",
+    });
+    expect(pins.find((pin) => pin.id === "personal-venus")).toMatchObject({
+      shortLabel: "You can tell when the effort is not mutual.",
+    });
+
+    expect(text).toContain("This is the part of you that does not trust surface-level anything for long.");
+    expect(text).toContain("This is your fast-reaction self.");
     expect(text).toContain("Fast feelings. Zero patience for weird mixed signals.");
-    expect(text).toContain("This is how people read you first: quick, observant, hard to pin down.");
     expect(text).toContain("You say the thing people were trying to avoid.");
     expect(text).toContain("Power lives in what you repeat.");
+    expect(pins.every((pin) => pin.shortLabel.length <= 68 && !pin.shortLabel.includes("\n"))).toBe(true);
     expect(text).not.toMatch(/one piece of your stable natal source material/i);
     expect(text).not.toMatch(/simple handle/i);
     expect(text).not.toMatch(/placement indicates/i);
+    expect(text).not.toMatch(/placement represents/i);
+    expect(text).not.toMatch(/natal .* suggests/i);
+    expect(text).not.toMatch(/the native may/i);
     expect(text).not.toMatch(/This makes the .* area more visible/i);
+  });
+
+  it("keeps generic fallback copy compressed instead of jargon-first", () => {
+    const pins = deriveNatalPins(
+      context({
+        natal: {
+          sunSign: "Leo",
+          moonSign: "Taurus",
+          risingSign: "Cancer",
+          housesKnown: true,
+          planets: [
+            { planet: "Sun", sign: "Leo", house: 2, degreesInSign: 8 },
+            { planet: "Moon", sign: "Taurus", house: 12, degreesInSign: 9 },
+            { planet: "Mercury", sign: "Cancer", house: 1, degreesInSign: 10 },
+          ],
+        },
+      })
+    );
+    const text = pins.map((pin) => [pin.shortLabel, pin.detailText].join(" ")).join(" ");
+
+    expect(pins.find((pin) => pin.id === "big-three-sun")?.shortLabel).toBe(
+      "You want to be seen without performing for scraps."
+    );
+    expect(text).not.toMatch(/Sun in Leo is/i);
+    expect(text).not.toMatch(/Moon in Taurus is/i);
+    expect(text).not.toMatch(/Mercury in Cancer is/i);
+    expect(text).not.toMatch(/placement indicates|placement represents|natal .* suggests/i);
   });
 });

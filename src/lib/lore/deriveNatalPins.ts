@@ -169,14 +169,14 @@ function placementCopy(placement: NatalPlanet): NatalPlacementCopy {
 
 const SPECIFIC_PLACEMENT_COPY: Partial<Record<`${PlanetName}:${ZodiacSign}`, NatalPlacementCopy>> = {
   "Sun:Scorpio": {
-    shortLabel: "You clock subtext fast.",
+    shortLabel: "You clock subtext before people finish the sentence.",
     body:
-      "You notice what is off before anyone says it out loud. You do not trust surface-level anything for long; you read the room, catch the subtext, and quietly track what people reveal by accident.",
+      "This is the part of you that does not trust surface-level anything for long. You notice what people reveal by accident.",
   },
   "Moon:Aries": {
     shortLabel: "Fast feelings. Zero patience for weird mixed signals.",
     body:
-      "Fast feelings. Zero patience for weird mixed signals. This is the part of you that wants emotional honesty immediately. You would rather know where you stand than sit there pretending the group chat energy is normal.",
+      "This is your fast-reaction self. You would rather know where you stand than sit through vague energy and pretend it is fine.",
   },
   "Mercury:Sagittarius": {
     shortLabel: "You say the thing people were trying to avoid.",
@@ -184,9 +184,9 @@ const SPECIFIC_PLACEMENT_COPY: Partial<Record<`${PlanetName}:${ZodiacSign}`, Nat
       "You say the thing people were trying to avoid. Your mind wants the big picture, the blunt truth, and the honest conversation.",
   },
   "Venus:Libra": {
-    shortLabel: "Charm, taste, mutual effort.",
+    shortLabel: "You can tell when the effort is not mutual.",
     body:
-      "You notice imbalance fast. You want beauty, reciprocity, flirting that does not feel embarrassing, and people who know how to meet you halfway.",
+      "This is your relationship radar. You notice tone, balance, taste, and whether someone is actually meeting you halfway.",
   },
   "Mars:Scorpio": {
     shortLabel: "Quiet intensity. No fake moves.",
@@ -201,17 +201,17 @@ const SPECIFIC_PLACEMENT_COPY: Partial<Record<`${PlanetName}:${ZodiacSign}`, Nat
   "Saturn:Aquarius": {
     shortLabel: "You question the whole system.",
     body:
-      "You are not here to believe things just because everyone else does. This placement makes you question systems, communities, beliefs, and big ideas.",
+      "You are not here to believe things just because everyone else does. You question systems, communities, beliefs, and big ideas when everyone else is nodding along.",
   },
   "Uranus:Capricorn": {
     shortLabel: "Stable face. Survival plan rebooting.",
     body:
-      "You can look stable while completely reinventing your survival plan. This placement rewires your relationship with control, trust, shared money, secrets, and emotional risk.",
+      "You can look stable while completely reinventing your survival plan. Control, trust, shared money, secrets, and emotional risk rarely stay simple here.",
   },
   "Neptune:Capricorn": {
     shortLabel: "Control can start to blur.",
     body:
-      "You can romanticize control until it starts controlling you. This placement blurs the line between safety and obsession.",
+      "You can romanticize control until it starts controlling you. Safety and obsession can start wearing the same outfit.",
   },
   "Pluto:Scorpio": {
     shortLabel: "Power lives in what you repeat.",
@@ -221,50 +221,112 @@ const SPECIFIC_PLACEMENT_COPY: Partial<Record<`${PlanetName}:${ZodiacSign}`, Nat
 };
 
 function genericPlacementCopy(planet: PlanetName, sign: ZodiacSign): NatalPlacementCopy {
-  const labels: Record<PlanetName, string> = {
-    Sun: "the part of you people notice first",
-    Moon: "what hits before you can edit it",
-    Mercury: "how your brain makes the leap",
-    Venus: "what you want to feel chosen by",
-    Mars: "how you move when it matters",
-    Jupiter: "where life gets bigger",
-    Saturn: "where you stop taking shortcuts",
-    Uranus: "where you refuse the default",
-    Neptune: "where the signal gets blurry",
-    Pluto: "where you do not stay casual",
-  };
-  const bodies: Record<PlanetName, string> = {
-    Sun: `Sun in ${sign} is the part of you that tries to move through life without feeling fake.`,
-    Moon: `Moon in ${sign} is the reaction that gets there before the explanation does.`,
-    Mercury: `Mercury in ${sign} is how your mind sorts the room, catches the pattern, and decides what needs to be said.`,
-    Venus: `Venus in ${sign} is what makes attraction, taste, effort, and reciprocity feel real to you.`,
-    Mars: `Mars in ${sign} is how you push, protect your energy, and decide what is worth the fight.`,
-    Jupiter: `Jupiter in ${sign} is where growth gets practical enough to actually change your life.`,
-    Saturn: `Saturn in ${sign} is where you get serious because winging it stopped working.`,
-    Uranus: `Uranus in ${sign} is where you keep surprising people, even when you look calm from the outside.`,
-    Neptune: `Neptune in ${sign} is where longing, fantasy, and intuition can blur into one messy signal.`,
-    Pluto: `Pluto in ${sign} is where you notice the power dynamics no one wants to name first.`,
-  };
+  const signCopy = genericSignCopy(sign);
+  const planetCopy = genericPlanetCopy(planet);
 
   return {
-    shortLabel: labels[planet],
-    body: bodies[planet],
+    shortLabel: signCopy.shortLabel,
+    body: `${signCopy.body} ${planetCopy}`,
   };
 }
 
 function risingCopy(sign: ZodiacSign): NatalPlacementCopy {
   if (sign === "Gemini") {
     return {
-      shortLabel: "Quick, observant, hard to pin down.",
+      shortLabel: "People meet the quick version first.",
       body:
-        "This is how people read you first: quick, observant, hard to pin down. People may think you are casual when really you are processing everything in real time.",
+        "This is how people read you before you explain yourself: quick, observant, hard to pin down. You can clock the room fast, but people may mistake your adaptability for distance.",
     };
   }
 
   return {
-    shortLabel: "how people read you first",
-    body: `${sign} Rising is the version of you people meet before the explanation. It shapes the first read, the first reaction, and how you enter the room.`,
+    shortLabel: genericSignCopy(sign).risingLabel,
+    body: `People meet the ${sign.toLowerCase()} version first. It shapes the first read, the first reaction, and how you enter the room before anyone gets the full story.`,
   };
+}
+
+function genericSignCopy(sign: ZodiacSign): NatalPlacementCopy & { risingLabel: string } {
+  const copy: Record<ZodiacSign, NatalPlacementCopy & { risingLabel: string }> = {
+    Aries: {
+      shortLabel: "You react before the room finishes loading.",
+      risingLabel: "People meet the direct version first.",
+      body: "The Aries version of you moves fast, hates weird delays, and would rather deal with the thing than hover around it.",
+    },
+    Taurus: {
+      shortLabel: "You need the signal to feel real.",
+      risingLabel: "People meet the steady version first.",
+      body: "The Taurus version of you trusts what is consistent, tangible, and not trying too hard to sell itself.",
+    },
+    Gemini: {
+      shortLabel: "Your brain has five tabs open.",
+      risingLabel: "People meet the quick version first.",
+      body: "The Gemini version of you catches the side comment, the weird tone, and the detail everyone else skipped.",
+    },
+    Cancer: {
+      shortLabel: "You remember the tone more than the words.",
+      risingLabel: "People meet the guarded-soft version first.",
+      body: "The Cancer version of you tracks mood, safety, and the tiny shift that tells you whether the room feels kind.",
+    },
+    Leo: {
+      shortLabel: "You want to be seen without performing for scraps.",
+      risingLabel: "People meet the bright version first.",
+      body: "The Leo version of you wants warmth, attention, and a reason to care without having to beg for basic enthusiasm.",
+    },
+    Virgo: {
+      shortLabel: "You notice the flaw because you care.",
+      risingLabel: "People meet the composed version first.",
+      body: "The Virgo version of you spots what is off, fixes what can be fixed, and gets annoyed when nobody else read the instructions.",
+    },
+    Libra: {
+      shortLabel: "You can feel when the balance is fake.",
+      risingLabel: "People meet the easy-to-like version first.",
+      body: "The Libra version of you notices tone, taste, fairness, and whether the effort is actually mutual.",
+    },
+    Scorpio: {
+      shortLabel: "You clock subtext before people finish the sentence.",
+      risingLabel: "People meet the hard-to-read version first.",
+      body: "The Scorpio version of you does not stay on the surface for long. You notice what people reveal by accident.",
+    },
+    Sagittarius: {
+      shortLabel: "You want the truth with the door open.",
+      risingLabel: "People meet the blunt-curious version first.",
+      body: "The Sagittarius version of you looks for the bigger point, the honest answer, and the exit when something gets too small.",
+    },
+    Capricorn: {
+      shortLabel: "You make a plan before you admit it matters.",
+      risingLabel: "People meet the handled version first.",
+      body: "The Capricorn version of you tracks what works, what lasts, and what needs to be handled before it turns into a mess.",
+    },
+    Aquarius: {
+      shortLabel: "You question the rule everyone else accepted.",
+      risingLabel: "People meet the slightly elsewhere version first.",
+      body: "The Aquarius version of you notices the system, the pattern, and the groupthink before anyone calls it strange.",
+    },
+    Pisces: {
+      shortLabel: "You feel the room before you name it.",
+      risingLabel: "People meet the hard-to-place version first.",
+      body: "The Pisces version of you catches the mood underneath the facts, which is useful until the signal gets too foggy.",
+    },
+  };
+
+  return copy[sign];
+}
+
+function genericPlanetCopy(planet: PlanetName): string {
+  const copy: Record<PlanetName, string> = {
+    Sun: "For your Sun, this is about identity, vitality, and the part of you that needs to feel real.",
+    Moon: "For your Moon, this is about emotional instinct: what hits first, before you can make it sound reasonable.",
+    Mercury: "For your Mercury, this is how your mind sorts the room and decides what needs to be said.",
+    Venus: "For your Venus, this is how attraction, taste, effort, and reciprocity start to matter.",
+    Mars: "For your Mars, this is how you push, protect your energy, and decide what is worth the fight.",
+    Jupiter: "For your Jupiter, this is where growth has to become useful before you trust it.",
+    Saturn: "For your Saturn, this is where you get serious because winging it stopped working.",
+    Uranus: "For your Uranus, this is where the default setting never fully keeps you.",
+    Neptune: "For your Neptune, this is where longing, fantasy, and intuition can blur into one signal.",
+    Pluto: "For your Pluto, this is where you notice the power dynamic before anyone says it out loud.",
+  };
+
+  return copy[planet];
 }
 
 function housePlacementSentence(house: number): string {
