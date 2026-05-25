@@ -74,20 +74,6 @@ const saturnMarsSelected: RankedTransit = {
   scoreReasons: [],
 };
 
-const plutoAscendantSelected: RankedTransit = {
-  transitPlanet: "Pluto",
-  transitSign: "Aquarius",
-  transitHouse: 4,
-  aspect: "square",
-  natalTarget: "Ascendant",
-  natalTargetSign: "Gemini",
-  natalHouse: 1,
-  orbDegrees: 1,
-  applying: true,
-  score: 80,
-  scoreReasons: [],
-};
-
 const context: AstrologyContext = {
   user: {
     name: "Test",
@@ -270,71 +256,6 @@ Then deleted it before anyone saw it.
     expect(contentQualityCheck(r, saturnMarsSelected).ok).toBe(true);
   });
 
-  it("allows an Ascendant scene with concrete photo and tag behavior", () => {
-    const r = baseReport({
-      astroLore: `Your friend tags you in a group photo, and you zoom in on yourself before looking at anyone else.
-It is not even a terrible picture. That is what makes it annoying.
-You leave it alone, maybe even like the post, but later you check it again.
-"Is that how people read me?"
-"Did I seem weird?"
-You know it is just a photo. Still, it bothers you.`,
-    });
-
-    expect(contentQualityCheck(r, plutoAscendantSelected).ok).toBe(true);
-  });
-
-  it("allows a private-recognition scene with one concrete micro-behavior", () => {
-    const r = baseReport({
-      astroLore: `You close the app, reopen it, and check who liked it.
-Nothing changed. That is what makes it worse.
-You pretend not to care, then reread the caption anyway.
-"Did I make it weird?"
-"Would they have tagged me if I looked normal?"
-You know it is not that deep. Still, you checked.`,
-    });
-
-    expect(contentQualityCheck(r, plutoAscendantSelected).ok).toBe(true);
-  });
-
-  it("fails therapy-poetic abstraction in astroLore", () => {
-    const r = baseReport({
-      astroLore: `Your public persona is clashing with hidden chaos.
-Shadows of self-doubt rise while you are walking a tightrope between identity and authenticity.
-The contrast is loud, and you try to project confidence while your inner chaos asks for emotional truth.`,
-    });
-    const c = contentQualityCheck(r, plutoAscendantSelected);
-    expect(c.ok).toBe(false);
-    if (c.ok) return;
-    expect(c.reasons.some((x) => x.includes("therapy-poetic abstraction"))).toBe(true);
-  });
-
-  it("fails Ascendant astroLore that uses abstract identity labels instead of behavior", () => {
-    const r = baseReport({
-      astroLore: `Your public persona starts fighting with your private chaos.
-Everyone sees your confidence while your identity shifts under the surface.
-"Am I authentic enough?"
-"Would they see the shadow underneath?"
-The contrast is loud.`,
-    });
-    const c = contentQualityCheck(r, plutoAscendantSelected);
-    expect(c.ok).toBe(false);
-    if (c.ok) return;
-    expect(c.reasons.some((x) => x.includes("Ascendant"))).toBe(true);
-  });
-
-  it("fails astroLore over the private-recognition word limit", () => {
-    const r = baseReport({
-      astroLore: `You close the app, reopen it, and check who liked it.
-"Did I make it weird?"
-"Would they have tagged me if I looked normal?"
-You keep trying to convince yourself it is only a photo, but then you start replaying the whole night, the joke you made too quickly, the moment nobody answered, the face you made when someone pointed the camera at you, and the way you suddenly felt like everyone else knew how to be seen without making it a whole thing. You leave the post alone, then look again later, annoyed that such a small detail has taken up this much room in your head. You check it one more time before bed, then get annoyed at yourself for checking, then check whether anyone new liked it anyway.`,
-    });
-    const c = contentQualityCheck(r, plutoAscendantSelected);
-    expect(c.ok).toBe(false);
-    if (c.ok) return;
-    expect(c.reasons.some((x) => x.includes("under 120 words"))).toBe(true);
-  });
-
   it("fails thought-only astroLore with no concrete observable moment", () => {
     const r = baseReport({
       astroLore: `It lands wrong the second you read it.
@@ -410,16 +331,5 @@ You keep thinking about your 11th house drama like it is a courtroom.
     expect(prompt.system).toContain("If the natal target is Ascendant");
     expect(prompt.system).toContain("how people read you");
     expect(prompt.system).toContain("the version of you people meet first");
-  });
-
-  it("buildPromptContext targets specific recognition over therapy-poetic prose", () => {
-    const prompt = buildPromptContext(context, saturnMarsSelected);
-
-    expect(prompt.system).toContain("Less impressive writing. More accurate noticing.");
-    expect(prompt.system).toContain("privately admitting something small");
-    expect(prompt.system).toContain("Keep astroLore under 120 words");
-    expect(prompt.system).toContain("zooming in on your own face");
-    expect(prompt.system).toContain("public persona");
-    expect(prompt.system).toContain("checking how you came across");
   });
 });

@@ -75,34 +75,11 @@ const FOOTNOTE_VOICE_CLUNK: { re: RegExp; label: string }[] = [
   { re: /\bthe\s+part\s+of\s+you\s+tied\s+to\s+how\s+you\s+work\s+with\b/i, label: "part of you tied to how you work with" },
 ];
 
-const THERAPY_POETIC_ABSTRACTIONS: { re: RegExp; label: string }[] = [
-  { re: /\bpublic\s+persona\b/i, label: "public persona" },
-  { re: /\bhidden\s+chaos\b/i, label: "hidden chaos" },
-  { re: /\bshadows?\s+of\s+self-doubt\b/i, label: "shadows of self-doubt" },
-  { re: /\bwalking\s+a\s+tightrope\b/i, label: "walking a tightrope" },
-  { re: /\bthe\s+contrast\s+is\s+loud\b/i, label: "the contrast is loud" },
-  { re: /\bproject\s+confidence\b/i, label: "project confidence" },
-  { re: /\bemotional\s+truth\b/i, label: "emotional truth" },
-  { re: /\bauthenticity\b/i, label: "authenticity" },
-  { re: /\binner\s+chaos\b/i, label: "inner chaos" },
-  { re: /\bdeep\s+transformation\b/i, label: "deep transformation" },
-];
-
-const ASCENDANT_ABSTRACT_LABELS: { re: RegExp; label: string }[] = [
-  { re: /\bpublic\s+persona\b/i, label: "public persona" },
-  { re: /\bprivate\s+chaos\b/i, label: "private chaos" },
-  { re: /\bhidden\s+chaos\b/i, label: "hidden chaos" },
-  { re: /\bidentity\b/i, label: "identity" },
-  { re: /\bauthenticity\b/i, label: "authenticity" },
-  { re: /\bshadow\b/i, label: "shadow" },
-  { re: /\bconfidence\b/i, label: "confidence" },
-];
-
 const ASPECT_MECHANIC_WORDS = /\b(conjunction|conjunct|square|opposition|opposite|trine|sextile)\b/i;
 
 /** Shown to the model when astroLore fails scene-density checks. */
 export const ASTRO_LORE_SCENE_DENSITY_RETRY_HINT =
-  "Rewrite Astro Lore as a concrete scene. Less impressive writing. More accurate noticing. Do not explain the astrology. Start with one small thing that happened, keep it under 120 words, and write like someone is privately admitting something small. Include at least 2 quoted or question-style inner thoughts, at least 1 concrete observable moment, and at least 4 total scene beats across concrete moments plus inner thoughts.";
+  "Rewrite Astro Lore as a concrete scene. Do not explain the astrology. Start with something that happened. Include at least 2 quoted or question-style inner thoughts, at least 1 concrete observable moment, and at least 4 total scene beats across concrete moments plus inner thoughts.";
 
 const ABSTRACT_ASTRO_LORE_OPENERS =
   /^(This is about|You're feeling|You are feeling|It(?:'| i)s about|This transit|When you feel|Right now, you(?:'| a)re feeling|You feel like you(?:'| a)re)\b/i;
@@ -151,19 +128,6 @@ const CONCRETE_SCENE_DETAIL_PATTERNS: RegExp[] = [
   /\ba\s+"?fine"?\s+that\s+(?:was\s+not|wasn'?t)\b/i,
   /\bre-?read(?:ing)?\s+(?:the\s+|that\s+|their\s+)?(?:text|message|reply|tone)\b/i,
   /\bleft\s+(?:it|the\s+(?:text|message|reply))\s+unread\b/i,
-  /\bfriend\s+tags?\s+you\b/i,
-  /\bzoom(?:ed|ing)?\s+in\s+on\s+(?:yourself|your\s+own\s+face)\b/i,
-  /\bre-?read(?:ing)?\s+(?:the\s+)?caption\b/i,
-  /\bcheck(?:ed|ing)?\s+who\s+liked\b/i,
-  /\bhesitat(?:e|ed|ing)\s+before\s+untag(?:ging)?\b/i,
-  /\bpretend(?:ed|ing)?\s+not\s+to\s+care\b/i,
-  /\bclos(?:e|ed|ing)\s+the\s+app\b[\s\S]{0,80}?\breopen(?:ed|ing)?\b/i,
-  /\breopen(?:ed|ing)?\s+the\s+app\b/i,
-  /\bcheck(?:ed|ing)?\s+the\s+group\s+chat\s+twice\b/i,
-  /\blook(?:ed|ing)?\s+at\s+(?:the\s+)?photo\s+again\s+later\b/i,
-  /\bnotic(?:e|ed|ing)\s+who\s+(?:did\s+not|didn't)\s+respond\b/i,
-  /\bwait(?:ed|ing)?\s+before\s+answering\b/i,
-  /\buntag(?:ged|ging)?\s+yourself\b/i,
 ];
 
 const HOUSES_IN_ASTRO_LORE = /\b([1-9]|1[0-2])(st|nd|rd|th)\s+house\b/i;
@@ -212,12 +176,6 @@ function astroLoreSceneDensityReasons(astroLore: string): string[] {
       "astroLore (scene density): do not name houses here — keep mechanics in footnotes (why this is showing up / Current sky)."
     );
   }
-  const words = trimmed.split(/\s+/).filter(Boolean).length;
-  if (words > 120) {
-    out.push(
-      `astroLore (specific recognition): keep Scene under 120 words; this is ${words} words. Use one small private moment, not an essay.`
-    );
-  }
   const first = firstNonEmptyLine(astroLore);
   if (ABSTRACT_ASTRO_LORE_OPENERS.test(first)) {
     out.push(
@@ -243,13 +201,6 @@ function astroLoreSceneDensityReasons(astroLore: string): string[] {
     out.push(
       `astroLore (scene density): scene is too thin — pack more concrete observable moments (a reply you typed and deleted, a one-word answer, a clipped "fine", left on read, a missed invite, a group photo) and/or quoted inner-thought lines so it reads dense and lived-in.`
     );
-  }
-  for (const { re, label } of THERAPY_POETIC_ABSTRACTIONS) {
-    if (re.test(astroLore)) {
-      out.push(
-        `astroLore (therapy-poetic abstraction): replace "${label}" with a small concrete behavior the person actually did.`
-      );
-    }
   }
   return out;
 }
@@ -309,15 +260,6 @@ export function contentQualityCheck(
   }
 
   reasons.push(...astroLoreSceneDensityReasons(al));
-  if (selected.natalTarget === "Ascendant") {
-    for (const { re, label } of ASCENDANT_ABSTRACT_LABELS) {
-      if (re.test(al)) {
-        reasons.push(
-          `astroLore (Ascendant voice): replace "${label}" with behavior — checking how you came across, replaying the first impression, noticing your face in a photo, or deciding whether to untag yourself.`
-        );
-      }
-    }
-  }
 
   for (const pattern of MOVE_INVALIDATES) {
     if (pattern.test(report.theMove)) {
