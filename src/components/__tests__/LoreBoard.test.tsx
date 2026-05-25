@@ -114,6 +114,21 @@ describe("LoreBoard", () => {
     expect(html).toContain("Neptune conjunct Moon");
   });
 
+  it("renders distinct visual artifact treatments on closed pins", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+
+    expect(html).toContain('data-visual-variant="phone"');
+    expect(html).toContain('data-visual-variant="timeline"');
+    expect(html).toContain('data-visual-variant="receipt"');
+    expect(html).toContain('data-visual-variant="source"');
+    expect(html).toContain('data-visual-variant="split"');
+    expect(html).toContain('data-visual-variant="sticky"');
+    expect(html).toContain('aria-label="Mini timing timeline"');
+    expect(html).toContain("seen at");
+    expect(html).toContain("proof slip");
+    expect(html).toContain("source stack");
+  });
+
   it("keeps unknown birth time from showing rising or house facts", () => {
     const unknownData = baseData({
       user: { name: "T", birthTimeKnown: false, outputLanguage: "English" },
