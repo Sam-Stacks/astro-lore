@@ -127,7 +127,7 @@ describe("deriveLorePins", () => {
       .join(" ");
 
     expect(text).not.toMatch(/birth date|birth time|birth place|coordinates|latitude|longitude/i);
-    expect(text).not.toMatch(/1991|17:29|Rahway|40\.608|-74\.277/i);
+    expect(text).not.toMatch(/2001|03:14|Exampleville|12\.345|-67\.89/i);
   });
 
   it("hides rising and house tags when birth time is unknown", () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LorePin } from "@/lib/lore/deriveLorePins";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 export type LorePinCardProps = {
   pin: LorePin;
@@ -42,7 +43,15 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
   }
 
   return (
-    <details className={`${layout} ${style.shell} group`} open={defaultOpen}>
+    <details
+      className={`${layout} ${style.shell} group`}
+      open={defaultOpen}
+      onToggle={(event) => {
+        if (event.currentTarget.open) {
+          trackEvent("pin_opened", { pinType: pin.type });
+        }
+      }}
+    >
       <DeckTexture pin={pin} />
       <CardOrnaments />
       <PinMarker className={marker} />

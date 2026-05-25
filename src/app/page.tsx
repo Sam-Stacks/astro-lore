@@ -7,6 +7,7 @@ import { ReportView } from "@/components/ReportView";
 import { LoadingChapter } from "@/components/LoadingChapter";
 import type { BirthFormInput } from "@/lib/astro/types";
 import type { GenerateReportResponse } from "@/lib/lore/types";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 type Phase =
   | { kind: "idle" }
@@ -25,19 +26,51 @@ export default function Home() {
   const birthInputRef = useRef<BirthFormInput | null>(null);
 
   async function fetchReport(input: BirthFormInput): Promise<GenerateReportResponse> {
-    const res = await fetch("/api/generate-report", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
+    const startedAt = nowMs();
+    trackEvent("report_started", {
+      provider: "skyfield",
+      birthTimeKnown: !input.birthTimeUnknown,
+      outputLanguage: input.outputLanguage,
     });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        details?: unknown;
-      };
-      throw new Error(body.error ?? `Request failed: ${res.status}`);
+
+    let failureTracked = false;
+    try {
+      const res = await fetch("/api/generate-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      const provider = res.headers.get("x-astro-lore-astrology-provider") ?? "skyfield";
+      if (!res.ok) {
+        failureTracked = true;
+        trackEvent("report_failed", {
+          provider,
+          errorCategory: categorizeHttpStatus(res.status),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          details?: unknown;
+        };
+        throw new Error(body.error ?? `Request failed: ${res.status}`);
+      }
+      const data = (await res.json()) as GenerateReportResponse;
+      trackEvent("report_succeeded", {
+        provider,
+        isFallback: data.report.isFallback,
+        fallbackReason: res.headers.get("x-astro-lore-fallback-reason") ?? "none",
+        contentQualityWarning: res.headers.get("x-astro-lore-content-quality-warning") === "1",
+        durationBucket: bucketDuration(nowMs() - startedAt),
+      });
+      return data;
+    } catch (err) {
+      if (!failureTracked) {
+        trackEvent("report_failed", {
+          provider: "skyfield",
+          errorCategory: "network_error",
+        });
+      }
+      throw err;
     }
-    return (await res.json()) as GenerateReportResponse;
   }
 
   async function handleSubmit(input: BirthFormInput) {
@@ -127,4 +160,21 @@ export default function Home() {
       )}
     </main>
   );
+}
+
+function nowMs() {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+function bucketDuration(ms: number) {
+  if (ms < 10_000) return "<10s";
+  if (ms < 30_000) return "10s-30s";
+  if (ms < 60_000) return "30s-60s";
+  return ">60s";
+}
+
+function categorizeHttpStatus(status: number) {
+  if (status >= 500) return "server_error";
+  if (status >= 400) return "request_failed";
+  return "request_failed";
 }
