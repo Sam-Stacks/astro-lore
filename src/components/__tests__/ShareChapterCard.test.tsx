@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   buildShareText,
+  copyShareText,
   copyShareTextToClipboard,
   ShareChapterCard,
 } from "@/components/ShareChapterCard";
@@ -101,6 +102,19 @@ describe("ShareChapterCard", () => {
     expect(writeText.mock.calls[0]?.[0]).not.toContain(report.astroLore);
     expect(writeText.mock.calls[0]?.[0]).not.toContain("Moon in Aries");
     expect(writeText.mock.calls[0]?.[0]).not.toContain("4th house");
+  });
+
+  it("reports which copy method succeeded without exposing share text", async () => {
+    const text = buildShareText({ report, selectedTransit: transit });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+    await expect(copyShareText(text)).resolves.toEqual({
+      method: "clipboard",
+      success: true,
+    });
+
+    expect(writeText).toHaveBeenCalledWith(text);
   });
 
   it("falls back to a hidden textarea when navigator.clipboard is unavailable", async () => {

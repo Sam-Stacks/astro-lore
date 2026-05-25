@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { RankedTransit, RankedTransitTiming } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
+import { trackEvent } from "@/lib/analytics/trackEvent";
 
 const SITE_URL = "https://astro-lore.onrender.com";
 
@@ -26,8 +27,9 @@ export function ShareChapterCard({
   const timingLabel = formatShareTimingLabel(selectedTransit.timing);
 
   async function handleCopy() {
-    const copied = await copyShareTextToClipboard(shareText);
-    setCopyState(copied ? "copied" : "unavailable");
+    const result = await copyShareText(shareText);
+    trackEvent("share_copied", result);
+    setCopyState(result.success ? "copied" : "unavailable");
     window.setTimeout(() => setCopyState("idle"), 1800);
   }
 
@@ -107,16 +109,25 @@ export function buildShareText({
 }
 
 export async function copyShareTextToClipboard(text: string): Promise<boolean> {
+  return (await copyShareText(text)).success;
+}
+
+export type ShareCopyResult = {
+  method: "clipboard" | "fallback";
+  success: boolean;
+};
+
+export async function copyShareText(text: string): Promise<ShareCopyResult> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
-      return true;
+      return { method: "clipboard", success: true };
     } catch {
       // Fall through to textarea fallback below.
     }
   }
 
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined") return { method: "fallback", success: false };
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "");
@@ -125,9 +136,9 @@ export async function copyShareTextToClipboard(text: string): Promise<boolean> {
   document.body.appendChild(textarea);
   textarea.select();
   try {
-    return document.execCommand("copy");
+    return { method: "fallback", success: document.execCommand("copy") };
   } catch {
-    return false;
+    return { method: "fallback", success: false };
   } finally {
     document.body.removeChild(textarea);
   }
