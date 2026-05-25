@@ -121,6 +121,23 @@ describe("deriveLorePins", () => {
     expect(pins.find((p) => p.id === "share")?.locked).toBe(true);
   });
 
+  it("assigns visual artifact variants to each pin type", () => {
+    const pins = deriveLorePins(response());
+
+    expect(Object.fromEntries(pins.map((pin) => [pin.id, pin.visualVariant]))).toMatchObject({
+      chapter: "hero",
+      scene: "phone",
+      "spiral-signal": "split",
+      timing: "timeline",
+      "astrology-receipt": "receipt",
+      "natal-source": "source",
+      move: "sticky",
+      "read-next": "queue",
+      share: "share",
+    });
+    expect(new Set(pins.map((pin) => pin.visualVariant)).size).toBeGreaterThanOrEqual(5);
+  });
+
   it("does not put private birth data into share-safe pin summaries", () => {
     const text = deriveLorePins(response())
       .map((pin) => [pin.title, pin.shortText, pin.detailText, ...(pin.tags ?? [])].join(" "))

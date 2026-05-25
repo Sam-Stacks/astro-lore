@@ -15,7 +15,7 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
 
   if (!children) {
     return (
-      <section className={`${layout} ${style.shell}`}>
+      <section className={`${layout} ${style.shell}`} data-visual-variant={pin.visualVariant}>
         <DeckTexture pin={pin} />
         <CardOrnaments />
         <PinMarker className={marker} />
@@ -28,7 +28,7 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
 
   if (pin.importance === "hero") {
     return (
-      <section className={`${layout} ${style.shell}`}>
+      <section className={`${layout} ${style.shell}`} data-visual-variant={pin.visualVariant}>
         <DeckTexture pin={pin} />
         <CardOrnaments />
         <PinMarker className={marker} />
@@ -45,6 +45,7 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
   return (
     <details
       className={`${layout} ${style.shell} group`}
+      data-visual-variant={pin.visualVariant}
       open={defaultOpen}
       onToggle={(event) => {
         if (event.currentTarget.open) {
@@ -72,6 +73,7 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
 function PinHeader({ pin }: { pin: LorePin }) {
   const meta = pinMeta(pin);
   const visibleTags = pin.importance === "hero" ? pin.tags : pin.tags?.slice(0, 2);
+  const isHero = pin.visualVariant === "hero";
   return (
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-3">
@@ -94,20 +96,17 @@ function PinHeader({ pin }: { pin: LorePin }) {
           </span>
         </div>
       </div>
-      <p
-        className={
-          pin.importance === "hero"
-            ? "mt-3 text-2xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-3xl"
-            : `mt-2 overflow-hidden font-medium leading-snug text-zinc-50 transition [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] group-open:hidden ${pin.importance === "small" ? "text-[0.82rem]" : "text-[0.92rem]"}`
-        }
-      >
-        {pin.shortText}
-      </p>
-      {pin.detailText && pin.importance === "hero" ? (
+      {isHero ? (
+        <p className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-3xl">
+          {pin.shortText}
+        </p>
+      ) : null}
+      {pin.detailText && isHero ? (
         <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300 sm:text-base">
           {pin.detailText}
         </p>
       ) : null}
+      <ArtifactPreview pin={pin} />
       {visibleTags && visibleTags.length > 0 ? (
         <div className={pin.importance === "hero" ? "mt-3 flex flex-wrap gap-2" : "mt-3 flex flex-wrap gap-1.5"}>
           {visibleTags.map((tag) => (
@@ -129,6 +128,145 @@ function PinHeader({ pin }: { pin: LorePin }) {
   );
 }
 
+function ArtifactPreview({ pin }: { pin: LorePin }) {
+  if (pin.visualVariant === "hero") {
+    return (
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3 shadow-inner shadow-white/5">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-fuchsia-100/55">
+            live transit
+          </p>
+          <p className="mt-2 truncate text-sm font-semibold text-zinc-50">{pin.tags?.[0] ?? "current chapter"}</p>
+        </div>
+        <div className="grid h-14 w-14 place-items-center rounded-full border border-fuchsia-200/25 bg-[radial-gradient(circle,rgba(217,70,239,0.34),rgba(34,211,238,0.08)_52%,transparent_54%)]">
+          <span className="h-2.5 w-2.5 rounded-full bg-fuchsia-100 shadow-[0_0_18px_rgba(244,114,182,0.8)]" />
+        </div>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "phone") {
+    return (
+      <div className="group-open:hidden mt-3 rounded-[1.35rem] border border-cyan-200/15 bg-[linear-gradient(155deg,rgba(15,23,42,0.88),rgba(30,12,34,0.72))] p-2.5 shadow-inner shadow-cyan-200/5">
+        <div className="mb-2 flex items-center justify-between text-[9px] font-medium text-cyan-100/55">
+          <span>seen at 11:11</span>
+          <span className="rounded-full bg-cyan-100/20 px-1.5 py-0.5">photo</span>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-black/25 p-2">
+          <span className="block h-10 rounded-xl border border-fuchsia-200/15 bg-[radial-gradient(circle_at_35%_20%,rgba(244,114,182,0.26),transparent_35%),linear-gradient(135deg,rgba(255,255,255,0.09),rgba(255,255,255,0.02))]" />
+          <p className="mt-2 overflow-hidden text-[0.78rem] font-medium leading-snug text-zinc-100 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+            {pin.shortText}
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "timeline") {
+    return (
+      <div className="group-open:hidden mt-3 rounded-2xl border border-cyan-200/15 bg-cyan-950/15 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-100/55">chapter arc</p>
+        <div aria-label="Mini timing timeline" className="relative mt-4 h-8">
+          <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-cyan-200/25 via-fuchsia-200/55 to-cyan-200/25" />
+          {[12, 42, 70, 88].map((left, index) => (
+            <span
+              key={left}
+              className={`absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border ${index === 2 ? "border-fuchsia-100 bg-fuchsia-300 shadow-[0_0_14px_rgba(244,114,182,0.65)]" : "border-cyan-100/70 bg-cyan-300/70"}`}
+              style={{ left: `${left}%` }}
+            />
+          ))}
+        </div>
+        <p className="mt-1 truncate text-[0.74rem] font-medium text-zinc-200">{pin.shortText}</p>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "receipt") {
+    const words = pin.shortText.replace(/^Transit:\s*/i, "").split(/\s+/).filter(Boolean);
+    const first = words[0] ?? "Transit";
+    const aspect = words.find((word) => !/^natal$/i.test(word) && word !== first) ?? "aspect";
+    const last = words.at(-1) ?? "target";
+    return (
+      <div className="group-open:hidden mt-3 rounded-xl border border-zinc-700/70 bg-zinc-100/[0.94] p-3 font-mono text-zinc-950 shadow-lg shadow-black/20">
+        <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-zinc-500">proof slip</p>
+        <div className="mt-2 grid gap-1 text-[0.72rem] leading-tight">
+          <ReceiptPreviewRow label="sky" value={first} />
+          <ReceiptPreviewRow label="aspect" value={aspect} />
+          <ReceiptPreviewRow label="target" value={last} />
+        </div>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "source") {
+    const sourceParts = pin.shortText.split(" · ").slice(0, 3);
+    return (
+      <div className="group-open:hidden mt-3 rounded-2xl border border-violet-200/15 bg-violet-950/20 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-100/55">source stack</p>
+        <div className="mt-2 grid gap-1.5">
+          {sourceParts.map((part) => (
+            <span key={part} className="rounded-lg border border-white/10 bg-white/[0.055] px-2 py-1 text-[0.72rem] font-semibold text-zinc-100">
+              {part}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "split") {
+    return (
+      <div className="group-open:hidden mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-rose-300/20 bg-rose-500/10 p-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-rose-100/65">spiral</p>
+          <span className="mt-3 block h-1.5 w-10 rounded-full bg-rose-200/45" />
+        </div>
+        <div className="rounded-xl border border-emerald-300/20 bg-emerald-400/10 p-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-100/70">signal</p>
+          <span className="mt-3 block h-1.5 w-10 rounded-full bg-emerald-200/50" />
+        </div>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "sticky") {
+    return (
+      <div className="group-open:hidden mt-3 rotate-[-1deg] rounded-xl border border-amber-200/20 bg-[linear-gradient(145deg,rgba(250,204,21,0.16),rgba(244,114,182,0.08))] p-3 shadow-lg shadow-black/15">
+        <p className="overflow-hidden text-[0.8rem] font-semibold leading-snug text-amber-50 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3]">
+          {pin.shortText}
+        </p>
+      </div>
+    );
+  }
+  if (pin.visualVariant === "queue") {
+    return (
+      <div className="group-open:hidden relative mt-3 h-16">
+        {[0, 1, 2].map((index) => (
+          <span
+            key={index}
+            className="absolute left-3 right-4 h-11 rounded-xl border border-white/10 bg-white/[0.055] shadow-lg shadow-black/10"
+            style={{ transform: `translate(${index * 8}px, ${index * 8}px)` }}
+          />
+        ))}
+        <p className="relative z-10 px-3 pt-3 text-[0.78rem] font-semibold leading-snug text-zinc-100">
+          {pin.shortText}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="group-open:hidden mt-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-center">
+      <p className="font-serif text-3xl font-black tracking-[-0.12em] text-emerald-100/55">LORE</p>
+      <p className="mt-2 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-emerald-100/70">
+        public-safe
+      </p>
+    </div>
+  );
+}
+
+function ReceiptPreviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-dashed border-zinc-400/60 pb-1 last:border-0 last:pb-0">
+      <span className="uppercase text-zinc-500">{label}</span>
+      <span className="truncate font-bold">{value}</span>
+    </div>
+  );
+}
+
 function PinMarker({ className }: { className: string }) {
   return (
     <span
@@ -139,25 +277,55 @@ function PinMarker({ className }: { className: string }) {
 }
 
 function pinStyle(pin: LorePin) {
-  if (pin.type === "share") {
+  if (pin.visualVariant === "share") {
     return {
       shell:
         "relative isolate overflow-hidden rounded-[1.35rem] border border-emerald-300/20 bg-[radial-gradient(circle_at_50%_10%,rgba(52,211,153,0.14),transparent_36%),radial-gradient(circle_at_10%_90%,rgba(168,85,247,0.12),transparent_34%),linear-gradient(145deg,rgba(10,13,18,0.96),rgba(24,20,34,0.86))] p-3 shadow-xl shadow-emerald-950/15 sm:p-4",
     };
   }
-  if (pin.importance === "hero") {
+  if (pin.visualVariant === "hero") {
     return {
       shell:
         "relative isolate overflow-hidden rounded-[1.6rem] border border-fuchsia-200/25 bg-[radial-gradient(circle_at_22%_0%,rgba(216,180,254,0.22),transparent_36%),radial-gradient(circle_at_85%_16%,rgba(34,211,238,0.10),transparent_32%),linear-gradient(135deg,rgba(42,24,64,0.94),rgba(12,11,20,0.96))] p-4 shadow-2xl shadow-fuchsia-950/20 sm:p-5",
     };
   }
-  if (pin.importance === "large") {
+  if (pin.visualVariant === "phone") {
     return {
       shell:
-        "relative isolate overflow-hidden rounded-[1.35rem] border border-white/10 bg-[radial-gradient(circle_at_18%_10%,rgba(217,70,239,0.13),transparent_36%),linear-gradient(145deg,rgba(37,27,48,0.82),rgba(16,15,24,0.82))] p-3 shadow-xl shadow-black/20 sm:p-4",
+        "relative isolate overflow-hidden rounded-[1.35rem] border border-cyan-200/15 bg-[radial-gradient(circle_at_18%_10%,rgba(34,211,238,0.13),transparent_36%),linear-gradient(145deg,rgba(17,24,39,0.84),rgba(16,15,24,0.82))] p-3 shadow-xl shadow-black/20 sm:p-4",
     };
   }
-  if (pin.importance === "small") {
+  if (pin.visualVariant === "timeline") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.35rem] border border-cyan-300/15 bg-[radial-gradient(circle_at_80%_10%,rgba(34,211,238,0.13),transparent_34%),linear-gradient(150deg,rgba(11,27,38,0.82),rgba(11,11,18,0.76))] p-3 shadow-lg shadow-black/10 sm:p-4",
+    };
+  }
+  if (pin.visualVariant === "receipt") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.35rem] border border-white/10 bg-[radial-gradient(circle_at_78%_12%,rgba(244,244,245,0.08),transparent_34%),linear-gradient(150deg,rgba(33,31,30,0.86),rgba(11,11,18,0.76))] p-3 shadow-lg shadow-black/10 sm:p-4",
+    };
+  }
+  if (pin.visualVariant === "source") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.35rem] border border-violet-200/15 bg-[radial-gradient(circle_at_78%_12%,rgba(168,85,247,0.13),transparent_34%),linear-gradient(150deg,rgba(25,20,40,0.82),rgba(11,11,18,0.76))] p-3 shadow-lg shadow-black/10 sm:p-4",
+    };
+  }
+  if (pin.visualVariant === "split") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.35rem] border border-white/10 bg-[linear-gradient(90deg,rgba(244,63,94,0.10),rgba(16,15,24,0.82)_48%,rgba(16,185,129,0.10))] p-3 shadow-lg shadow-black/10 sm:p-4",
+    };
+  }
+  if (pin.visualVariant === "sticky") {
+    return {
+      shell:
+        "relative isolate overflow-hidden rounded-[1.25rem] border border-amber-200/15 bg-[radial-gradient(circle_at_85%_5%,rgba(250,204,21,0.10),transparent_34%),rgba(17,15,18,0.80)] p-3 shadow-lg shadow-black/10 sm:p-4",
+    };
+  }
+  if (pin.visualVariant === "queue") {
     return {
       shell:
         "relative isolate overflow-hidden rounded-[1.25rem] border border-white/10 bg-[radial-gradient(circle_at_85%_5%,rgba(244,114,182,0.08),transparent_34%),rgba(14,13,22,0.78)] p-3 shadow-lg shadow-black/10",
