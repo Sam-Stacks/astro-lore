@@ -79,7 +79,8 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
-    expect(html).toContain("Birth time is unknown.");
+    expect(html).toContain("Chart angles and houses are hidden because exact clock detail was not provided.");
+    expect(html).not.toContain("Birth time is unknown.");
     expect(html).not.toContain("Rising");
     expect(html).not.toContain("House Emphasis");
     expect(html).not.toContain("House</th>");

@@ -12,7 +12,7 @@ export type ReportViewProps = {
 };
 
 export function ReportView({ data, onSelectChapter, chapterSwitchPending }: ReportViewProps) {
-  const [mode, setMode] = useState<"activations" | "chart">("activations");
+  const [mode, setMode] = useState<"activations" | "chart">("chart");
 
   return (
     <section className="mx-auto w-full max-w-[560px] space-y-4">

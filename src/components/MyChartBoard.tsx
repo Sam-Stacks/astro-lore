@@ -37,7 +37,9 @@ export type MyChartBoardProps = {
 export function MyChartBoard({ context }: MyChartBoardProps) {
   const pins = deriveNatalPins(context);
   const housesKnown = context.natal.housesKnown && context.precision.birthTimeKnown;
-  const precisionNote = !housesKnown ? context.precision.note : null;
+  const precisionNote = !housesKnown
+    ? "Chart angles and houses are hidden because exact clock detail was not provided."
+    : null;
 
   return (
     <article className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.11),transparent_32%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.13),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">

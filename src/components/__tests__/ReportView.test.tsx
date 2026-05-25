@@ -71,12 +71,15 @@ function data(): GenerateReportResponse {
 }
 
 describe("ReportView", () => {
-  it("renders a post-submit mode switcher without changing the default transit report", () => {
+  it("renders My Chart as the default post-submit view with the transit switcher still available", () => {
     const html = renderToStaticMarkup(<ReportView data={data()} />);
 
     expect(html).toContain("My Chart");
     expect(html).toContain("Today’s Activations");
-    expect(html).toContain("Today’s active chapter");
-    expect(html).toContain("Neptune conjunct Moon");
+    expect(html).toContain("Natal Chart Report");
+    expect(html).toContain("Sun in Scorpio");
+    expect(html).toContain("Moon in Aries");
+    expect(html).toContain("Gemini Rising");
+    expect(html).not.toContain("Today’s active chapter");
   });
 });
