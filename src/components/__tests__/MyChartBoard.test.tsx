@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MyChartBoard } from "@/components/MyChartBoard";
+import {
+  buildNatalCardShareText,
+  MyChartBoard,
+  natalCardCopyButtonLabel,
+} from "@/components/MyChartBoard";
 import type { AstrologyContext } from "@/lib/astro/types";
+import { deriveNatalPins } from "@/lib/lore/deriveNatalPins";
 
 function context(overrides: Partial<AstrologyContext> = {}): AstrologyContext {
   return {
@@ -48,6 +53,8 @@ describe("MyChartBoard", () => {
     expect(html).toContain("<details");
     expect(html).toContain("Read more");
     expect(html).toContain("Close");
+    expect(html).toContain("Copy");
+    expect(html).toContain("aria-label=\"Copy Moon in Aries\"");
     expect(html).not.toContain("Open pin");
     expect(html).not.toContain("Close pin");
     expect(html).toContain("grid-cols-1");
@@ -56,6 +63,32 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");
     expect(html).not.toContain("placement indicates");
+  });
+
+  it("builds compact public-safe share text for a natal card", () => {
+    const moon = deriveNatalPins(context()).find((pin) => pin.title === "Moon in Aries");
+    expect(moon).toBeDefined();
+
+    const text = buildNatalCardShareText(moon!);
+
+    expect(text).toBe(
+      [
+        "Astro Lore",
+        "",
+        "Moon in Aries",
+        "Fast feelings. Zero patience for weird mixed signals.",
+        "",
+        "11th house",
+        "https://astro-lore.onrender.com",
+      ].join("\n")
+    );
+    expect(text).not.toMatch(/birth date|birth time|birth place|coordinates|full natal|2001|03:14|Exampleville|12\.345|-67\.89/i);
+  });
+
+  it("uses short success and failure feedback labels for card copy", () => {
+    expect(natalCardCopyButtonLabel("idle")).toBe("Copy");
+    expect(natalCardCopyButtonLabel("copied")).toBe("Copied");
+    expect(natalCardCopyButtonLabel("unavailable")).toBe("Copy failed");
   });
 
   it("hides rising and houses when birth time is unknown", () => {
@@ -90,5 +123,27 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("Rising");
     expect(html).not.toContain("Loud houses");
     expect(html).not.toContain("House</th>");
+
+    const sun = deriveNatalPins(
+      context({
+        user: { name: "T", birthTimeKnown: false, outputLanguage: "English" },
+        natal: {
+          sunSign: "Scorpio",
+          moonSign: "Aries",
+          risingSign: null,
+          housesKnown: false,
+          planets: [
+            { planet: "Sun", sign: "Scorpio", house: null, degreesInSign: 24 },
+            { planet: "Moon", sign: "Aries", house: null, degreesInSign: 3 },
+          ],
+        },
+        precision: {
+          birthTimeKnown: false,
+          housesReliable: false,
+          note: "Birth time is unknown.",
+        },
+      })
+    ).find((pin) => pin.title === "Sun in Scorpio");
+    expect(buildNatalCardShareText(sun!)).not.toMatch(/Rising|house|birth time|birth place|coordinates/i);
   });
 });

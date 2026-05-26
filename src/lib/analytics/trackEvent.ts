@@ -3,6 +3,7 @@ export type AnalyticsEventName =
   | "report_succeeded"
   | "report_failed"
   | "share_copied"
+  | "card_copied"
   | "pin_opened";
 
 type AnalyticsPayload = Record<string, string | boolean | undefined>;
@@ -26,6 +27,7 @@ const EVENT_FIELDS = {
   ],
   report_failed: ["provider", "errorCategory"],
   share_copied: ["method", "success"],
+  card_copied: ["cardType", "planet", "success"],
   pin_opened: ["pinType"],
 } as const satisfies Record<AnalyticsEventName, readonly string[]>;
 

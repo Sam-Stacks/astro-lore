@@ -52,6 +52,27 @@ describe("privacy-safe analytics events", () => {
     expect(eventText(event)).not.toMatch(privateValues);
   });
 
+  it("keeps card_copied payloads to card type, planet, and success", () => {
+    const event = buildAnalyticsEvent("card_copied", {
+      cardType: "natalPlacement",
+      planet: "Moon",
+      success: true,
+      copiedText: "Astro Lore\nMoon in Aries\nFast feelings. Zero patience for weird mixed signals.",
+      birthDate: "2001-04-05",
+      birthPlace: "Exampleville, EX",
+      coordinates: "12.345,-67.89",
+      house: "11th house",
+    });
+
+    expect(event.payload).toEqual({
+      cardType: "natalPlacement",
+      planet: "Moon",
+      success: true,
+    });
+    expect(eventText(event)).not.toMatch(privateValues);
+    expect(eventText(event)).not.toContain("11th house");
+  });
+
   it("keeps pin_opened payloads to pin type only", () => {
     const event = buildAnalyticsEvent("pin_opened", {
       pinType: "timing",

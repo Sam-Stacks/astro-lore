@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { AstrologyContext, PlanetName } from "@/lib/astro/types";
 import {
   deriveNatalPins,
@@ -9,6 +10,9 @@ import {
 } from "@/lib/lore/deriveNatalPins";
 import { formatHouse } from "@/lib/lore/deriveLorePins";
 import { trackEvent } from "@/lib/analytics/trackEvent";
+import { copyShareText } from "@/components/ShareChapterCard";
+
+const SITE_URL = "https://astro-lore.onrender.com";
 
 const GROUPS: readonly NatalPinGroup[] = [
   "Big Three",
@@ -131,56 +135,101 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
   );
 }
 
+type NatalCardCopyState = "idle" | "copied" | "unavailable";
+
 function NatalPinCard({ pin }: { pin: NatalPin }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [copyState, setCopyState] = useState<NatalCardCopyState>("idle");
+
+  async function handleCopy() {
+    const result = await copyShareText(buildNatalCardShareText(pin));
+    trackEvent("card_copied", {
+      cardType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
+      planet: pin.planet,
+      success: result.success,
+    });
+    setCopyState(result.success ? "copied" : "unavailable");
+    window.setTimeout(() => setCopyState("idle"), 1800);
+  }
+
   return (
-    <details
-      className={`group relative isolate min-h-[9rem] overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 open:col-span-full sm:p-4 ${pinShell(pin)}`}
+    <div
+      className={`relative isolate min-h-[9rem] overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 sm:p-4 ${isOpen ? "col-span-full" : ""} ${pinShell(pin)}`}
       data-natal-pin-type={pinType(pin)}
-      onToggle={(event) => {
-        if (event.currentTarget.open) {
-          trackEvent("pin_opened", {
-            pinType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
-          });
-        }
-      }}
     >
       <PinTexture />
-      <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-zinc-100">{pin.title}</p>
-            <p className="mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
-              {pin.shortLabel}
-            </p>
-          </div>
-          <span
-            aria-hidden="true"
-            className="grid h-8 min-w-8 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-2 text-[10px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
-          >
-            {pinGlyph(pin)}
-          </span>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {pin.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full border border-white/10 bg-white/[0.045] px-2 py-0.5 text-[10px] text-zinc-300">
-              {tag}
+      <details
+        className="group"
+        onToggle={(event) => {
+          const open = event.currentTarget.open;
+          setIsOpen(open);
+          if (open) {
+            trackEvent("pin_opened", {
+              pinType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
+            });
+          }
+        }}
+      >
+        <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 pr-2">
+              <p className="text-[11px] font-semibold text-zinc-100">{pin.title}</p>
+              <p className="mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
+                {pin.shortLabel}
+              </p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="grid h-8 min-w-8 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-2 text-[10px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
+            >
+              {pinGlyph(pin)}
             </span>
-          ))}
-        </div>
-        <span className="mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
-          <span className="group-open:hidden">Read more</span>
-          <span className="hidden group-open:inline">Close</span>
-          <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
-            ▾
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {pin.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="rounded-full border border-white/10 bg-white/[0.045] px-2 py-0.5 text-[10px] text-zinc-300">
+                {tag}
+              </span>
+            ))}
+          </div>
+          <span className="mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
+            <span className="group-open:hidden">Read more</span>
+            <span className="hidden group-open:inline">Close</span>
+            <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
+              ▾
+            </span>
           </span>
-        </span>
-      </summary>
-      <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
-        <p>{pin.detailText}</p>
-        <PlacementFacts pin={pin} />
-      </div>
-    </details>
+        </summary>
+        <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
+          <p>{pin.detailText}</p>
+          <PlacementFacts pin={pin} />
+        </div>
+      </details>
+      <button
+        type="button"
+        aria-label={`Copy ${pin.title}`}
+        onClick={() => void handleCopy()}
+        className="relative z-10 mt-3 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.055] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-300 shadow-inner shadow-white/5 transition hover:border-cyan-300/35 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
+      >
+        {natalCardCopyButtonLabel(copyState)}
+      </button>
+    </div>
   );
+}
+
+export function buildNatalCardShareText(pin: NatalPin) {
+  const lines = ["Astro Lore", "", pin.title, pin.shortLabel, ""];
+  if (typeof pin.house === "number") {
+    lines.push(formatHouse(pin.house));
+  }
+  lines.push(SITE_URL);
+  return lines.join("\n");
+}
+
+export function natalCardCopyButtonLabel(state: NatalCardCopyState) {
+  if (state === "copied") return "Copied";
+  if (state === "unavailable") return "Copy failed";
+  return "Copy";
 }
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {
