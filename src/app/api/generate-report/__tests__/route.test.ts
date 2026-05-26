@@ -142,6 +142,19 @@ function request() {
   });
 }
 
+function expectTimingHeaders(res: Response) {
+  for (const header of [
+    "x-astro-lore-total-ms",
+    "x-astro-lore-provider-ms",
+    "x-astro-lore-openai-ms",
+    "x-astro-lore-guard-ms",
+    "x-astro-lore-attempt-count",
+  ]) {
+    const value = res.headers.get(header);
+    expect(value, header).toMatch(/^\d+$/);
+  }
+}
+
 describe("POST /api/generate-report guard routing", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -180,6 +193,8 @@ describe("POST /api/generate-report guard routing", () => {
     expect(res.headers.get("x-astro-lore-fallback-reason")).toBe("none");
     expect(res.headers.get("x-astro-lore-pipeline")).toBe("openai_ok");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBe("1");
+    expect(res.headers.get("x-astro-lore-attempt-count")).toBe("2");
+    expectTimingHeaders(res);
   });
 
   it("still falls back when banned phrases fail after retry", async () => {
@@ -217,6 +232,8 @@ describe("POST /api/generate-report guard routing", () => {
     expect(res.headers.get("x-astro-lore-banned-phrases")).toBe("lean into");
     expect(res.headers.get("x-astro-lore-banned-fields")).toBe("sourceMaterial");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBeNull();
+    expect(res.headers.get("x-astro-lore-attempt-count")).toBe("2");
+    expectTimingHeaders(res);
   });
 
   it("still falls back when astrology facts fail after retry", async () => {
@@ -234,6 +251,7 @@ describe("POST /api/generate-report guard routing", () => {
     expect(res.headers.get("x-astro-lore-fallback-reason")).toBe("guard_checks_exhausted");
     expect(res.headers.get("x-astro-lore-last-guard")).toBe("fact");
     expect(res.headers.get("x-astro-lore-content-quality-warning")).toBeNull();
+    expectTimingHeaders(res);
   });
 
   it("normalizes technical breakdown facts before returning OpenAI copy", async () => {
@@ -265,6 +283,8 @@ describe("POST /api/generate-report guard routing", () => {
     expect(body.report.astrologyBreakdown.transit).toBe("Pluto square natal Ascendant");
     expect(body.report.astrologyBreakdown.aspectMeaning).toContain("A square is");
     expect(body.report.astrologyBreakdown.aspectMeaning).not.toContain("Conjunction means");
+    expect(res.headers.get("x-astro-lore-attempt-count")).toBe("1");
+    expectTimingHeaders(res);
     expect(mocks.astrologyFactGuard).toHaveBeenCalledWith(
       expect.objectContaining({
         astrologyBreakdown: expect.objectContaining({

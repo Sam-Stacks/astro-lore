@@ -209,7 +209,40 @@ function jsonResponse(
   });
 }
 
+type TimingMetrics = {
+  providerMs: number;
+  openAIMs: number;
+  guardMs: number;
+  attempts: number;
+};
+
+function nowMs() {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+function elapsedMs(startedAt: number) {
+  return Math.max(0, nowMs() - startedAt);
+}
+
+function timingHeaders(requestStartedAt: number, timings: TimingMetrics) {
+  return {
+    "x-astro-lore-total-ms": String(Math.round(elapsedMs(requestStartedAt))),
+    "x-astro-lore-provider-ms": String(Math.round(timings.providerMs)),
+    "x-astro-lore-openai-ms": String(Math.round(timings.openAIMs)),
+    "x-astro-lore-guard-ms": String(Math.round(timings.guardMs)),
+    "x-astro-lore-attempt-count": String(timings.attempts),
+  };
+}
+
 export async function POST(req: Request) {
+  const requestStartedAt = nowMs();
+  const timings: TimingMetrics = {
+    providerMs: 0,
+    openAIMs: 0,
+    guardMs: 0,
+    attempts: 0,
+  };
+
   let body: unknown;
   try {
     body = await req.json();
@@ -228,9 +261,11 @@ export async function POST(req: Request) {
   const { selectedTransitKey, ...providerBirthInput } = input;
 
   let context: AstrologyContext;
+  const providerStartedAt = nowMs();
   try {
     context = await getAstrologyContext(providerBirthInput as BirthFormInput);
   } catch (err) {
+    timings.providerMs = elapsedMs(providerStartedAt);
     const e = err as Error;
     const code =
       err instanceof ExternalAstrologyError
@@ -244,13 +279,14 @@ export async function POST(req: Request) {
         details: e.message,
         ...(code ? { code } : {}),
       },
-      { status: 502 }
+      { status: 502, headers: timingHeaders(requestStartedAt, timings) }
     );
   }
+  timings.providerMs = elapsedMs(providerStartedAt);
   if (context.rankedTransits.length === 0) {
     return NextResponse.json(
       { error: "No transits available for this chart" },
-      { status: 422 }
+      { status: 422, headers: timingHeaders(requestStartedAt, timings) }
     );
   }
   let selected: RankedTransit = context.rankedTransits[0]!;
@@ -263,7 +299,7 @@ export async function POST(req: Request) {
           error: "Unknown selectedTransitKey",
           details: keyWant,
         },
-        { status: 400 }
+        { status: 400, headers: timingHeaders(requestStartedAt, timings) }
       );
     }
     selected = found;
@@ -302,6 +338,7 @@ export async function POST(req: Request) {
     return jsonResponse(buildFallback(context, selected), {
       headers: {
         ...debugHeaders(),
+        ...timingHeaders(requestStartedAt, timings),
         "x-astro-lore-fallback-reason": fallbackReason,
       },
     });
@@ -324,14 +361,21 @@ export async function POST(req: Request) {
   let lastRepetitionReasons: string[] = [];
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    let openAIStartedAt: number | undefined;
     try {
+      timings.attempts = attempt + 1;
+      openAIStartedAt = nowMs();
       const result = normalizeGenerationResult(
         await generateAstroLoreReport(context, {
           retryReminder: lastReminder,
           selectedTransit: selected,
         })
       );
+      timings.openAIMs += elapsedMs(openAIStartedAt);
+      openAIStartedAt = undefined;
+      let guardStartedAt = nowMs();
       let check = checkAll(result, context);
+      timings.guardMs += elapsedMs(guardStartedAt);
 
       if (check.ok) {
         logPipeline({
@@ -349,6 +393,12 @@ export async function POST(req: Request) {
           repetitionCheck: "pass",
           astrologyFactGuard: "pass",
           fallbackReason: "none",
+          timingsMs: {
+            total: Math.round(elapsedMs(requestStartedAt)),
+            provider: Math.round(timings.providerMs),
+            openAI: Math.round(timings.openAIMs),
+            guard: Math.round(timings.guardMs),
+          },
         });
         const report = { ...result.report };
         report.isFallback = false;
@@ -363,6 +413,7 @@ export async function POST(req: Request) {
         return jsonResponse(payload, {
           headers: {
             ...debugHeaders(),
+            ...timingHeaders(requestStartedAt, timings),
             "x-astro-lore-fallback-reason": "none",
             "x-astro-lore-pipeline": "openai_ok",
           },
@@ -370,7 +421,9 @@ export async function POST(req: Request) {
       }
 
       if (!check.ok && check.failed === "contentQuality") {
+        guardStartedAt = nowMs();
         const hardCheck = checkAll(result, context, { skipContentQuality: true });
+        timings.guardMs += elapsedMs(guardStartedAt);
         if (!hardCheck.ok) {
           check = hardCheck;
         } else if (attempt === 1) {
@@ -398,6 +451,12 @@ export async function POST(req: Request) {
             guardFailed: "contentQuality",
             contentQualityReasons: check.contentQualityReasons,
             contentQualityWarning: true,
+            timingsMs: {
+              total: Math.round(elapsedMs(requestStartedAt)),
+              provider: Math.round(timings.providerMs),
+              openAI: Math.round(timings.openAIMs),
+              guard: Math.round(timings.guardMs),
+            },
           });
           const report = { ...result.report };
           report.isFallback = false;
@@ -412,6 +471,7 @@ export async function POST(req: Request) {
           return jsonResponse(payload, {
             headers: {
               ...debugHeaders(),
+              ...timingHeaders(requestStartedAt, timings),
               "x-astro-lore-fallback-reason": "none",
               "x-astro-lore-pipeline": "openai_ok",
               "x-astro-lore-content-quality-warning": "1",
@@ -527,9 +587,18 @@ export async function POST(req: Request) {
           ? { repetitionReasons: check.repetitionReasons }
           : {}),
         reminderPreview: redactSecrets(check.reminder).slice(0, 240),
+        timingsMs: {
+          total: Math.round(elapsedMs(requestStartedAt)),
+          provider: Math.round(timings.providerMs),
+          openAI: Math.round(timings.openAIMs),
+          guard: Math.round(timings.guardMs),
+        },
       });
       lastReminder = check.reminder;
     } catch (err) {
+      if (openAIStartedAt !== undefined) {
+        timings.openAIMs += elapsedMs(openAIStartedAt);
+      }
       const raw = (err as Error).message;
       const safe = redactSecrets(raw).slice(0, 400);
       const errorClass = classifyOpenAIErrorMessage(raw);
@@ -551,11 +620,18 @@ export async function POST(req: Request) {
         fallbackReason,
         openAIErrorClass: errorClass,
         openAIErrorMessage: safe,
+        timingsMs: {
+          total: Math.round(elapsedMs(requestStartedAt)),
+          provider: Math.round(timings.providerMs),
+          openAI: Math.round(timings.openAIMs),
+          guard: Math.round(timings.guardMs),
+        },
       });
       console.error("[generate-report] OpenAI call failed:", safe);
       return jsonResponse(buildFallback(context, selected), {
         headers: {
           ...debugHeaders(),
+          ...timingHeaders(requestStartedAt, timings),
           "x-astro-lore-fallback-reason": fallbackReason,
           "x-astro-lore-openai-error-class": errorClass,
         },
@@ -588,6 +664,12 @@ export async function POST(req: Request) {
       ? { contentQualityReasonsLast: lastContentQualityReasons }
       : {}),
     ...(lastRepetitionReasons.length > 0 ? { repetitionReasonsLast: lastRepetitionReasons } : {}),
+    timingsMs: {
+      total: Math.round(elapsedMs(requestStartedAt)),
+      provider: Math.round(timings.providerMs),
+      openAI: Math.round(timings.openAIMs),
+      guard: Math.round(timings.guardMs),
+    },
   });
   const bannedDebugHeaders =
     lastGuardFailure === "banned"
@@ -603,6 +685,7 @@ export async function POST(req: Request) {
   return jsonResponse(buildFallback(context, selected), {
     headers: {
       ...debugHeaders(),
+      ...timingHeaders(requestStartedAt, timings),
       "x-astro-lore-fallback-reason": fallbackReason,
       "x-astro-lore-last-guard": lastGuardFailure ?? "unknown",
       ...bannedDebugHeaders,

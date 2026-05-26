@@ -29,6 +29,18 @@ function pythonCmd(): string {
   return process.env.SKYFIELD_PYTHON?.trim() || "python3";
 }
 
+function nowMs() {
+  return Date.now();
+}
+
+function elapsedMs(startedAt: number) {
+  return Math.max(0, nowMs() - startedAt);
+}
+
+function logSkyfieldTiming(payload: Record<string, unknown>) {
+  console.info(`[astro-lore:skyfield-timing] ${JSON.stringify(payload)}`);
+}
+
 function mapResolveLocationError(e: unknown): never {
   if (e instanceof SkyfieldAstrologyError) throw e;
   const m = e instanceof Error ? e.message : String(e);
@@ -73,12 +85,24 @@ async function runSkyfield(payload: Record<string, unknown>): Promise<{ stdout: 
 export const skyfieldProvider: AstrologyProvider = {
   name: "skyfield",
   async fetchContext(input: BirthFormInput): Promise<AstrologyContext> {
+    const totalStartedAt = nowMs();
+    let locationMs = 0;
+    let pythonMs = 0;
+    let normalizeMs = 0;
     let resolution: Awaited<ReturnType<typeof resolveSkyfieldBirthLocation>>;
+    const locationStartedAt = nowMs();
     try {
       resolution = await resolveSkyfieldBirthLocation(input);
     } catch (e) {
+      locationMs = elapsedMs(locationStartedAt);
+      logSkyfieldTiming({
+        status: "location_failed",
+        locationMs: Math.round(locationMs),
+        totalMs: Math.round(elapsedMs(totalStartedAt)),
+      });
       mapResolveLocationError(e);
     }
+    locationMs = elapsedMs(locationStartedAt);
     const { geo, tz } = resolution;
 
     const birthTimeKnown = !input.birthTimeUnknown;
@@ -97,9 +121,20 @@ export const skyfieldProvider: AstrologyProvider = {
       nowUtcIso: new Date().toISOString(),
     };
 
+    const pythonStartedAt = nowMs();
     const { stdout, stderr, code } = await runSkyfield(payload);
+    pythonMs = elapsedMs(pythonStartedAt);
     if (code !== 0) {
       const mapped = skyfieldPythonExitToCode(code, stderr);
+      logSkyfieldTiming({
+        status: "python_failed",
+        locationMs: Math.round(locationMs),
+        pythonMs: Math.round(pythonMs),
+        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        skippedGeocode: resolution.skippedGeocode,
+        skippedTimezoneApi: resolution.skippedTimezoneApi,
+        code: mapped,
+      });
       throw new SkyfieldAstrologyError(
         stderr.trim() || `Skyfield process exited with code ${code}`,
         mapped
@@ -109,19 +144,48 @@ export const skyfieldProvider: AstrologyProvider = {
     try {
       parsed = JSON.parse(stdout.trim());
     } catch {
+      logSkyfieldTiming({
+        status: "parse_failed",
+        locationMs: Math.round(locationMs),
+        pythonMs: Math.round(pythonMs),
+        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        skippedGeocode: resolution.skippedGeocode,
+        skippedTimezoneApi: resolution.skippedTimezoneApi,
+      });
       throw new SkyfieldAstrologyError(
         `Invalid JSON from skyfield-context.py: ${stdout.slice(0, 200)}`,
         "SKYFIELD_OUTPUT_INVALID"
       );
     }
     try {
+      const normalizeStartedAt = nowMs();
       const rankLimit = (() => {
         const n = Number(process.env.SKYFIELD_RANK_LIMIT);
         return Number.isFinite(n) ? Math.min(50, Math.max(1, Math.floor(n))) : 3;
       })();
-      return normalizeSkyfieldContext(parsed, input, { rankLimit });
+      const context = normalizeSkyfieldContext(parsed, input, { rankLimit });
+      normalizeMs = elapsedMs(normalizeStartedAt);
+      logSkyfieldTiming({
+        status: "ok",
+        locationMs: Math.round(locationMs),
+        pythonMs: Math.round(pythonMs),
+        normalizeMs: Math.round(normalizeMs),
+        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        skippedGeocode: resolution.skippedGeocode,
+        skippedTimezoneApi: resolution.skippedTimezoneApi,
+      });
+      return context;
     } catch (e) {
       const msg = (e as Error).message;
+      logSkyfieldTiming({
+        status: "normalize_failed",
+        locationMs: Math.round(locationMs),
+        pythonMs: Math.round(pythonMs),
+        normalizeMs: Math.round(normalizeMs),
+        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        skippedGeocode: resolution.skippedGeocode,
+        skippedTimezoneApi: resolution.skippedTimezoneApi,
+      });
       if (msg.includes("SKYFIELD_NO_TRANSITS_FOUND")) {
         throw new SkyfieldAstrologyError(msg, "SKYFIELD_NO_TRANSITS_FOUND");
       }
