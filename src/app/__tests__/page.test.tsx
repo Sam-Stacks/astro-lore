@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import Home from "@/app/page";
+
+describe("Home landing copy", () => {
+  it("frames Astro Lore as chart-first instead of transit-first", () => {
+    const html = renderToStaticMarkup(<Home />);
+
+    expect(html).toContain("Your birth chart, translated.");
+    expect(html).toContain("Build your chart first. Then check what today is activating.");
+    expect(html).toContain("Start with Your Chart. Today uses the current sky after that.");
+    expect(html).toContain("Build my chart");
+
+    expect(html).not.toContain("One transit at a time");
+    expect(html).not.toContain("Read my chapter");
+    expect(html).not.toContain("Get your chapter");
+    expect(html.toLowerCase()).not.toContain("chapter");
+  });
+});
