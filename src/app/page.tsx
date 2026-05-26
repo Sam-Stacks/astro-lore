@@ -98,10 +98,10 @@ export default function Home() {
             Astro Lore
           </p>
           <h1 className="mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">
-            Real astrology in. A read that sounds like you out.
+            Your birth chart, translated.
           </h1>
           <p className="mt-4 text-balance text-base text-zinc-400">
-            One transit at a time. Specific, behavioral, screenshot-worthy. No vague horoscope filler.
+            Build your chart first. Then check what today is activating.
           </p>
         </div>
       ) : null}

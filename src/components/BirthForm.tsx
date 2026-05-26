@@ -78,7 +78,7 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
         Enter your birth details
       </h2>
       <p className="mt-2 text-sm text-zinc-400">
-        Build your chart first. Today uses the current sky after that.
+        Start with Your Chart. Today uses the current sky after that.
       </p>
 
       <div className="mt-6 space-y-4">
