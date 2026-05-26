@@ -48,7 +48,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
           onKeyDown={handleTabKeyDown}
           className={tabClass(mode === "chart")}
         >
-          My Chart
+          Your Chart
         </button>
         <button
           id="today-tab"

@@ -81,9 +81,10 @@ describe("ReportView", () => {
     expect(html).toContain('aria-selected="false"');
     expect(html).toContain('aria-controls="my-chart-panel"');
     expect(html).toContain('aria-controls="today-panel"');
-    expect(html).toContain(">My Chart</button>");
+    expect(html).toContain(">Your Chart</button>");
     expect(html).toContain(">Today</button>");
     expect(html).toContain("Your Chart");
+    expect(html).not.toContain(">My Chart</button>");
     expect(html).not.toContain("Today’s Activations</button>");
     expect(html).not.toContain("Natal Chart Report");
     expect(html).toContain("Sun in Scorpio");

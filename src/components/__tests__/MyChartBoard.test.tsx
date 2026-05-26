@@ -23,6 +23,7 @@ function context(overrides: Partial<AstrologyContext> = {}): AstrologyContext {
         { planet: "Mercury", sign: "Sagittarius", house: 7, degreesInSign: 2 },
         { planet: "Venus", sign: "Libra", house: 5, degreesInSign: 28 },
         { planet: "Mars", sign: "Scorpio", house: 6, degreesInSign: 19 },
+        { planet: "Jupiter", sign: "Virgo", house: 4, degreesInSign: 11 },
         { planet: "Saturn", sign: "Aquarius", house: 9, degreesInSign: 1 },
         { planet: "Pluto", sign: "Scorpio", house: 6, degreesInSign: 20 },
       ],
@@ -40,6 +41,9 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("Your Chart");
     expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
+    expect(html).not.toContain(">My Chart<");
+    expect(html).not.toContain(">mc<");
+    expect(html).not.toContain(">chart</span>");
     expect(html).not.toContain("Natal Chart Report");
     expect(html).not.toContain("the placements underneath today’s activations");
     expect(html).toContain("Big Three");
@@ -55,8 +59,12 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Read more");
     expect(html).toContain("Close");
     expect(html).toContain("Copy");
-    expect(html).toContain("aria-label=\"Copy Moon in Aries\"");
+    expect(html).toContain("aria-label=\"Copy card text for Moon in Aries\"");
     expect(html).toContain("data-card-copy=\"closed\"");
+    expect(html).toContain("border-sky-300/12");
+    expect(html).toContain("border-orange-300/10");
+    expect(html).toContain("border-lime-300/10");
+    expect(html).toContain("border-yellow-200/10");
     expect(html).not.toContain("Open pin");
     expect(html).not.toContain("Close pin");
     expect(html).toContain("grid-cols-1");
@@ -107,8 +115,8 @@ describe("MyChartBoard", () => {
     expect(natalCardCopyButtonLabel("idle")).toBe("Copy");
     expect(natalCardCopyButtonLabel("copied")).toBe("Copied");
     expect(natalCardCopyButtonLabel("unavailable")).toBe("Copy failed");
-    expect(natalCardCopyAriaLabel(moon, "idle")).toBe("Copy Moon in Aries");
-    expect(natalCardCopyAriaLabel(moon, "copied")).toBe("Copied Moon in Aries");
+    expect(natalCardCopyAriaLabel(moon, "idle")).toBe("Copy card text for Moon in Aries");
+    expect(natalCardCopyAriaLabel(moon, "copied")).toBe("Copied card text for Moon in Aries");
     expect(natalCardCopyAriaLabel(moon, "unavailable")).toBe("Copy failed for Moon in Aries");
   });
 

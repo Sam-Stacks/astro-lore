@@ -48,24 +48,11 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
   return (
     <article className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.11),transparent_32%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.13),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">
       <header className="mb-4 space-y-3 px-1 pt-1">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-zinc-50">
-              <span
-                aria-hidden="true"
-                className="grid h-6 w-6 place-items-center rounded-full border border-cyan-200/30 bg-cyan-300/15 text-[11px] text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.18)]"
-              >
-                mc
-              </span>
-              Your Chart
-            </p>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300/80">
-              Your fixed chart. For what’s moving today, switch to Today.
-            </p>
-          </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-400">
-            chart
-          </span>
+        <div>
+          <p className="text-sm font-semibold tracking-tight text-zinc-50">Your Chart</p>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300/80">
+            Your fixed chart. For what’s moving today, switch to Today.
+          </p>
         </div>
         {precisionNote ? (
           <p className="rounded-2xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-sm leading-relaxed text-amber-100/90">
@@ -79,19 +66,20 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
           const groupPins = pins.filter((pin) => pin.group === group);
           if (groupPins.length === 0) return null;
           const id = sectionId(group);
+          const isBigThree = group === "Big Three";
           return (
-            <section key={group} aria-labelledby={id} className="space-y-2.5">
+            <section key={group} aria-labelledby={id} className={sectionClass(group)}>
               <div className="flex items-center justify-between gap-3 px-1">
-                <h2 id={id} className="text-xs font-semibold tracking-wide text-zinc-400">
+                <h2 id={id} className={sectionHeadingClass(group)}>
                   {groupLabel(group)}
                 </h2>
                 <span className="text-[11px] text-zinc-500">
                   {groupPins.length} {groupPins.length === 1 ? "card" : "cards"}
                 </span>
               </div>
-              <div className="grid grid-cols-1 items-start gap-2.5 min-[400px]:grid-cols-2 sm:gap-3">
+              <div className={pinGridClass(group)}>
                 {groupPins.map((pin) => (
-                  <NatalPinCard key={pin.id} pin={pin} />
+                  <NatalPinCard key={pin.id} pin={pin} featured={isBigThree} />
                 ))}
               </div>
             </section>
@@ -137,7 +125,7 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
 
 type NatalCardCopyState = "idle" | "copied" | "unavailable";
 
-function NatalPinCard({ pin }: { pin: NatalPin }) {
+function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [copyState, setCopyState] = useState<NatalCardCopyState>("idle");
 
@@ -154,7 +142,7 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
 
   return (
     <div
-      className={`relative isolate min-h-[9rem] overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 sm:p-4 ${isOpen ? "col-span-full" : ""} ${pinShell(pin)}`}
+      className={`relative isolate overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 sm:p-4 ${featured ? "min-h-[10rem] shadow-xl shadow-black/20" : "min-h-[9rem]"} ${isOpen ? "col-span-full" : ""} ${pinShell(pin)} ${elementAccentClass(pin)}`}
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
@@ -166,7 +154,7 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
           event.stopPropagation();
           void handleCopy();
         }}
-        className="absolute right-3 top-3 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border border-cyan-200/25 bg-cyan-200/12 px-2.5 text-[10px] font-semibold tracking-wide text-cyan-50 shadow-lg shadow-cyan-950/20 transition hover:border-cyan-100/45 hover:bg-cyan-200/18 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
+        className="absolute right-3 top-3 z-20 inline-flex min-h-7 items-center gap-1 rounded-full border border-white/12 bg-black/15 px-2 text-[10px] font-medium tracking-wide text-zinc-300 shadow-sm shadow-black/10 backdrop-blur-sm transition hover:border-cyan-200/35 hover:bg-cyan-200/10 hover:text-cyan-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
       >
         <span aria-hidden="true">⧉</span>
         <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
@@ -240,9 +228,9 @@ export function natalCardCopyButtonLabel(state: NatalCardCopyState) {
 }
 
 export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState) {
-  if (state === "copied") return `Copied ${pin.title}`;
+  if (state === "copied") return `Copied card text for ${pin.title}`;
   if (state === "unavailable") return `Copy failed for ${pin.title}`;
-  return `Copy ${pin.title}`;
+  return `Copy card text for ${pin.title}`;
 }
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {
@@ -281,6 +269,32 @@ function pinShell(pin: NatalPin) {
   return "border-amber-200/15 bg-[radial-gradient(circle_at_85%_5%,rgba(250,204,21,0.10),transparent_34%),rgba(17,15,18,0.80)]";
 }
 
+function elementAccentClass(pin: NatalPin) {
+  const element = signElement(pin.sign);
+  if (element === "fire") {
+    return "shadow-orange-950/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-[1.35rem] before:border before:border-orange-300/10";
+  }
+  if (element === "earth") {
+    return "shadow-emerald-950/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-[1.35rem] before:border before:border-lime-300/10";
+  }
+  if (element === "air") {
+    return "shadow-violet-950/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-[1.35rem] before:border before:border-yellow-200/10";
+  }
+  if (element === "water") {
+    return "shadow-cyan-950/20 before:pointer-events-none before:absolute before:inset-0 before:rounded-[1.35rem] before:border before:border-sky-300/12";
+  }
+  return "";
+}
+
+function signElement(sign?: string | null): "fire" | "earth" | "air" | "water" | null {
+  if (!sign) return null;
+  if (["Aries", "Leo", "Sagittarius"].includes(sign)) return "fire";
+  if (["Taurus", "Virgo", "Capricorn"].includes(sign)) return "earth";
+  if (["Gemini", "Libra", "Aquarius"].includes(sign)) return "air";
+  if (["Cancer", "Scorpio", "Pisces"].includes(sign)) return "water";
+  return null;
+}
+
 function pinGlyph(pin: NatalPin) {
   if (pin.visualVariant === "rising") return "ASC";
   if (pin.visualVariant === "house") return "H";
@@ -290,6 +304,26 @@ function pinGlyph(pin: NatalPin) {
 function groupLabel(group: NatalPinGroup) {
   if (group === "House Emphasis") return "Loud houses";
   return group;
+}
+
+function sectionClass(group: NatalPinGroup) {
+  if (group === "Big Three") {
+    return "space-y-3 rounded-[1.6rem] border border-white/10 bg-white/[0.025] p-2.5 shadow-inner shadow-white/5";
+  }
+  return "space-y-2.5";
+}
+
+function sectionHeadingClass(group: NatalPinGroup) {
+  if (group === "Big Three") {
+    return "text-sm font-semibold tracking-tight text-zinc-100";
+  }
+  return "text-xs font-semibold tracking-wide text-zinc-400";
+}
+
+function pinGridClass(group: NatalPinGroup) {
+  const base = "grid grid-cols-1 items-start gap-2.5 min-[400px]:grid-cols-2 sm:gap-3";
+  if (group === "Big Three") return `${base} sm:gap-3.5`;
+  return base;
 }
 
 function pinType(pin: NatalPin) {
