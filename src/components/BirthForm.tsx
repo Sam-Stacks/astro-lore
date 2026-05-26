@@ -75,10 +75,10 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
       className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-xl backdrop-blur-sm sm:p-8"
     >
       <h2 className="text-2xl font-semibold tracking-tight text-zinc-50">
-        Get your chapter
+        Enter your birth details
       </h2>
       <p className="mt-2 text-sm text-zinc-400">
-        Real astrology facts in. A read that sounds like you out.
+        Build your chart first. Today uses the current sky after that.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -166,7 +166,7 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
         disabled={disabled}
         className="mt-6 w-full rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-5 py-3 text-base font-semibold text-white shadow-lg shadow-fuchsia-500/20 transition hover:from-purple-400 hover:to-fuchsia-400 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {disabled ? "Reading the sky…" : "Read my chapter"}
+        {disabled ? "Building your chart…" : "Build my chart"}
       </button>
     </form>
   );

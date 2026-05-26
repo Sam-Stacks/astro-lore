@@ -16,18 +16,18 @@ const baseTiming = (): RankedTransitTiming => ({
 });
 
 describe("TimingSummary", () => {
-  it("renders chapter arc when activeFrom and activeTo exist", () => {
+  it("renders timing window when activeFrom and activeTo exist", () => {
     const html = renderToStaticMarkup(<TimingSummary timing={baseTiming()} />);
-    expect(html).toContain("Chapter arc");
+    expect(html).toContain("Timing window");
     expect(html).toContain("Mar 1, 2026");
     expect(html).toContain("Apr 15, 2027");
     expect(html).toContain("→");
     expect(html).toContain("More timing details");
     expect(html).toContain("<details");
     const orbIdx = html.indexOf("Orb used");
-    const chapterIdx = html.indexOf("Chapter arc");
-    expect(chapterIdx).toBeGreaterThanOrEqual(0);
-    expect(orbIdx).toBeGreaterThan(chapterIdx);
+    const timingIdx = html.indexOf("Timing window");
+    expect(timingIdx).toBeGreaterThanOrEqual(0);
+    expect(orbIdx).toBeGreaterThan(timingIdx);
   });
 
   it("renders plot points when peakWindows are provided", () => {
@@ -57,7 +57,8 @@ describe("TimingSummary", () => {
       <TimingSummary timing={{ ...baseTiming(), isLongWave: true }} />
     );
     expect(long).toContain("not the same intensity every day");
-    expect(long).toContain("full window");
+    expect(long).toContain("full span");
+    expect(long).not.toContain("chapter arc");
 
     const short = renderToStaticMarkup(
       <TimingSummary timing={{ ...baseTiming(), isLongWave: false }} />
@@ -74,12 +75,12 @@ describe("TimingSummary", () => {
 });
 
 describe("ReportView timing wiring", () => {
-  it("keeps the LoreBoard timing receipt conditional on selectedTransit.timing", async () => {
+  it("keeps the LoreBoard timing note conditional on selectedTransit.timing", async () => {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
     const src = await fs.readFile(path.join(process.cwd(), "src/components/LoreBoard.tsx"), "utf8");
     expect(src).toMatch(/selectedTransit\.timing\s*\?/);
-    expect(src).toMatch(/TimingReceipt/);
-    expect(src).toContain("astrology-receipt");
+    expect(src).toMatch(/TimingNote/);
+    expect(src).toContain("Astrology note");
   });
 });

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { RankedTransit, RankedTransitTiming } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
 import { trackEvent } from "@/lib/analytics/trackEvent";
+import { cleanStoryLanguage } from "@/lib/lore/displayLanguage";
 
 const SITE_URL = "https://astro-lore.onrender.com";
 
@@ -43,10 +44,10 @@ export function ShareChapterCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-wider text-fuchsia-300/80">
-            Share this chapter
+            Share this read
           </p>
           <h2 className="text-xl font-semibold leading-tight text-zinc-50 sm:text-2xl">
-            {report.chapterTitle}
+            {cleanStoryLanguage(report.chapterTitle)}
           </h2>
         </div>
         <button
@@ -66,7 +67,7 @@ export function ShareChapterCard({
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
           Astro Lore
         </p>
-        <p className="text-base leading-snug text-zinc-100">{shortenSummary(report.oneLineSummary)}</p>
+        <p className="text-base leading-snug text-zinc-100">{shortenSummary(cleanStoryLanguage(report.oneLineSummary))}</p>
         <div className="flex flex-wrap gap-2 text-xs text-zinc-300">
           <span className="rounded-full border border-zinc-700/80 bg-zinc-900/80 px-3 py-1">
             {transitLabel}
@@ -93,9 +94,9 @@ export function buildShareText({
   selectedTransit: RankedTransit;
 }) {
   const lines = [
-    `Astro Lore: ${report.chapterTitle}`,
+    `Astro Lore: ${cleanStoryLanguage(report.chapterTitle)}`,
     "",
-    shortenSummary(report.oneLineSummary),
+    shortenSummary(cleanStoryLanguage(report.oneLineSummary)),
     "",
     `Transit: ${formatTransitLabel(selectedTransit)}`,
     `Intensity: ${report.intensity}/10`,

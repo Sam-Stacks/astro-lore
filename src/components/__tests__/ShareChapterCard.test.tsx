@@ -68,7 +68,7 @@ describe("ShareChapterCard", () => {
   it("builds public-safe share text without birth data or raw chart details", () => {
     const text = buildShareText({ report, selectedTransit: transit });
 
-    expect(text).toContain("Astro Lore: The Friendship Fog Chapter");
+    expect(text).toContain("Astro Lore: The Friendship Fog Activation");
     expect(text).toContain("Transit: Neptune conjunct Moon");
     expect(text).toContain("Intensity: 8/10");
     expect(text).toContain("astro-lore.onrender.com");
@@ -82,8 +82,8 @@ describe("ShareChapterCard", () => {
       <ShareChapterCard report={report} selectedTransit={transit} />
     );
 
-    expect(html).toContain("Share this chapter");
-    expect(html).toContain("The Friendship Fog Chapter");
+    expect(html).toContain("Share this read");
+    expect(html).toContain("The Friendship Fog Activation");
     expect(html).toContain("Neptune conjunct Moon");
     expect(html).toContain("Intensity 8/10");
     expect(html).toContain("Copy share text");
