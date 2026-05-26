@@ -158,6 +158,19 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
+      <button
+        type="button"
+        aria-label={natalCardCopyAriaLabel(pin, copyState)}
+        data-card-copy="closed"
+        onClick={(event) => {
+          event.stopPropagation();
+          void handleCopy();
+        }}
+        className="absolute right-3 top-3 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border border-cyan-200/25 bg-cyan-200/12 px-2.5 text-[10px] font-semibold tracking-wide text-cyan-50 shadow-lg shadow-cyan-950/20 transition hover:border-cyan-100/45 hover:bg-cyan-200/18 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
+      >
+        <span aria-hidden="true">⧉</span>
+        <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
+      </button>
       <details
         className="group"
         onToggle={(event) => {
@@ -170,20 +183,22 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
           }
         }}
       >
-        <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
+        <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] pr-16 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pr-2">
-              <p className="text-[11px] font-semibold text-zinc-100">{pin.title}</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-100">
+                <span
+                  aria-hidden="true"
+                  className="grid h-5 min-w-5 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-1.5 text-[9px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
+                >
+                  {pinGlyph(pin)}
+                </span>
+                <span>{pin.title}</span>
+              </p>
               <p className="mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
                 {pin.shortLabel}
               </p>
             </div>
-            <span
-              aria-hidden="true"
-              className="grid h-8 min-w-8 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-2 text-[10px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
-            >
-              {pinGlyph(pin)}
-            </span>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5">
             {pin.tags.slice(0, 3).map((tag) => (
@@ -205,14 +220,6 @@ function NatalPinCard({ pin }: { pin: NatalPin }) {
           <PlacementFacts pin={pin} />
         </div>
       </details>
-      <button
-        type="button"
-        aria-label={`Copy ${pin.title}`}
-        onClick={() => void handleCopy()}
-        className="relative z-10 mt-3 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.055] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-300 shadow-inner shadow-white/5 transition hover:border-cyan-300/35 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
-      >
-        {natalCardCopyButtonLabel(copyState)}
-      </button>
     </div>
   );
 }
@@ -230,6 +237,12 @@ export function natalCardCopyButtonLabel(state: NatalCardCopyState) {
   if (state === "copied") return "Copied";
   if (state === "unavailable") return "Copy failed";
   return "Copy";
+}
+
+export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState) {
+  if (state === "copied") return `Copied ${pin.title}`;
+  if (state === "unavailable") return `Copy failed for ${pin.title}`;
+  return `Copy ${pin.title}`;
 }
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {

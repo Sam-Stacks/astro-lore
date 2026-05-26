@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   buildNatalCardShareText,
   MyChartBoard,
+  natalCardCopyAriaLabel,
   natalCardCopyButtonLabel,
 } from "@/components/MyChartBoard";
 import type { AstrologyContext } from "@/lib/astro/types";
@@ -55,6 +56,7 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Close");
     expect(html).toContain("Copy");
     expect(html).toContain("aria-label=\"Copy Moon in Aries\"");
+    expect(html).toContain("data-card-copy=\"closed\"");
     expect(html).not.toContain("Open pin");
     expect(html).not.toContain("Close pin");
     expect(html).toContain("grid-cols-1");
@@ -63,6 +65,20 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");
     expect(html).not.toContain("placement indicates");
+  });
+
+  it("keeps copy visible on closed card faces outside disclosure controls", () => {
+    const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
+    const pins = deriveNatalPins(context());
+    const copyButtons = html.match(/data-card-copy="closed"/g) ?? [];
+    const firstCopy = html.indexOf('data-card-copy="closed"');
+    const firstDetails = html.indexOf("<details");
+    const firstSummary = html.indexOf("<summary");
+
+    expect(copyButtons).toHaveLength(pins.length);
+    expect(firstCopy).toBeGreaterThan(-1);
+    expect(firstCopy).toBeLessThan(firstDetails);
+    expect(firstCopy).toBeLessThan(firstSummary);
   });
 
   it("builds compact public-safe share text for a natal card", () => {
@@ -86,9 +102,14 @@ describe("MyChartBoard", () => {
   });
 
   it("uses short success and failure feedback labels for card copy", () => {
+    const moon = deriveNatalPins(context()).find((pin) => pin.title === "Moon in Aries")!;
+
     expect(natalCardCopyButtonLabel("idle")).toBe("Copy");
     expect(natalCardCopyButtonLabel("copied")).toBe("Copied");
     expect(natalCardCopyButtonLabel("unavailable")).toBe("Copy failed");
+    expect(natalCardCopyAriaLabel(moon, "idle")).toBe("Copy Moon in Aries");
+    expect(natalCardCopyAriaLabel(moon, "copied")).toBe("Copied Moon in Aries");
+    expect(natalCardCopyAriaLabel(moon, "unavailable")).toBe("Copy failed for Moon in Aries");
   });
 
   it("hides rising and houses when birth time is unknown", () => {
