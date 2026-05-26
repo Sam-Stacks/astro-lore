@@ -49,12 +49,12 @@ export function TimingSummary({ timing }: TimingSummaryProps) {
       <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">Timing</h2>
       {timing.isLongWave ? (
         <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-          This is not the same intensity every day. The chapter arc shows the full window. Plot points are when
+          This is not the same intensity every day. The timing window shows the full span. Plot points are when
           it may feel the loudest.
         </p>
       ) : null}
       <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SummaryRow label="Chapter arc" value={broadLine} />
+        <SummaryRow label="Timing window" value={broadLine} />
         {wavesLine ? <SummaryRow label="Plot points" value={wavesLine} /> : null}
         {exactLine ? <SummaryRow label="Exact hits" value={exactLine} /> : null}
       </dl>

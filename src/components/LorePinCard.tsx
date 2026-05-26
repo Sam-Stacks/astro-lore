@@ -59,8 +59,8 @@ export function LorePinCard({ pin, children, defaultOpen = false }: LorePinCardP
       <summary className="relative z-10 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
         <PinHeader pin={pin} />
         <span className="mt-3 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 shadow-inner shadow-white/5 transition group-open:border-fuchsia-300/35 group-open:text-fuchsia-100">
-          <span className="group-open:hidden">Open file</span>
-          <span className="hidden group-open:inline">Close file</span>
+          <span className="group-open:hidden">Read more</span>
+          <span className="hidden group-open:inline">Close</span>
         </span>
       </summary>
       <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
@@ -134,9 +134,9 @@ function ArtifactPreview({ pin }: { pin: LorePin }) {
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3 shadow-inner shadow-white/5">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-fuchsia-100/55">
-            live transit
+            current sky
           </p>
-          <p className="mt-2 truncate text-sm font-semibold text-zinc-50">{pin.tags?.[0] ?? "current chapter"}</p>
+          <p className="mt-2 truncate text-sm font-semibold text-zinc-50">{pin.tags?.[0] ?? "active transit"}</p>
         </div>
         <div className="grid h-14 w-14 place-items-center rounded-full border border-fuchsia-200/25 bg-[radial-gradient(circle,rgba(217,70,239,0.34),rgba(34,211,238,0.08)_52%,transparent_54%)]">
           <span className="h-2.5 w-2.5 rounded-full bg-fuchsia-100 shadow-[0_0_18px_rgba(244,114,182,0.8)]" />
@@ -163,7 +163,7 @@ function ArtifactPreview({ pin }: { pin: LorePin }) {
   if (pin.visualVariant === "timeline") {
     return (
       <div className="group-open:hidden mt-3 rounded-2xl border border-cyan-200/15 bg-cyan-950/15 p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-100/55">chapter arc</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-100/55">timing window</p>
         <div aria-label="Mini timing timeline" className="relative mt-4 h-8">
           <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-cyan-200/25 via-fuchsia-200/55 to-cyan-200/25" />
           {[12, 42, 70, 88].map((left, index) => (
@@ -185,7 +185,7 @@ function ArtifactPreview({ pin }: { pin: LorePin }) {
     const last = words.at(-1) ?? "target";
     return (
       <div className="group-open:hidden mt-3 rounded-xl border border-zinc-700/70 bg-zinc-100/[0.94] p-3 font-mono text-zinc-950 shadow-lg shadow-black/20">
-        <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-zinc-500">proof slip</p>
+        <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-zinc-500">sky note</p>
         <div className="mt-2 grid gap-1 text-[0.72rem] leading-tight">
           <ReceiptPreviewRow label="sky" value={first} />
           <ReceiptPreviewRow label="aspect" value={aspect} />
@@ -198,7 +198,7 @@ function ArtifactPreview({ pin }: { pin: LorePin }) {
     const sourceParts = pin.shortText.split(" · ").slice(0, 3);
     return (
       <div className="group-open:hidden mt-3 rounded-2xl border border-violet-200/15 bg-violet-950/20 p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-100/55">source stack</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-100/55">chart base</p>
         <div className="mt-2 grid gap-1.5">
           {sourceParts.map((part) => (
             <span key={part} className="rounded-lg border border-white/10 bg-white/[0.055] px-2 py-1 text-[0.72rem] font-semibold text-zinc-100">
@@ -449,17 +449,24 @@ function pinMeta(pin: LorePin) {
   };
   return {
     index: indexById[pin.id] ?? "X",
-    label: pin.type === "share" ? "card back" : pin.type.replace(/[A-Z]/g, " $&").toLowerCase(),
+    label:
+      pin.type === "share"
+        ? "card back"
+        : pin.type === "chapter"
+          ? "active energy"
+          : pin.type === "astrologyReceipt"
+            ? "astrology note"
+            : pin.type.replace(/[A-Z]/g, " $&").toLowerCase(),
   };
 }
 
 function motifLabels(pin: LorePin): string[] {
-  if (pin.type === "chapter") return ["private file", "today"];
+  if (pin.type === "chapter") return ["active energy", "today"];
   if (pin.type === "scene") return ["irl clue", "watch"];
-  if (pin.type === "spiral") return ["proof check", "overread"];
+  if (pin.type === "spiral") return ["reality check", "overread"];
   if (pin.type === "timing") return ["timeline"];
   if (pin.type === "move") return ["next move"];
-  if (pin.type === "astrologyReceipt") return ["receipt", "sky proof"];
+  if (pin.type === "astrologyReceipt") return ["astrology note", "current sky"];
   if (pin.type === "natalSource") return ["source"];
   if (pin.type === "readNext") return ["queue"];
   if (pin.type === "share") return ["public-safe", "copy"];

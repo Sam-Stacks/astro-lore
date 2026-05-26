@@ -92,41 +92,33 @@ function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
 }
 
 describe("LoreBoard", () => {
-  it("renders the report as a compact evidence board with expandable pins", () => {
+  it("renders Today as a daily path from the selected transit", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
     expect(html).toContain("Astro Lore");
-    expect(html).toContain("today’s board");
-    expect(html).toContain("Current chapter");
-    expect(html).toContain("Today’s active chapter");
-    expect(html).toContain("The thing you noticed");
-    expect(html).toContain("The pattern is not one text");
-    expect(html).toContain("Proof check");
-    expect(html).toContain("When it gets loud");
-    expect(html).toContain("This is the receipt");
-    expect(html).toContain("Source material");
-    expect(html).toContain("Share-safe card");
+    expect(html).toContain("Today");
+    expect(html).toContain("Active energy");
+    expect(html).toContain("Supported today");
+    expect(html).toContain("Do");
+    expect(html).toContain("Don’t force");
+    expect(html).toContain("Watch for");
+    expect(html).toContain("Timing window");
+    expect(html).toContain("Astrology note");
+    expect(html).toContain("Chart base");
+    expect(html).toContain("Other activations");
     expect(html).toContain("<details");
-    expect(html).toContain("grid-cols-2");
     expect(html).toContain("max-w-[520px]");
-    expect(html).toContain("Open file");
     expect(html).toContain("Copy share text");
     expect(html).toContain("Neptune conjunct Moon");
+    expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
   });
 
-  it("renders distinct visual artifact treatments on closed pins", () => {
+  it("cleans story and book language from visible Today guidance", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
-    expect(html).toContain('data-visual-variant="phone"');
-    expect(html).toContain('data-visual-variant="timeline"');
-    expect(html).toContain('data-visual-variant="receipt"');
-    expect(html).toContain('data-visual-variant="source"');
-    expect(html).toContain('data-visual-variant="split"');
-    expect(html).toContain('data-visual-variant="sticky"');
-    expect(html).toContain('aria-label="Mini timing timeline"');
-    expect(html).toContain("seen at");
-    expect(html).toContain("proof slip");
-    expect(html).toContain("source stack");
+    expect(html).toContain("This read is about one small social cue getting too loud");
+    expect(html).toContain("You build a pattern from one late reply");
+    expect(html).not.toMatch(/\bstory\b|\bchapter\b|\bfile\b|\bproof\b|\breceipt\b|\bevidence\b/i);
   });
 
   it("keeps unknown birth time from showing rising or house facts", () => {
