@@ -111,21 +111,22 @@ export default function Home() {
       ) : phase.kind === "loading" ? (
         <LoadingChapter />
       ) : phase.kind === "error" ? (
-        <div className="w-full max-w-xl space-y-4">
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-200">
-            <p className="font-medium">Something went sideways.</p>
-            <p className="mt-1 text-red-100/80">{phase.message}</p>
+        <div className="w-full max-w-[440px] space-y-4">
+          <div className="lumen-error-panel">
+            <p className="lumen-kicker">error</p>
+            <p className="mt-2 text-lg font-semibold text-[var(--lumen-ink)]">Something went sideways.</p>
+            <p className="mt-2 text-sm leading-relaxed text-[rgba(13,12,16,0.72)]">{phase.message}</p>
           </div>
           <button
             type="button"
             onClick={() => setPhase({ kind: "idle" })}
-            className="lumen-read-control w-full rounded-xl border px-5 py-3 text-sm font-medium transition"
+            className="lumen-dark-action w-full"
           >
             Try again
           </button>
         </div>
       ) : (
-        <div className="w-full max-w-[560px] space-y-6 pt-2">
+        <div className="w-full max-w-[440px] space-y-6 pt-2">
           <ReportView
             data={phase.data}
             onSelectChapter={async (selectionKey) => {
@@ -152,7 +153,7 @@ export default function Home() {
               birthInputRef.current = null;
               setPhase({ kind: "idle" });
             }}
-            className="lumen-read-control w-full rounded-xl border px-5 py-3 text-sm font-medium transition"
+            className="lumen-dark-action w-full"
           >
             Open another activation
           </button>

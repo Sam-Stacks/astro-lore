@@ -41,9 +41,12 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("Your Chart");
     expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
-    expect(html).toContain("lumen-phone-shell");
-    expect(html).toContain("lumen-paper-panel");
-    expect(html).toContain("lumen-natal-card");
+    expect(html).toContain('data-lumen-screen="your-chart"');
+    expect(html).toContain("lumen-chart-screen");
+    expect(html).toContain("lumen-identity-card");
+    expect(html).toContain("lumen-placement-card");
+    expect(html).toContain("lumen-glyph-coin");
+    expect(html).toContain("lumen-placement-list-card");
     expect(html).toContain("lumen-copy-control");
     expect(html).toContain("lumen-read-control");
     expect(html).not.toContain(">My Chart<");
@@ -51,7 +54,7 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain(">chart</span>");
     expect(html).not.toContain("Natal Chart Report");
     expect(html).not.toContain("the placements underneath today’s activations");
-    expect(html).toContain("Big Three");
+    expect(html).toContain("Your sky, in one frame");
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Gemini Rising");
@@ -66,14 +69,17 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Copy");
     expect(html).toContain("aria-label=\"Copy card text for Moon in Aries\"");
     expect(html).toContain("data-card-copy=\"closed\"");
-    expect(html).toContain("border-sky-300/12");
-    expect(html).toContain("border-orange-300/10");
-    expect(html).toContain("border-lime-300/10");
-    expect(html).toContain("border-yellow-200/10");
+    expect(html).toContain("lumen-glyph-water");
+    expect(html).toContain("lumen-glyph-fire");
+    expect(html).toContain("lumen-glyph-earth");
+    expect(html).toContain("lumen-glyph-air");
+    expect(html).toContain("lumen-accent-water");
+    expect(html).toContain("lumen-accent-fire");
+    expect(html).toContain("lumen-accent-earth");
+    expect(html).toContain("lumen-accent-air");
     expect(html).not.toContain("Open pin");
     expect(html).not.toContain("Close pin");
-    expect(html).toContain("grid-cols-1");
-    expect(html).toContain("min-[400px]:grid-cols-2");
+    expect(html).toContain("lumen-placement-feed");
     expect(html).toContain("aria-hidden=\"true\"");
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");

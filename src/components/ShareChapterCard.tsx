@@ -36,24 +36,24 @@ export function ShareChapterCard({
 
   const shellClass =
     variant === "inline"
-      ? "space-y-5"
-      : "rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_34%),rgba(24,24,27,0.72)] p-5 shadow-xl shadow-fuchsia-950/10 sm:p-6";
+      ? "lumen-share-module"
+      : "lumen-share-module lumen-share-module-standalone";
 
   return (
     <section className={shellClass}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-fuchsia-300/80">
+          <p className="lumen-kicker">
             Share this read
           </p>
-          <h2 className="text-xl font-semibold leading-tight text-zinc-50 sm:text-2xl">
+          <h2 className="text-xl font-semibold leading-tight text-[var(--lumen-bone)] sm:text-2xl">
             {cleanStoryLanguage(report.chapterTitle)}
           </h2>
         </div>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-fuchsia-300/30 bg-fuchsia-300/10 px-4 py-2 text-sm font-medium text-fuchsia-50 transition hover:bg-fuchsia-300/15 sm:w-auto"
+          className="lumen-copy-share-button"
         >
           {copyState === "copied"
             ? "Copied"
@@ -63,20 +63,20 @@ export function ShareChapterCard({
         </button>
       </div>
 
-      <div className="mt-5 space-y-4 border-t border-zinc-800/80 pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
+      <div className="mt-5 space-y-4 border-t border-[rgba(251,247,238,0.12)] pt-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[rgba(251,247,238,0.52)]">
           Astro Lore
         </p>
-        <p className="text-base leading-snug text-zinc-100">{shortenSummary(cleanStoryLanguage(report.oneLineSummary))}</p>
-        <div className="flex flex-wrap gap-2 text-xs text-zinc-300">
-          <span className="rounded-full border border-zinc-700/80 bg-zinc-900/80 px-3 py-1">
+        <p className="text-base leading-snug text-[var(--lumen-bone)]">{shortenSummary(cleanStoryLanguage(report.oneLineSummary))}</p>
+        <div className="flex flex-wrap gap-2 text-xs text-[rgba(251,247,238,0.76)]">
+          <span className="lumen-soft-chip">
             {transitLabel}
           </span>
-          <span className="rounded-full border border-fuchsia-400/25 bg-fuchsia-400/10 px-3 py-1 text-fuchsia-100">
+          <span className="lumen-soft-chip lumen-soft-chip-flare">
             Intensity {report.intensity}/10
           </span>
           {timingLabel ? (
-            <span className="rounded-full border border-zinc-700/80 bg-zinc-900/80 px-3 py-1">
+            <span className="lumen-soft-chip">
               {timingLabel}
             </span>
           ) : null}

@@ -31,12 +31,27 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
   }
 
   return (
-    <section className="mx-auto w-full max-w-[560px] space-y-4">
-      <div
-        role="tablist"
-        aria-label="Report view"
-        className="lumen-tabbar mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5"
-      >
+    <section className="lumen-mobile-shell mx-auto w-full max-w-[440px]" data-lumen-shell="post-submit">
+      <div className="lumen-status-bar" aria-hidden="true">
+        <span>12:12</span>
+        <span className="flex items-center gap-1.5">
+          <span>●●●</span>
+          <span>5G</span>
+          <span className="lumen-battery" />
+        </span>
+      </div>
+
+      <header className="lumen-app-header">
+        <div className="min-w-0">
+          <p className="lumen-kicker">astro lore</p>
+          <h1 className="lumen-app-title">{mode === "chart" ? "Your Chart" : "Today"}</h1>
+        </div>
+        <span className="lumen-mode-chip">
+          {mode === "chart" ? "fixed chart" : "current sky"}
+        </span>
+      </header>
+
+      <div role="tablist" aria-label="Chart and today view" className="lumen-tabbar">
         <button
           id="my-chart-tab"
           type="button"
@@ -65,30 +80,32 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
         </button>
       </div>
 
-      <div
-        id="my-chart-panel"
-        role="tabpanel"
-        aria-labelledby="my-chart-tab"
-        tabIndex={0}
-        hidden={mode !== "chart"}
-      >
-        {mode === "chart" ? <MyChartBoard context={data.context} /> : null}
-      </div>
+      <div className="lumen-screen-body">
+        <div
+          id="my-chart-panel"
+          role="tabpanel"
+          aria-labelledby="my-chart-tab"
+          tabIndex={0}
+          hidden={mode !== "chart"}
+        >
+          {mode === "chart" ? <MyChartBoard context={data.context} /> : null}
+        </div>
 
-      <div
-        id="today-panel"
-        role="tabpanel"
-        aria-labelledby="today-tab"
-        tabIndex={0}
-        hidden={mode !== "activations"}
-      >
-        {mode === "activations" ? (
-          <LoreBoard
-            data={data}
-            onSelectChapter={onSelectChapter}
-            chapterSwitchPending={chapterSwitchPending}
-          />
-        ) : null}
+        <div
+          id="today-panel"
+          role="tabpanel"
+          aria-labelledby="today-tab"
+          tabIndex={0}
+          hidden={mode !== "activations"}
+        >
+          {mode === "activations" ? (
+            <LoreBoard
+              data={data}
+              onSelectChapter={onSelectChapter}
+              chapterSwitchPending={chapterSwitchPending}
+            />
+          ) : null}
+        </div>
       </div>
     </section>
   );
@@ -96,10 +113,10 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
 
 function tabClass(isActive: boolean) {
   const base =
-    "lumen-tab min-h-11 flex-1 rounded-xl px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
+    "lumen-tab min-h-11 flex-1 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
   return isActive
-    ? `${base} bg-[var(--lumen-acid)] font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,255,62,0.16)]`
-    : `${base} font-medium text-zinc-400 hover:text-zinc-100`;
+    ? `${base} lumen-tab-active font-semibold`
+    : `${base} font-medium text-[rgba(251,247,238,0.62)] hover:text-[var(--lumen-bone)]`;
 }
 
 function tabId(mode: ReportMode) {
