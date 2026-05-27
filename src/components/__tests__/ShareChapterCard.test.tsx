@@ -82,6 +82,10 @@ describe("ShareChapterCard", () => {
       <ShareChapterCard report={report} selectedTransit={transit} />
     );
 
+    expect(html).toContain("lumen-share-card");
+    expect(html).toContain("lumen-copy-control");
+    expect(html).toContain("lumen-detail-panel");
+    expect(html).toContain('data-copy-state="idle"');
     expect(html).toContain("Share this read");
     expect(html).toContain("The Friendship Fog Activation");
     expect(html).toContain("Neptune conjunct Moon");

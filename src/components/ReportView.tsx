@@ -34,7 +34,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
     <section className="mx-auto w-full max-w-[560px] space-y-4">
       <div
         role="tablist"
-        aria-label="Report view"
+        aria-label="Chart and today view"
         className="lumen-tabbar mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5"
       >
         <button

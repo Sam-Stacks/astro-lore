@@ -99,6 +99,9 @@ describe("LoreBoard", () => {
     expect(html).toContain("lumen-phone-shell");
     expect(html).toContain("lumen-today-card");
     expect(html).toContain("lumen-read-control");
+    expect(html).toContain("lumen-detail-panel");
+    expect(html).toContain("lumen-data-table");
+    expect(html).toContain("lumen-share-card");
     expect(html).toContain("Today");
     expect(html).toContain("Active energy");
     expect(html).toContain("Supported today");

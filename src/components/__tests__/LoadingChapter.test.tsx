@@ -8,6 +8,8 @@ describe("LoadingChapter", () => {
 
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("lumen-loading-card");
+    expect(html).toContain("lumen-chrome-text");
     expect(html).toContain("Building your chart");
     expect(html).toContain("Calculating your chart");
     expect(html).not.toContain("Writing your chapter");

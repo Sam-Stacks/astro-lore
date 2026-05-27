@@ -55,7 +55,7 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
           </p>
         </div>
         {precisionNote ? (
-          <p className="rounded-2xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-sm leading-relaxed text-amber-100/90">
+          <p className="lumen-notice rounded-2xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-sm leading-relaxed text-amber-100/90">
             {precisionNote}
           </p>
         ) : null}
@@ -150,6 +150,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
         type="button"
         aria-label={natalCardCopyAriaLabel(pin, copyState)}
         data-card-copy="closed"
+        data-copy-state={copyState}
         onClick={(event) => {
           event.stopPropagation();
           void handleCopy();
@@ -174,7 +175,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
         <summary className="relative z-10 list-none cursor-pointer rounded-[1rem] pr-16 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 [&::-webkit-details-marker]:hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pr-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-100">
+              <p className="lumen-card-title flex items-center gap-1.5 text-[11px] font-semibold text-zinc-100">
                 <span
                   aria-hidden="true"
                   className="grid h-5 min-w-5 place-items-center rounded-full border border-white/15 bg-white/[0.055] px-1.5 text-[9px] font-semibold text-zinc-300 shadow-inner shadow-white/10"
@@ -183,13 +184,13 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
                 </span>
                 <span>{pin.title}</span>
               </p>
-              <p className="mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
+              <p className="lumen-hook-line mt-3 text-base font-semibold leading-tight text-zinc-50 min-[400px]:text-lg">
                 {pin.shortLabel}
               </p>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {pin.tags.slice(0, 3).map((tag) => (
+          <div className="lumen-card-meta mt-4 flex flex-wrap gap-1.5">
+            {pin.tags.slice(0, 2).map((tag) => (
               <span key={tag} className="rounded-full border border-white/10 bg-white/[0.045] px-2 py-0.5 text-[10px] text-zinc-300">
                 {tag}
               </span>
@@ -203,7 +204,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             </span>
           </span>
         </summary>
-        <div className="relative z-10 mt-3 border-t border-white/10 pt-3 text-sm leading-relaxed text-zinc-200">
+        <div className="lumen-detail-panel relative z-10 mt-3 rounded-2xl border border-white/10 p-3 text-sm leading-relaxed text-zinc-200">
           <p>{pin.detailText}</p>
           <PlacementFacts pin={pin} />
         </div>
@@ -235,7 +236,7 @@ export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState)
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {
   return (
-    <dl className="lumen-paper-panel mt-4 grid gap-2 rounded-xl border border-white/10 bg-zinc-950/30 p-3">
+    <dl className="lumen-data-table mt-4 grid gap-2 rounded-xl border border-white/10 bg-zinc-950/30 p-3">
       {pin.planet ? <FactRow label="Planet" value={pin.planet} /> : null}
       {pin.sign ? <FactRow label="Sign" value={pin.sign} /> : null}
       {typeof pin.house === "number" ? <FactRow label="House" value={formatHouse(pin.house)} /> : null}

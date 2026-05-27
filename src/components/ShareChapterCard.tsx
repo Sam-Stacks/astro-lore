@@ -36,14 +36,14 @@ export function ShareChapterCard({
 
   const shellClass =
     variant === "inline"
-      ? "space-y-5"
-      : "rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_34%),rgba(24,24,27,0.72)] p-5 shadow-xl shadow-fuchsia-950/10 sm:p-6";
+      ? "lumen-share-card space-y-5 rounded-2xl border p-4"
+      : "lumen-share-card rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.16),transparent_34%),rgba(24,24,27,0.72)] p-5 shadow-xl shadow-fuchsia-950/10 sm:p-6";
 
   return (
     <section className={shellClass}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-fuchsia-300/80">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--lumen-acid)]">
             Share this read
           </p>
           <h2 className="text-xl font-semibold leading-tight text-zinc-50 sm:text-2xl">
@@ -53,7 +53,8 @@ export function ShareChapterCard({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-fuchsia-300/30 bg-fuchsia-300/10 px-4 py-2 text-sm font-medium text-fuchsia-50 transition hover:bg-fuchsia-300/15 sm:w-auto"
+          data-copy-state={copyState}
+          className="lumen-copy-control inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition sm:w-auto"
         >
           {copyState === "copied"
             ? "Copied"
@@ -63,8 +64,8 @@ export function ShareChapterCard({
         </button>
       </div>
 
-      <div className="mt-5 space-y-4 border-t border-zinc-800/80 pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
+      <div className="lumen-detail-panel mt-5 space-y-4 rounded-2xl border border-zinc-800/80 p-4">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
           Astro Lore
         </p>
         <p className="text-base leading-snug text-zinc-100">{shortenSummary(cleanStoryLanguage(report.oneLineSummary))}</p>

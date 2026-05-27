@@ -44,8 +44,14 @@ describe("MyChartBoard", () => {
     expect(html).toContain("lumen-phone-shell");
     expect(html).toContain("lumen-paper-panel");
     expect(html).toContain("lumen-natal-card");
+    expect(html).toContain("lumen-card-title");
+    expect(html).toContain("lumen-hook-line");
+    expect(html).toContain("lumen-card-meta");
     expect(html).toContain("lumen-copy-control");
     expect(html).toContain("lumen-read-control");
+    expect(html).toContain("lumen-detail-panel");
+    expect(html).toContain("lumen-data-table");
+    expect(html).toContain('data-copy-state="idle"');
     expect(html).not.toContain(">My Chart<");
     expect(html).not.toContain(">mc<");
     expect(html).not.toContain(">chart</span>");
@@ -153,6 +159,7 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Chart angles and houses are hidden because exact clock detail was not provided.");
+    expect(html).toContain("lumen-notice");
     expect(html).not.toContain("Birth time is unknown.");
     expect(html).not.toContain("Rising");
     expect(html).not.toContain("Loud houses");

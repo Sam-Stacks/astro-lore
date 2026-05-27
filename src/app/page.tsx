@@ -112,9 +112,9 @@ export default function Home() {
         <LoadingChapter />
       ) : phase.kind === "error" ? (
         <div className="w-full max-w-xl space-y-4">
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-200">
-            <p className="font-medium">Something went sideways.</p>
-            <p className="mt-1 text-red-100/80">{phase.message}</p>
+          <div className="lumen-error-panel rounded-2xl border p-5 text-sm text-red-100">
+            <p className="font-medium text-zinc-50">Something went sideways.</p>
+            <p className="mt-1 text-red-100/85">{phase.message}</p>
           </div>
           <button
             type="button"

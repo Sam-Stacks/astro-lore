@@ -153,7 +153,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
       </div>
 
       {showDevFallbackBadge ? (
-        <p className="mt-4 text-right text-[10px] font-medium uppercase tracking-wider text-amber-500/70">
+        <p className="lumen-notice mt-4 rounded-full border px-3 py-2 text-right text-[10px] font-medium uppercase tracking-wider text-amber-100/80">
           Dev · fallback read (no live model)
         </p>
       ) : null}
@@ -268,14 +268,14 @@ function AstrologyNote({
       <SectionNote title="Why this is personal">
         <Prose text={whyPersonal} />
       </SectionNote>
-      <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/30">
+      <div className="lumen-data-table rounded-xl border border-zinc-800/80 bg-zinc-950/30">
         <dl className="divide-y divide-zinc-800/80">
           {rows.map(([label, value]) => (
             <PathRow key={label} label={label} value={value} />
           ))}
         </dl>
       </div>
-      <details className="rounded-xl border border-zinc-800/80 bg-zinc-950/25 px-4 py-3">
+      <details className="lumen-detail-panel rounded-xl border border-zinc-800/80 bg-zinc-950/25 px-4 py-3">
         <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-xs font-semibold marker:text-zinc-500">
           Raw facts
         </summary>
@@ -308,12 +308,12 @@ function NatalSourceNote({
         {housesKnown && natal.risingSign ? <NatalFact label="Rising" value={natal.risingSign} /> : null}
       </dl>
       {!housesKnown && unknownPrecisionNote ? (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
+        <div className="lumen-notice rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
           <p className="font-medium">Precision note</p>
           <p className="mt-1 text-amber-100/80">{cleanStoryLanguage(unknownPrecisionNote)}</p>
         </div>
       ) : null}
-      <details className="rounded-xl border border-zinc-800/80 bg-zinc-950/30 px-4 py-3 text-sm text-zinc-300">
+      <details className="lumen-detail-panel rounded-xl border border-zinc-800/80 bg-zinc-950/30 px-4 py-3 text-sm text-zinc-300">
         <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-xs font-semibold marker:text-zinc-500">
           View all placements
         </summary>
@@ -394,12 +394,12 @@ function ReadNextQueue({
                 type="button"
                 disabled={chapterSwitchPending}
                 onClick={() => void onSelectChapter(rowKey)}
-                className="min-h-20 w-full rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-3 text-left text-sm transition hover:border-cyan-500/35 hover:bg-zinc-900/60 disabled:cursor-not-allowed disabled:opacity-50"
+                className="lumen-detail-panel min-h-20 w-full rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-3 text-left text-sm transition hover:border-cyan-500/35 hover:bg-zinc-900/60 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {content}
               </button>
             ) : (
-              <div className="min-h-20 rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-3 text-sm">
+              <div className="lumen-detail-panel min-h-20 rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-3 text-sm">
                 {content}
               </div>
             )}
@@ -414,7 +414,7 @@ function RawFacts({ context, selectedTransit }: { context: AstrologyContext; sel
   const t = selectedTransit;
   const birthTimeKnown = context.precision.birthTimeKnown;
   return (
-    <div className="mt-4 border-t border-zinc-800/80 pt-4 text-sm text-zinc-300">
+    <div className="lumen-detail-panel mt-4 rounded-xl border border-zinc-800/80 p-4 text-sm text-zinc-300">
       <dl className="grid gap-3 sm:grid-cols-2">
         <PathRow label="Transit planet" value={t.transitPlanet} />
         <PathRow label="Transit sign" value={t.transitSign} />
