@@ -73,6 +73,29 @@ describe("privacy-safe analytics events", () => {
     expect(eventText(event)).not.toContain("11th house");
   });
 
+  it("keeps card_image_saved payloads away from image content", () => {
+    const event = buildAnalyticsEvent("card_image_saved", {
+      cardType: "natalPlacement",
+      planet: "Moon",
+      success: true,
+      svg: "<svg>Moon in Aries 11th house</svg>",
+      imageText: "Astro Lore\nMoon in Aries\nFast feelings.",
+      birthDate: "2001-04-05",
+      birthPlace: "Exampleville, EX",
+      coordinates: "12.345,-67.89",
+      house: "11th house",
+    });
+
+    expect(event.payload).toEqual({
+      cardType: "natalPlacement",
+      planet: "Moon",
+      success: true,
+    });
+    expect(eventText(event)).not.toMatch(privateValues);
+    expect(eventText(event)).not.toContain("11th house");
+    expect(eventText(event)).not.toContain("<svg>");
+  });
+
   it("keeps pin_opened payloads to pin type only", () => {
     const event = buildAnalyticsEvent("pin_opened", {
       pinType: "timing",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  buildNatalCardImageSvg,
   buildNatalCardShareText,
   MyChartBoard,
   natalCardCopyAriaLabel,
@@ -90,14 +91,21 @@ describe("MyChartBoard", () => {
     const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
     const pins = deriveNatalPins(context());
     const copyButtons = html.match(/data-card-copy="closed"/g) ?? [];
+    const imageButtons = html.match(/data-card-image="closed"/g) ?? [];
     const firstCopy = html.indexOf('data-card-copy="closed"');
+    const firstImage = html.indexOf('data-card-image="closed"');
     const firstDetails = html.indexOf("<details");
     const firstSummary = html.indexOf("<summary");
 
     expect(copyButtons).toHaveLength(pins.length);
+    expect(imageButtons).toHaveLength(pins.length);
     expect(firstCopy).toBeGreaterThan(-1);
+    expect(firstImage).toBeGreaterThan(-1);
     expect(firstCopy).toBeLessThan(firstDetails);
     expect(firstCopy).toBeLessThan(firstSummary);
+    expect(firstImage).toBeLessThan(firstDetails);
+    expect(firstImage).toBeLessThan(firstSummary);
+    expect(html).toContain("aria-label=\"Save card image for Moon in Aries\"");
   });
 
   it("builds compact public-safe share text for a natal card", () => {
@@ -118,6 +126,21 @@ describe("MyChartBoard", () => {
       ].join("\n")
     );
     expect(text).not.toMatch(/birth date|birth time|birth place|coordinates|full natal|2001|03:14|Exampleville|12\.345|-67\.89/i);
+  });
+
+  it("builds a story-safe SVG image for a natal card", () => {
+    const moon = deriveNatalPins(context()).find((pin) => pin.title === "Moon in Aries");
+    expect(moon).toBeDefined();
+
+    const svg = buildNatalCardImageSvg(moon!);
+
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("Astro Lore");
+    expect(svg).toContain("Moon in Aries");
+    expect(svg).toContain("Fast feelings. Zero patience for weird mixed signals.");
+    expect(svg).toContain("11th house");
+    expect(svg).toContain("astro-lore.onrender.com");
+    expect(svg).not.toMatch(/birth date|birth time|birth place|coordinates|full natal|2001|03:14|Exampleville|12\.345|-67\.89/i);
   });
 
   it("uses short success and failure feedback labels for card copy", () => {
@@ -185,5 +208,6 @@ describe("MyChartBoard", () => {
       })
     ).find((pin) => pin.title === "Sun in Scorpio");
     expect(buildNatalCardShareText(sun!)).not.toMatch(/Rising|house|birth time|birth place|coordinates/i);
+    expect(buildNatalCardImageSvg(sun!)).not.toMatch(/Rising|house|birth time|birth place|coordinates/i);
   });
 });
