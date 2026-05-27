@@ -49,7 +49,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   ]);
 
   return (
-    <article className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.13),transparent_30%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.12),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">
+    <article className="lumen-phone-shell mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.13),transparent_30%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.12),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">
       <header className="mb-4 space-y-4 px-1 pt-1">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -62,7 +62,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
               </span>
               Astro Lore
             </p>
-            <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-zinc-50">
+            <h2 className="lumen-chrome-text mt-3 text-3xl font-semibold leading-tight tracking-tight">
               Today
             </h2>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300/80">
@@ -173,7 +173,7 @@ function DailyPathCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`rounded-[1.35rem] border p-4 shadow-lg shadow-black/10 ${dailyCardClass(accent)}`}>
+    <section className={`lumen-today-card rounded-[1.35rem] border p-4 shadow-lg shadow-black/10 ${dailyCardClass(accent)}`}>
       <p className="text-[11px] font-medium tracking-wide text-zinc-400">{eyebrow}</p>
       <h3 className="mt-1 text-lg font-semibold leading-tight text-zinc-50">{title}</h3>
       <div className="mt-3 text-sm leading-relaxed text-zinc-200">{children}</div>
@@ -231,7 +231,7 @@ function TimingNote({ timing }: { timing: NonNullable<RankedTransit["timing"]> }
       {wavesLine ? <PathRow label="Loudest points" value={wavesLine} /> : null}
       {exactLine ? <PathRow label="Exact hits" value={exactLine} /> : null}
       <details className="rounded-lg border border-zinc-800/80 bg-zinc-950/40 px-3 py-2 open:border-zinc-700/90">
-        <summary className="cursor-pointer select-none text-[11px] font-medium text-zinc-500 marker:text-zinc-500">
+        <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-[11px] font-medium marker:text-zinc-500">
           More timing details
         </summary>
         <dl className="mt-3 grid gap-3 border-t border-zinc-800/60 pt-3">
@@ -276,7 +276,7 @@ function AstrologyNote({
         </dl>
       </div>
       <details className="rounded-xl border border-zinc-800/80 bg-zinc-950/25 px-4 py-3">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-zinc-400 marker:text-zinc-500">
+        <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-xs font-semibold marker:text-zinc-500">
           Raw facts
         </summary>
         <RawFacts context={context} selectedTransit={selectedTransit} />
@@ -314,7 +314,7 @@ function NatalSourceNote({
         </div>
       ) : null}
       <details className="rounded-xl border border-zinc-800/80 bg-zinc-950/30 px-4 py-3 text-sm text-zinc-300">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-zinc-400 marker:text-zinc-500">
+        <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-xs font-semibold marker:text-zinc-500">
           View all placements
         </summary>
         <div className="mt-4 overflow-x-auto border-t border-zinc-800/80 pt-3">

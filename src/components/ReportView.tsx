@@ -35,7 +35,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
       <div
         role="tablist"
         aria-label="Report view"
-        className="mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5"
+        className="lumen-tabbar mx-auto flex w-full max-w-[520px] rounded-2xl border border-white/10 bg-zinc-950/45 p-1 shadow-inner shadow-white/5"
       >
         <button
           id="my-chart-tab"
@@ -96,9 +96,9 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
 
 function tabClass(isActive: boolean) {
   const base =
-    "min-h-11 flex-1 rounded-xl px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
+    "lumen-tab min-h-11 flex-1 rounded-xl px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
   return isActive
-    ? `${base} bg-fuchsia-200/90 font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,70,239,0.18)]`
+    ? `${base} bg-[var(--lumen-acid)] font-semibold text-zinc-950 shadow-[0_8px_24px_rgba(217,255,62,0.16)]`
     : `${base} font-medium text-zinc-400 hover:text-zinc-100`;
 }
 

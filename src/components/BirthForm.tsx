@@ -72,12 +72,12 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-xl backdrop-blur-sm sm:p-8"
+      className="lumen-paper w-full max-w-xl rounded-2xl border p-6 shadow-xl backdrop-blur-sm sm:p-8"
     >
-      <h2 className="text-2xl font-semibold tracking-tight text-zinc-50">
+      <h2 className="text-2xl font-semibold tracking-tight text-[var(--lumen-ink)]">
         Enter your birth details
       </h2>
-      <p className="mt-2 text-sm text-zinc-400">
+      <p className="mt-2 text-sm text-[rgba(13,12,16,0.68)]">
         Start with Your Chart. Today uses the current sky after that.
       </p>
 
@@ -120,12 +120,12 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
               className={`${inputClass} disabled:opacity-40`}
             />
           </Field>
-          <label className="flex items-end pb-2 text-sm text-zinc-300">
+          <label className="flex items-end pb-2 text-sm font-medium text-[rgba(13,12,16,0.72)]">
             <input
               type="checkbox"
               checked={birthTimeUnknown}
               onChange={(e) => setBirthTimeUnknown(e.target.checked)}
-              className="mr-2 h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-purple-500 focus:ring-purple-500"
+              className="mr-2 h-4 w-4 rounded border-[rgba(13,12,16,0.28)] bg-white/70 text-[var(--lumen-plasma)] focus:ring-[var(--lumen-cyber)]"
             />
             I don&apos;t know my birth time
           </label>
@@ -164,7 +164,7 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
       <button
         type="submit"
         disabled={disabled}
-        className="mt-6 w-full rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-5 py-3 text-base font-semibold text-white shadow-lg shadow-fuchsia-500/20 transition hover:from-purple-400 hover:to-fuchsia-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="lumen-sticker-button mt-6 w-full rounded-xl px-5 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
       >
         {disabled ? "Building your chart…" : "Build my chart"}
       </button>
@@ -173,7 +173,7 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
 }
 
 const inputClass =
-  "block w-full rounded-lg border border-zinc-800 bg-zinc-950/80 px-3 py-2 text-zinc-50 placeholder:text-zinc-600 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/30";
+  "lumen-input block w-full rounded-lg border px-3 py-2 placeholder:text-[rgba(13,12,16,0.45)] focus:outline-none focus:ring-2 disabled:opacity-40";
 
 function Field({
   label,
@@ -190,7 +190,7 @@ function Field({
     <div className={className}>
       <label
         htmlFor={htmlFor}
-        className="mb-1 block text-xs font-medium uppercase tracking-wider text-zinc-400"
+        className="mb-1 block font-mono text-xs font-medium uppercase tracking-wider text-[rgba(13,12,16,0.58)]"
       >
         {label}
       </label>

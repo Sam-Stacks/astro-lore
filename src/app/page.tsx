@@ -91,16 +91,16 @@ export default function Home() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center px-4 py-12 sm:px-8 sm:py-20">
+    <main className="lumen-app-bg flex flex-1 flex-col items-center px-4 py-12 sm:px-8 sm:py-20">
       {phase.kind !== "ready" ? (
         <div className="mb-10 w-full max-w-2xl text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-fuchsia-400">
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-[var(--lumen-acid)]">
             Astro Lore
           </p>
-          <h1 className="mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">
+          <h1 className="lumen-chrome-text mt-2 text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
             Your birth chart, translated.
           </h1>
-          <p className="mt-4 text-balance text-base text-zinc-400">
+          <p className="mx-auto mt-4 max-w-lg text-balance text-base text-[rgba(251,247,238,0.72)]">
             Build your chart first. Then check what today is activating.
           </p>
         </div>
@@ -119,7 +119,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setPhase({ kind: "idle" })}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+            className="lumen-read-control w-full rounded-xl border px-5 py-3 text-sm font-medium transition"
           >
             Try again
           </button>
@@ -152,7 +152,7 @@ export default function Home() {
               birthInputRef.current = null;
               setPhase({ kind: "idle" });
             }}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-medium text-zinc-200 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200"
+            className="lumen-read-control w-full rounded-xl border px-5 py-3 text-sm font-medium transition"
           >
             Open another activation
           </button>
