@@ -41,6 +41,11 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("Your Chart");
     expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
+    expect(html).toContain("lumen-phone-shell");
+    expect(html).toContain("lumen-paper-panel");
+    expect(html).toContain("lumen-natal-card");
+    expect(html).toContain("lumen-copy-control");
+    expect(html).toContain("lumen-read-control");
     expect(html).not.toContain(">My Chart<");
     expect(html).not.toContain(">mc<");
     expect(html).not.toContain(">chart</span>");

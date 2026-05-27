@@ -10,6 +10,10 @@ describe("Home landing copy", () => {
     expect(html).toContain("Build your chart first. Then check what today is activating.");
     expect(html).toContain("Start with Your Chart. Today uses the current sky after that.");
     expect(html).toContain("Build my chart");
+    expect(html).toContain("lumen-app-bg");
+    expect(html).toContain("lumen-chrome-text");
+    expect(html).toContain("lumen-paper");
+    expect(html).toContain("lumen-sticker-button");
 
     expect(html).not.toContain("One transit at a time");
     expect(html).not.toContain("Read my chapter");

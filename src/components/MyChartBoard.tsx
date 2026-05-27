@@ -46,10 +46,10 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
     : null;
 
   return (
-    <article className="mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.11),transparent_32%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.13),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">
+    <article className="lumen-phone-shell mx-auto w-full max-w-[520px] rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,0.11),transparent_32%),radial-gradient(circle_at_18%_18%,rgba(168,85,247,0.13),transparent_34%),linear-gradient(180deg,rgba(18,17,28,0.88),rgba(7,7,12,0.94))] p-3 shadow-2xl shadow-cyan-950/20 sm:p-4">
       <header className="mb-4 space-y-3 px-1 pt-1">
         <div>
-          <p className="text-sm font-semibold tracking-tight text-zinc-50">Your Chart</p>
+          <p className="lumen-chrome-text text-sm font-semibold tracking-tight">Your Chart</p>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-300/80">
             Your fixed chart. For what’s moving today, switch to Today.
           </p>
@@ -86,8 +86,8 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
           );
         })}
 
-        <details className="rounded-2xl border border-white/10 bg-zinc-950/35 px-4 py-3 text-sm text-zinc-300">
-          <summary className="cursor-pointer select-none text-xs font-semibold tracking-wide text-zinc-300 marker:text-zinc-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200">
+        <details className="lumen-paper-panel rounded-2xl border border-white/10 bg-zinc-950/35 px-4 py-3 text-sm text-zinc-300">
+          <summary className="lumen-read-control cursor-pointer select-none rounded-full border px-3 py-2 text-xs font-semibold tracking-wide marker:text-zinc-500">
             All placements
           </summary>
           <div className="mt-4 overflow-x-auto border-t border-zinc-800/80 pt-3">
@@ -142,7 +142,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
 
   return (
     <div
-      className={`relative isolate overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 sm:p-4 ${featured ? "min-h-[10rem] shadow-xl shadow-black/20" : "min-h-[9rem]"} ${isOpen ? "col-span-full" : ""} ${pinShell(pin)} ${elementAccentClass(pin)}`}
+      className={`lumen-natal-card relative isolate overflow-hidden rounded-[1.35rem] border p-3 shadow-lg shadow-black/10 sm:p-4 ${featured ? "min-h-[10rem] shadow-xl shadow-black/20" : "min-h-[9rem]"} ${isOpen ? "col-span-full" : ""} ${pinShell(pin)} ${elementAccentClass(pin)}`}
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
@@ -154,7 +154,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
           event.stopPropagation();
           void handleCopy();
         }}
-        className="absolute right-3 top-3 z-20 inline-flex min-h-7 items-center gap-1 rounded-full border border-white/12 bg-black/15 px-2 text-[10px] font-medium tracking-wide text-zinc-300 shadow-sm shadow-black/10 backdrop-blur-sm transition hover:border-cyan-200/35 hover:bg-cyan-200/10 hover:text-cyan-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
+        className="lumen-copy-control absolute right-3 top-3 z-20 inline-flex min-h-7 items-center gap-1 rounded-full border border-white/12 bg-black/15 px-2 text-[10px] font-medium tracking-wide text-zinc-300 shadow-sm shadow-black/10 backdrop-blur-sm transition"
       >
         <span aria-hidden="true">⧉</span>
         <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
@@ -195,7 +195,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
               </span>
             ))}
           </div>
-          <span className="mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
+          <span className="lumen-read-control mt-4 inline-flex min-h-7 items-center rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[10px] font-semibold tracking-wide text-zinc-400 shadow-inner shadow-white/5 transition group-open:border-cyan-300/35 group-open:text-cyan-100">
             <span className="group-open:hidden">Read more</span>
             <span className="hidden group-open:inline">Close</span>
             <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
@@ -235,7 +235,7 @@ export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState)
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {
   return (
-    <dl className="mt-4 grid gap-2 rounded-xl border border-white/10 bg-zinc-950/30 p-3">
+    <dl className="lumen-paper-panel mt-4 grid gap-2 rounded-xl border border-white/10 bg-zinc-950/30 p-3">
       {pin.planet ? <FactRow label="Planet" value={pin.planet} /> : null}
       {pin.sign ? <FactRow label="Sign" value={pin.sign} /> : null}
       {typeof pin.house === "number" ? <FactRow label="House" value={formatHouse(pin.house)} /> : null}
@@ -308,7 +308,7 @@ function groupLabel(group: NatalPinGroup) {
 
 function sectionClass(group: NatalPinGroup) {
   if (group === "Big Three") {
-    return "space-y-3 rounded-[1.6rem] border border-white/10 bg-white/[0.025] p-2.5 shadow-inner shadow-white/5";
+    return "lumen-paper-panel space-y-3 rounded-[1.6rem] border border-white/10 bg-white/[0.025] p-2.5 shadow-inner shadow-white/5";
   }
   return "space-y-2.5";
 }

@@ -96,6 +96,9 @@ describe("LoreBoard", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
     expect(html).toContain("Astro Lore");
+    expect(html).toContain("lumen-phone-shell");
+    expect(html).toContain("lumen-today-card");
+    expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
     expect(html).toContain("Active energy");
     expect(html).toContain("Supported today");
