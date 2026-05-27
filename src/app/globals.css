@@ -11,6 +11,16 @@
   --lumen-cyber: #00e0c6;
   --lumen-flare: #ff3ea5;
   --lumen-plasma: #7c4bff;
+  --comet-ink: #0d0c10;
+  --comet-ink-2: #2a2832;
+  --comet-cream: #fbf7ee;
+  --comet-cream-2: #f3eee4;
+  --comet-hot-pink: #ff3ea5;
+  --comet-lime: #d9ff3e;
+  --comet-cyan: #00e0c6;
+  --comet-lavender: #c7b6ff;
+  --comet-peach: #ffd0a6;
+  --comet-soft-pink: #ffd7eb;
 }
 
 @theme inline {
@@ -1318,6 +1328,338 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
 @media (min-width: 640px) {
   .lumen-copy-share-button {
     width: auto;
+  }
+}
+
+/* Comet component translation layer: structure, not fixture data. */
+.comet-app-shell {
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--comet-cyan) 34%, transparent);
+  background:
+    radial-gradient(circle at 18% 4%, rgba(255, 62, 165, 0.24), transparent 11rem),
+    radial-gradient(circle at 94% 9%, rgba(0, 224, 198, 0.24), transparent 12rem),
+    linear-gradient(180deg, #15131d 0%, #09080c 72%);
+  box-shadow:
+    0 0 0 1px rgba(251, 247, 238, 0.1) inset,
+    0 34px 90px rgba(0, 0, 0, 0.46),
+    0 0 70px rgba(255, 62, 165, 0.18);
+}
+
+.comet-mode-control {
+  border-color: var(--comet-cyan);
+  background:
+    linear-gradient(135deg, rgba(251, 247, 238, 0.1), rgba(13, 12, 16, 0.74)),
+    rgba(13, 12, 16, 0.9);
+  box-shadow: 4px 4px 0 rgba(0, 224, 198, 0.5);
+}
+
+.comet-chart-board,
+.comet-today-dashboard {
+  padding-bottom: 0.4rem;
+}
+
+.comet-board-header .lumen-screen-title,
+.comet-today-dashboard .lumen-today-title,
+.comet-big-three-hero .lumen-identity-title {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.comet-board-header .lumen-screen-copy {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.25;
+}
+
+.comet-big-three-hero {
+  border-color: var(--comet-ink);
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 62, 165, 0.34), transparent 12rem),
+    radial-gradient(circle at 88% 8%, rgba(0, 224, 198, 0.32), transparent 12rem),
+    linear-gradient(135deg, var(--comet-soft-pink), var(--comet-lavender) 52%, var(--comet-peach));
+  box-shadow: 6px 6px 0 var(--comet-ink);
+}
+
+.comet-glyph-strip {
+  gap: 0.65rem;
+}
+
+.comet-chart-metric {
+  border-radius: 1.1rem;
+  background: rgba(251, 247, 238, 0.88);
+  transform: rotate(-1.5deg);
+}
+
+.comet-chart-metric:nth-child(2) {
+  transform: rotate(1.25deg);
+}
+
+.comet-chart-metric:nth-child(3) {
+  transform: rotate(-0.5deg);
+}
+
+.comet-big-three-feed {
+  gap: 0.95rem;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(217, 255, 62, 0.1), transparent 9rem),
+    rgba(13, 12, 16, 0.94);
+}
+
+.comet-starburst {
+  width: 3.15rem;
+  height: 3.15rem;
+  border: 2px solid var(--comet-ink);
+  border-radius: 0;
+  clip-path: polygon(
+    50% 0%,
+    60% 22%,
+    82% 10%,
+    78% 34%,
+    100% 50%,
+    78% 66%,
+    82% 90%,
+    60% 78%,
+    50% 100%,
+    40% 78%,
+    18% 90%,
+    22% 66%,
+    0% 50%,
+    22% 34%,
+    18% 10%,
+    40% 22%
+  );
+  box-shadow: none;
+}
+
+.comet-starburst-sm {
+  width: 2.35rem;
+  height: 2.35rem;
+  font-size: 1rem;
+}
+
+.comet-starburst-fire {
+  background: var(--comet-hot-pink);
+  color: var(--comet-cream);
+}
+
+.comet-starburst-earth {
+  background: var(--comet-lime);
+  color: var(--comet-ink);
+}
+
+.comet-starburst-air {
+  background: var(--comet-lavender);
+  color: var(--comet-ink);
+}
+
+.comet-starburst-water {
+  background: var(--comet-cyan);
+  color: var(--comet-ink);
+}
+
+.comet-starburst-neutral {
+  background: var(--comet-cream-2);
+  color: var(--comet-ink);
+}
+
+.comet-placement-card {
+  border-color: var(--comet-ink);
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--lumen-card-accent) 16%, transparent), transparent 11rem),
+    linear-gradient(135deg, var(--comet-cream), var(--comet-cream-2));
+  color: var(--comet-ink);
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.34),
+    5px 5px 0 color-mix(in srgb, var(--lumen-card-accent) 58%, var(--comet-ink));
+}
+
+.comet-placement-card::before {
+  display: none;
+}
+
+.comet-placement-card-featured {
+  transform: rotate(-0.6deg);
+}
+
+.comet-placement-card-featured:nth-child(even) {
+  transform: rotate(0.6deg);
+}
+
+.comet-house-card {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(217, 255, 62, 0.2), transparent 10rem),
+    linear-gradient(135deg, rgba(251, 247, 238, 0.96), rgba(255, 230, 241, 0.92));
+}
+
+.comet-placement-summary {
+  min-height: 7.4rem;
+  padding: 1.05rem 0.95rem 0.95rem;
+}
+
+.comet-placement-face {
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.comet-placement-title {
+  color: var(--comet-ink);
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+}
+
+.comet-script-hook {
+  color: var(--comet-ink-2);
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-size: clamp(1.38rem, 6vw, 1.9rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.comet-placement-footer {
+  align-items: flex-end;
+}
+
+.comet-chip,
+.comet-card-meta span {
+  border-color: rgba(13, 12, 16, 0.16);
+  background: var(--comet-soft-pink);
+  color: var(--comet-ink);
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.comet-card-meta span:nth-child(2n) {
+  background: var(--comet-lavender);
+}
+
+.comet-card-actions {
+  top: 0.85rem;
+  right: 0.85rem;
+}
+
+.comet-copy-control,
+.comet-image-control {
+  border-color: rgba(13, 12, 16, 0.18);
+  background: rgba(243, 238, 228, 0.88);
+  color: var(--comet-ink);
+  box-shadow: 2px 2px 0 rgba(13, 12, 16, 0.2);
+}
+
+.comet-copy-control:hover,
+.comet-image-control:hover {
+  background: var(--comet-lime);
+  color: var(--comet-ink);
+}
+
+.comet-detail-note {
+  margin-left: 1rem;
+  border-color: rgba(13, 12, 16, 0.22);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(0, 224, 198, 0.12), transparent 8rem),
+    linear-gradient(135deg, #fffdf4, var(--comet-cream-2));
+}
+
+.comet-placement-row-list {
+  border-color: var(--comet-ink);
+  background: var(--comet-cream);
+  box-shadow: 5px 5px 0 rgba(0, 224, 198, 0.5);
+}
+
+.comet-list-summary {
+  color: var(--comet-ink);
+}
+
+.comet-list-summary .lumen-kicker {
+  color: rgba(13, 12, 16, 0.56);
+}
+
+.comet-raw-row-list {
+  background: rgba(13, 12, 16, 0.12);
+}
+
+.comet-raw-row {
+  background: var(--comet-cream);
+}
+
+.comet-raw-row:nth-child(even) {
+  background: var(--comet-cream-2);
+}
+
+.comet-raw-row :is(span, dd, dt) {
+  color: var(--comet-ink) !important;
+}
+
+.comet-today-hero,
+.comet-path-module {
+  border-color: var(--comet-ink);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 62, 165, 0.16), transparent 11rem),
+    linear-gradient(135deg, rgba(251, 247, 238, 0.11), rgba(13, 12, 16, 0.94));
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.3),
+    5px 5px 0 rgba(124, 75, 255, 0.46);
+}
+
+.comet-path-card-head {
+  align-items: flex-start;
+}
+
+.comet-path-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--comet-lime);
+  color: var(--comet-ink);
+}
+
+.comet-path-body {
+  border-color: var(--comet-ink);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(217, 255, 62, 0.12), transparent 8rem),
+    linear-gradient(135deg, var(--comet-cream), var(--comet-cream-2));
+}
+
+.comet-scan-chip {
+  min-width: 8rem;
+  border-color: var(--comet-ink);
+  box-shadow: 2px 2px 0 var(--comet-ink);
+}
+
+.comet-loading-card,
+.comet-error-panel {
+  border-color: var(--comet-ink);
+  background:
+    radial-gradient(circle at 10% 0%, rgba(255, 62, 165, 0.18), transparent 10rem),
+    radial-gradient(circle at 90% 0%, rgba(0, 224, 198, 0.18), transparent 10rem),
+    linear-gradient(135deg, var(--comet-cream), var(--comet-cream-2));
+  box-shadow: 6px 6px 0 var(--comet-ink);
+}
+
+.comet-loading-card .comet-starburst {
+  margin: 0 auto 1rem;
+}
+
+@media (max-width: 399px) {
+  .comet-card-actions {
+    gap: 0.25rem;
+  }
+
+  .comet-copy-control,
+  .comet-image-control {
+    padding-inline: 0.42rem;
+    font-size: 0.6rem;
+  }
+
+  .comet-script-hook {
+    font-size: clamp(1.22rem, 5.8vw, 1.55rem);
   }
 }
 

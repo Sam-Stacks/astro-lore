@@ -49,14 +49,18 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   ]);
 
   return (
-    <article className="lumen-today-screen space-y-4" data-lumen-screen="today">
-      <header className="lumen-today-hero">
+    <article
+      className="comet-today-dashboard lumen-today-screen space-y-4"
+      data-lumen-screen="today"
+      data-comet-screen="today"
+    >
+      <header className="comet-today-hero lumen-today-hero">
         <div className="lumen-hero-flare" aria-hidden="true" />
         <p className="lumen-kicker">Active energy</p>
         <h2 className="lumen-today-title">Today</h2>
         <p className="lumen-today-energy">{activeEnergy}</p>
         <p className="lumen-today-summary">{cleanStoryLanguage(report.oneLineSummary)}</p>
-        <div className="lumen-scan-chip-row" aria-label="Today summary">
+        <div className="comet-scan-chip-row lumen-scan-chip-row" aria-label="Today summary">
           <PathChip label="active" value={activeEnergy} tone="cyber" />
           <PathChip label="intensity" value={`${report.intensity}/10`} tone="flare" />
           {selectedTransit.timing ? (
@@ -65,7 +69,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
         </div>
       </header>
 
-      <div className="lumen-path-grid">
+      <div className="comet-path-grid lumen-path-grid">
         <DailyPathCard title="Supported today" eyebrow="use this for" icon="✦">
         <p className="text-sm leading-relaxed">{supportText}</p>
         </DailyPathCard>
@@ -150,9 +154,9 @@ function DailyPathCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`lumen-path-card lumen-path-card-${accent} ${dailyCardClass(accent)}`}>
-      <div className="lumen-path-card-head">
-        <span className="lumen-path-icon" aria-hidden="true">
+    <section className={`comet-path-module lumen-path-card lumen-path-card-${accent} ${dailyCardClass(accent)}`}>
+      <div className="comet-path-card-head lumen-path-card-head">
+        <span className="comet-starburst comet-path-icon lumen-path-icon" aria-hidden="true">
           {icon}
         </span>
         <div className="min-w-0">
@@ -160,7 +164,7 @@ function DailyPathCard({
           <h3 className="lumen-path-title">{title}</h3>
         </div>
       </div>
-      <div className="lumen-path-body">{children}</div>
+      <div className="comet-path-body lumen-path-body">{children}</div>
     </section>
   );
 }
@@ -183,7 +187,7 @@ function PathChip({
   tone: "acid" | "cyber" | "flare";
 }) {
   return (
-    <span className={`lumen-scan-chip lumen-scan-chip-${tone}`}>
+    <span className={`comet-chip comet-scan-chip lumen-scan-chip lumen-scan-chip-${tone}`}>
       <span>{label}</span>
       <strong>{value}</strong>
     </span>

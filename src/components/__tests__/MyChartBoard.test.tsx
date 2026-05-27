@@ -42,13 +42,16 @@ describe("MyChartBoard", () => {
 
     expect(html).toContain("Your Chart");
     expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
-    expect(html).toContain('data-lumen-screen="your-chart"');
-    expect(html).toContain("lumen-chart-screen");
-    expect(html).toContain("lumen-identity-card");
-    expect(html).toContain("lumen-placement-card");
-    expect(html).toContain("lumen-glyph-coin");
-    expect(html).toContain("lumen-placement-list-card");
-    expect(html).toContain("lumen-copy-control");
+    expect(html).toContain('data-comet-screen="your-chart"');
+    expect(html).toContain("comet-chart-board");
+    expect(html).toContain("comet-big-three-hero");
+    expect(html).toContain("comet-placement-card");
+    expect(html).toContain("comet-starburst");
+    expect(html).toContain("comet-chip");
+    expect(html).toContain("comet-script-hook");
+    expect(html).toContain("comet-placement-row-list");
+    expect(html).toContain("comet-copy-control");
+    expect(html).toContain("comet-image-control");
     expect(html).toContain("lumen-read-control");
     expect(html).not.toContain(">My Chart<");
     expect(html).not.toContain(">mc<");
@@ -70,14 +73,14 @@ describe("MyChartBoard", () => {
     expect(html).toContain("Copy");
     expect(html).toContain("aria-label=\"Copy card text for Moon in Aries\"");
     expect(html).toContain("data-card-copy=\"closed\"");
-    expect(html).toContain("lumen-glyph-water");
-    expect(html).toContain("lumen-glyph-fire");
-    expect(html).toContain("lumen-glyph-earth");
-    expect(html).toContain("lumen-glyph-air");
-    expect(html).toContain("lumen-accent-water");
-    expect(html).toContain("lumen-accent-fire");
-    expect(html).toContain("lumen-accent-earth");
-    expect(html).toContain("lumen-accent-air");
+    expect(html).toContain("comet-starburst-water");
+    expect(html).toContain("comet-starburst-fire");
+    expect(html).toContain("comet-starburst-earth");
+    expect(html).toContain("comet-starburst-air");
+    expect(html).toContain("comet-accent-water");
+    expect(html).toContain("comet-accent-fire");
+    expect(html).toContain("comet-accent-earth");
+    expect(html).toContain("comet-accent-air");
     expect(html).not.toContain("Open pin");
     expect(html).not.toContain("Close pin");
     expect(html).toContain("lumen-placement-feed");
@@ -85,6 +88,33 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");
     expect(html).not.toContain("placement indicates");
+  });
+
+  it("uses real context data instead of the Comet fixture chart", () => {
+    const alternate = context({
+      natal: {
+        sunSign: "Cancer",
+        moonSign: "Scorpio",
+        risingSign: "Aries",
+        housesKnown: true,
+        planets: [
+          { planet: "Sun", sign: "Cancer", house: 4, degreesInSign: 12 },
+          { planet: "Moon", sign: "Scorpio", house: 8, degreesInSign: 21 },
+          { planet: "Mercury", sign: "Cancer", house: 4, degreesInSign: 4 },
+          { planet: "Venus", sign: "Leo", house: 5, degreesInSign: 15 },
+          { planet: "Mars", sign: "Gemini", house: 3, degreesInSign: 9 },
+        ],
+      },
+    });
+    const html = renderToStaticMarkup(<MyChartBoard context={alternate} />);
+
+    expect(html).toContain("Sun in Cancer");
+    expect(html).toContain("Moon in Scorpio");
+    expect(html).toContain("Aries Rising");
+    expect(html).toContain("Loud 4th house");
+    expect(html).not.toContain("Sun in Scorpio");
+    expect(html).not.toContain("Moon in Aries");
+    expect(html).not.toContain("Gemini Rising");
   });
 
   it("keeps copy visible on closed card faces outside disclosure controls", () => {

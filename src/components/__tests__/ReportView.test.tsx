@@ -75,11 +75,12 @@ describe("ReportView", () => {
     const html = renderToStaticMarkup(<ReportView data={data()} />);
 
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('data-lumen-shell="post-submit"');
-    expect(html).toContain("lumen-mobile-shell");
+    expect(html).toContain('data-comet-shell="post-submit"');
+    expect(html).toContain("comet-app-shell");
     expect(html).toContain("lumen-status-bar");
     expect(html).toContain("lumen-app-header");
     expect(html).toContain("lumen-screen-body");
+    expect(html).toContain("comet-mode-control");
     expect(html).toContain('role="tab"');
     expect(html).toContain('role="tabpanel"');
     expect(html).toContain('aria-selected="true"');
