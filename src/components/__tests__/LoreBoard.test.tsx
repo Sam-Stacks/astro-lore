@@ -96,8 +96,10 @@ describe("LoreBoard", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
     expect(html).toContain("Astro Lore");
-    expect(html).toContain("lumen-phone-shell");
-    expect(html).toContain("lumen-today-card");
+    expect(html).toContain('data-lumen-screen="today"');
+    expect(html).toContain("lumen-today-hero");
+    expect(html).toContain("lumen-path-card");
+    expect(html).toContain("lumen-scan-chip");
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
     expect(html).toContain("Active energy");
@@ -110,7 +112,7 @@ describe("LoreBoard", () => {
     expect(html).toContain("Chart base");
     expect(html).toContain("Other activations");
     expect(html).toContain("<details");
-    expect(html).toContain("max-w-[520px]");
+    expect(html).toContain("lumen-path-grid");
     expect(html).toContain("Copy share text");
     expect(html).toContain("Neptune conjunct Moon");
     expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
