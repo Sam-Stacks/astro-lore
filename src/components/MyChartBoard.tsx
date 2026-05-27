@@ -218,10 +218,16 @@ function AllPlacementsList({
 }
 
 type NatalCardCopyState = "idle" | "copied" | "unavailable";
+type NatalCardImageState = "idle" | "saved" | "unavailable";
+type NatalCardImageSaveResult = {
+  method: "png" | "svg" | "unavailable";
+  success: boolean;
+};
 
 function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [copyState, setCopyState] = useState<NatalCardCopyState>("idle");
+  const [imageState, setImageState] = useState<NatalCardImageState>("idle");
 
   async function handleCopy() {
     const result = await copyShareText(buildNatalCardShareText(pin));
@@ -234,26 +240,53 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
     window.setTimeout(() => setCopyState("idle"), 1800);
   }
 
+  async function handleSaveImage() {
+    const result = await saveNatalCardImage(pin);
+    trackEvent("card_image_saved", {
+      cardType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
+      planet: pin.planet,
+      success: result.success,
+    });
+    setImageState(result.success ? "saved" : "unavailable");
+    window.setTimeout(() => setImageState("idle"), 1800);
+  }
+
   return (
     <div
       className={`lumen-placement-card ${featured ? "lumen-placement-card-featured" : ""} ${isOpen ? "lumen-placement-card-open" : ""} ${pinShell(pin)} ${elementAccentClass(pin)}`}
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
-      <button
-        type="button"
-        aria-label={natalCardCopyAriaLabel(pin, copyState)}
-        data-card-copy="closed"
-        data-copy-state={copyState}
-        onClick={(event) => {
-          event.stopPropagation();
-          void handleCopy();
-        }}
-        className="lumen-copy-control"
-      >
-        <span aria-hidden="true">⧉</span>
-        <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
-      </button>
+      <div className="lumen-card-actions">
+        <button
+          type="button"
+          aria-label={natalCardCopyAriaLabel(pin, copyState)}
+          data-card-copy="closed"
+          data-copy-state={copyState}
+          onClick={(event) => {
+            event.stopPropagation();
+            void handleCopy();
+          }}
+          className="lumen-copy-control"
+        >
+          <span aria-hidden="true">⧉</span>
+          <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={natalCardImageAriaLabel(pin, imageState)}
+          data-card-image="closed"
+          data-image-state={imageState}
+          onClick={(event) => {
+            event.stopPropagation();
+            void handleSaveImage();
+          }}
+          className="lumen-save-control"
+        >
+          <span aria-hidden="true">▣</span>
+          <span aria-live="polite">{natalCardImageButtonLabel(imageState)}</span>
+        </button>
+      </div>
       <details
         className="group"
         onToggle={(event) => {
@@ -271,7 +304,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             <span className={`lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
               {pinGlyph(pin)}
             </span>
-            <div className="min-w-0 flex-1 pr-14">
+            <div className="min-w-0 flex-1 pr-32">
               <p className="lumen-placement-title">
                 <span>{pin.title}</span>
               </p>
@@ -313,6 +346,131 @@ export function buildNatalCardShareText(pin: NatalPin) {
   return lines.join("\n");
 }
 
+export function buildNatalCardImageSvg(pin: NatalPin) {
+  const width = 1080;
+  const height = 1920;
+  const accent = svgAccentForSign(pin.sign);
+  const title = escapeXml(pin.title);
+  const titleLines = wrapSvgText(pin.title.toUpperCase(), 18, 2).map(escapeXml);
+  const hookLines = wrapSvgText(pin.shortLabel, 22, 4).map(escapeXml);
+  const house = typeof pin.house === "number" ? escapeXml(formatHouse(pin.house)) : null;
+  const sign = pin.sign ? escapeXml(pin.sign) : null;
+  const glyph = escapeXml(pinGlyph(pin));
+  const url = "astro-lore.onrender.com";
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title desc">`,
+    "<title id=\"title\">Astro Lore natal card</title>",
+    `<desc id="desc">${title}: ${escapeXml(pin.shortLabel)}</desc>`,
+    "<defs>",
+    "<linearGradient id=\"bg\" x1=\"0\" x2=\"1\" y1=\"0\" y2=\"1\">",
+    "<stop offset=\"0%\" stop-color=\"#140917\"/>",
+    "<stop offset=\"48%\" stop-color=\"#0d0c10\"/>",
+    "<stop offset=\"100%\" stop-color=\"#052923\"/>",
+    "</linearGradient>",
+    "<linearGradient id=\"chrome\" x1=\"0\" x2=\"1\" y1=\"0\" y2=\"1\">",
+    "<stop offset=\"0%\" stop-color=\"#00e0c6\"/>",
+    "<stop offset=\"42%\" stop-color=\"#ff3ea5\"/>",
+    "<stop offset=\"100%\" stop-color=\"#d9ff3e\"/>",
+    "</linearGradient>",
+    "<filter id=\"softGlow\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\">",
+    "<feGaussianBlur stdDeviation=\"30\" result=\"blur\"/>",
+    "<feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>",
+    "</filter>",
+    "</defs>",
+    "<rect width=\"1080\" height=\"1920\" fill=\"url(#bg)\"/>",
+    `<circle cx="900" cy="210" r="260" fill="${accent}" opacity="0.22" filter="url(#softGlow)"/>`,
+    "<circle cx=\"160\" cy=\"320\" r=\"210\" fill=\"#7c4bff\" opacity=\"0.16\" filter=\"url(#softGlow)\"/>",
+    "<rect x=\"78\" y=\"134\" width=\"924\" height=\"1652\" rx=\"72\" fill=\"rgba(251,247,238,0.06)\" stroke=\"rgba(251,247,238,0.28)\" stroke-width=\"6\"/>",
+    "<text x=\"132\" y=\"238\" fill=\"#d9ff3e\" font-family=\"monospace\" font-size=\"38\" font-weight=\"800\" letter-spacing=\"13\">ASTRO LORE</text>",
+    "<rect x=\"132\" y=\"374\" width=\"816\" height=\"980\" rx=\"58\" fill=\"#fbf7ee\" stroke=\"#0d0c10\" stroke-width=\"8\"/>",
+    `<rect x="132" y="374" width="816" height="32" rx="16" fill="${accent}"/>`,
+    `<circle cx="250" cy="548" r="86" fill="${accent}" stroke="#0d0c10" stroke-width="8"/>`,
+    `<text x="250" y="574" text-anchor="middle" fill="#0d0c10" font-family="Georgia, serif" font-size="70" font-weight="900">${glyph}</text>`,
+    ...titleLines.map(
+      (line, index) =>
+        `<text x="386" y="${520 + index * 46}" fill="#0d0c10" font-family="monospace" font-size="32" font-weight="900" letter-spacing="5">${line}</text>`
+    ),
+    ...hookLines.map(
+      (line, index) =>
+        `<text x="184" y="${790 + index * 92}" fill="#0d0c10" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="900">${line}</text>`
+    ),
+    house
+      ? `<text x="184" y="1238" fill="rgba(13,12,16,0.68)" font-family="monospace" font-size="36" font-weight="800">${house}</text>`
+      : "",
+    sign
+      ? `<text x="184" y="1302" fill="rgba(13,12,16,0.54)" font-family="monospace" font-size="30" font-weight="800">${sign}</text>`
+      : "",
+    "<rect x=\"132\" y=\"1410\" width=\"816\" height=\"156\" rx=\"42\" fill=\"#0d0c10\" stroke=\"#00e0c6\" stroke-width=\"5\"/>",
+    `<text x="174" y="1508" fill="#fbf7ee" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="800">${url}</text>`,
+    "</svg>",
+  ].join("");
+}
+
+async function saveNatalCardImage(pin: NatalPin): Promise<NatalCardImageSaveResult> {
+  if (typeof document === "undefined" || typeof URL === "undefined") {
+    return { method: "unavailable", success: false };
+  }
+
+  const svg = buildNatalCardImageSvg(pin);
+  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const baseName = `${slugify(pin.title)}-astro-lore`;
+
+  try {
+    const pngBlob = await svgToPngBlob(svgBlob);
+    if (pngBlob) {
+      downloadBlob(pngBlob, `${baseName}.png`);
+      return { method: "png", success: true };
+    }
+  } catch {
+    // Fall back to the SVG image below.
+  }
+
+  try {
+    downloadBlob(svgBlob, `${baseName}.svg`);
+    return { method: "svg", success: true };
+  } catch {
+    return { method: "unavailable", success: false };
+  }
+}
+
+async function svgToPngBlob(svgBlob: Blob): Promise<Blob | null> {
+  if (typeof Image === "undefined") return null;
+  const url = URL.createObjectURL(svgBlob);
+  try {
+    const image = await loadImage(url);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(image, 0, 0);
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png", 0.92));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Image export failed"));
+    image.src = src;
+  });
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 export function natalCardCopyButtonLabel(state: NatalCardCopyState) {
   if (state === "copied") return "Copied";
   if (state === "unavailable") return "Copy failed";
@@ -323,6 +481,18 @@ export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState)
   if (state === "copied") return `Copied card text for ${pin.title}`;
   if (state === "unavailable") return `Copy failed for ${pin.title}`;
   return `Copy card text for ${pin.title}`;
+}
+
+export function natalCardImageButtonLabel(state: NatalCardImageState) {
+  if (state === "saved") return "Saved";
+  if (state === "unavailable") return "Save failed";
+  return "Image";
+}
+
+function natalCardImageAriaLabel(pin: NatalPin, state: NatalCardImageState) {
+  if (state === "saved") return `Saved card image for ${pin.title}`;
+  if (state === "unavailable") return `Save failed for ${pin.title}`;
+  return `Save card image for ${pin.title}`;
 }
 
 function PlacementFacts({ pin }: { pin: NatalPin }) {
@@ -400,6 +570,49 @@ function planetGlyph(planet: PlanetName) {
 
 function signGlyph(sign?: string | null) {
   return sign ? SIGN_GLYPHS[sign] ?? "✦" : "✦";
+}
+
+function svgAccentForSign(sign?: string | null) {
+  const element = signElement(sign);
+  if (element === "fire") return "#ff6a13";
+  if (element === "earth") return "#d9ff3e";
+  if (element === "air") return "#c7b6ff";
+  if (element === "water") return "#00e0c6";
+  return "#ff3ea5";
+}
+
+function wrapSvgText(text: string, maxChars: number, maxLines: number) {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > maxChars && current) {
+      lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      current = next;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  const remainingWords = words.slice(lines.join(" ").split(" ").filter(Boolean).length);
+  if (remainingWords.length > 0 && lines.length > 0) {
+    lines[lines.length - 1] = `${lines[lines.length - 1]!.replace(/[.,;:!?]*$/, "")}...`;
+  }
+  return lines.length > 0 ? lines : [text.slice(0, maxChars)];
+}
+
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function slugify(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "card";
 }
 
 function elementCoinClass(sign?: string | null) {

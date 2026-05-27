@@ -810,11 +810,18 @@ body {
   font-weight: 800;
 }
 
-.lumen-copy-control {
+.lumen-card-actions {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lumen-copy-control,
+.lumen-save-control {
   display: inline-flex;
   min-height: 1.9rem;
   align-items: center;
@@ -830,11 +837,22 @@ body {
   backdrop-filter: blur(10px);
 }
 
-.lumen-copy-control[data-copy-state="copied"] {
+.lumen-save-control {
+  padding: 0.28rem 0.48rem;
+}
+
+.lumen-copy-control[data-copy-state="copied"],
+.lumen-save-control[data-image-state="saved"] {
   border-color: var(--lumen-acid);
   background: var(--lumen-acid);
   color: var(--lumen-ink);
   box-shadow: 2px 2px 0 var(--lumen-ink);
+}
+
+.lumen-copy-control[data-copy-state="unavailable"],
+.lumen-save-control[data-image-state="unavailable"] {
+  border-color: var(--lumen-flare);
+  color: #ffd9ec;
 }
 
 .lumen-detail-panel {
