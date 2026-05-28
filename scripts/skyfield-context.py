@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -72,10 +73,23 @@ SIGNS = (
 )
 
 OBLIQUITY_DEG = 23.4392911  # Mean obliquity, close enough for Whole Sign rising calibration.
+CURRENT_TIMINGS: dict[str, float] = {}
 
 
 def log_err(msg: str) -> None:
     print(msg, file=sys.stderr)
+
+
+def now_ms() -> float:
+    return time.perf_counter() * 1000.0
+
+
+def elapsed_ms(started_at: float) -> float:
+    return max(0.0, now_ms() - started_at)
+
+
+def rounded_ms(value: float) -> float:
+    return float(round(value, 3))
 
 
 def longitude_to_sign(lon: float) -> tuple[str, float]:
@@ -336,14 +350,28 @@ def ascendant_longitude_from_ramc(
 def load_timescale_and_ephemeris():
     import os
 
+    timings = CURRENT_TIMINGS
+    import_started = now_ms()
     from skyfield.api import Loader, load
+    timings["skyfieldImportMs"] = rounded_ms(elapsed_ms(import_started))
 
     root = os.environ.get("SKYFIELD_EPHEMERIS_DIR", "").strip()
     try:
+        timescale_started = now_ms()
         if root:
             loader = Loader(root)
-            return loader.timescale(), loader("de421.bsp")
-        return load.timescale(), load("de421.bsp")
+            ts = loader.timescale()
+            timings["timescaleLoadMs"] = rounded_ms(elapsed_ms(timescale_started))
+            ephemeris_started = now_ms()
+            eph = loader("de421.bsp")
+            timings["ephemerisLoadMs"] = rounded_ms(elapsed_ms(ephemeris_started))
+            return ts, eph
+        ts = load.timescale()
+        timings["timescaleLoadMs"] = rounded_ms(elapsed_ms(timescale_started))
+        ephemeris_started = now_ms()
+        eph = load("de421.bsp")
+        timings["ephemerisLoadMs"] = rounded_ms(elapsed_ms(ephemeris_started))
+        return ts, eph
     except Exception as e:  # noqa: BLE001
         log_err(f"SKYFIELD_EPHEMERIS_FAILED: {e}")
         sys.exit(2)
@@ -417,6 +445,11 @@ def internal_house_reference(t_birth, lat: float, lon: float) -> dict:
 
 
 def main() -> None:
+    global CURRENT_TIMINGS
+    total_started = now_ms()
+    timings: dict[str, float] = {}
+    CURRENT_TIMINGS = timings
+    parse_started = now_ms()
     raw = sys.stdin.read()
     if not raw.strip():
         log_err("SKYFIELD_OUTPUT_INVALID: empty stdin")
@@ -426,6 +459,7 @@ def main() -> None:
     except json.JSONDecodeError as e:
         log_err(f"SKYFIELD_OUTPUT_INVALID: {e}")
         sys.exit(1)
+    timings["parseInputMs"] = rounded_ms(elapsed_ms(parse_started))
 
     birth_known = bool(inp.get("birthTimeKnown"))
     birth_local = str(inp.get("birthLocalDatetime", ""))
@@ -434,12 +468,15 @@ def main() -> None:
     lon = float(inp["longitude"])
     now_iso = str(inp.get("nowUtcIso", ""))
 
+    timezone_started = now_ms()
     try:
         tz = ZoneInfo(tz_name)
     except Exception as e:  # noqa: BLE001
         log_err(f"SKYFIELD_TIMEZONE_FAILED: {e}")
         sys.exit(1)
+    timings["timezoneMs"] = rounded_ms(elapsed_ms(timezone_started))
 
+    time_parse_started = now_ms()
     try:
         birth_dt = datetime.fromisoformat(birth_local)
         if birth_dt.tzinfo is None:
@@ -465,15 +502,20 @@ def main() -> None:
 
     t_birth = skyfield_time(ts, birth_utc)
     t_now = skyfield_time(ts, now_utc)
+    timings["timeConversionMs"] = rounded_ms(elapsed_ms(time_parse_started))
 
     # Geocentric ecliptic longitudes for natal (standard natal positions)
     natal_lons: dict[str, float] = {}
+    natal_longitude_started = now_ms()
     for p in PLANETS:
         natal_lons[p] = ecliptic_longitude_deg(eph, p, t_birth)
+    timings["natalLongitudeMs"] = rounded_ms(elapsed_ms(natal_longitude_started))
 
     transit_lons: dict[str, float] = {}
+    transit_longitude_started = now_ms()
     for p in PLANETS:
         transit_lons[p] = ecliptic_longitude_deg(eph, p, t_now)
+    timings["transitLongitudeMs"] = rounded_ms(elapsed_ms(transit_longitude_started))
 
     asc_lon: float | None = None
     rising_sign: str | None = None
@@ -481,6 +523,7 @@ def main() -> None:
     transit_houses: dict[str, int] = {}
     internal_house_info: dict | None = None
 
+    house_started = now_ms()
     if birth_known:
         internal_house_info = internal_house_reference(t_birth, lat, lon)
         asc_lon = float(internal_house_info["ascendantLongitude"])
@@ -488,38 +531,52 @@ def main() -> None:
         for p in PLANETS:
             natal_houses[p] = whole_sign_house(natal_lons[p], asc_lon)
             transit_houses[p] = whole_sign_house(transit_lons[p], asc_lon)
+    timings["houseCalcMs"] = rounded_ms(elapsed_ms(house_started))
 
     natal_placements = []
+    natal_placement_started = now_ms()
+    retrograde_ms = 0.0
     for p in PLANETS:
         sign, deg_in = longitude_to_sign(natal_lons[p])
+        retro_started = now_ms()
+        retrograde = retrograde_flag(eph, p, t_birth)
+        retrograde_ms += elapsed_ms(retro_started)
         natal_placements.append(
             {
                 "planet": p,
                 "longitude": float(round(natal_lons[p], 6)),
                 "sign": sign,
                 "degreesInSign": float(round(deg_in, 4)),
-                "retrograde": retrograde_flag(eph, p, t_birth),
+                "retrograde": retrograde,
                 "house": natal_houses.get(p),
             }
         )
+    timings["natalPlacementMs"] = rounded_ms(elapsed_ms(natal_placement_started))
 
     transit_placements = []
+    transit_placement_started = now_ms()
     for p in PLANETS:
         sign, deg_in = longitude_to_sign(transit_lons[p])
+        retro_started = now_ms()
+        retrograde = retrograde_flag(eph, p, t_now)
+        retrograde_ms += elapsed_ms(retro_started)
         transit_placements.append(
             {
                 "planet": p,
                 "longitude": float(round(transit_lons[p], 6)),
                 "sign": sign,
                 "degreesInSign": float(round(deg_in, 4)),
-                "retrograde": retrograde_flag(eph, p, t_now),
+                "retrograde": retrograde,
                 "house": transit_houses.get(p),
             }
         )
+    timings["transitPlacementMs"] = rounded_ms(elapsed_ms(transit_placement_started))
+    timings["retrogradeMs"] = rounded_ms(retrograde_ms)
 
     candidates: list[dict] = []
 
     # Transit planet vs natal planet
+    candidate_scan_started = now_ms()
     for tp in PLANETS:
         for np in PLANETS:
             if tp == np:
@@ -570,16 +627,21 @@ def main() -> None:
                     "applying": None,
                 }
             )
+    timings["candidateScanMs"] = rounded_ms(elapsed_ms(candidate_scan_started))
 
     try:
+        timing_attach_started = now_ms()
         attach_timing_to_candidates(eph, ts, candidates, natal_lons, asc_lon, now_utc)
+        timings["timingAttachMs"] = rounded_ms(elapsed_ms(timing_attach_started))
     except Exception as te:  # noqa: BLE001
+        timings["timingAttachMs"] = rounded_ms(elapsed_ms(timing_attach_started))
         log_err(f"SKYFIELD_TIMING_SKIPPED: {te}")
 
     if not candidates:
         log_err("SKYFIELD_NO_TRANSITS_FOUND: no major aspects within orbs")
         sys.exit(3)
 
+    output_build_started = now_ms()
     out = {
         "version": 1,
         "birthTimeKnown": birth_known,
@@ -599,8 +661,17 @@ def main() -> None:
                 else float(round(float(internal_house_info["risingDegreesInSign"]), 4))
             ),
             "skyfieldMoonSign": longitude_to_sign(natal_lons["Moon"])[0],
+            "timings": timings,
         },
     }
+    timings["outputBuildMs"] = rounded_ms(elapsed_ms(output_build_started))
+    timings["pythonInnerMs"] = rounded_ms(elapsed_ms(total_started))
+    out["diagnostics"]["timings"] = dict(timings)
+    json_started = now_ms()
+    rendered = json.dumps(out)
+    timings["jsonDumpMs"] = rounded_ms(elapsed_ms(json_started))
+    timings["pythonInnerMs"] = rounded_ms(elapsed_ms(total_started))
+    out["diagnostics"]["timings"] = timings
     print(json.dumps(out))
 
 

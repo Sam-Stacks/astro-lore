@@ -1,7 +1,11 @@
 import path from "node:path";
 import { runSkyfieldPython } from "@/lib/astro/providers/runSkyfieldPython";
 import type { AstrologyContext, BirthFormInput } from "@/lib/astro/types";
-import type { AstrologyProvider } from "@/lib/astro/providers/types";
+import type {
+  AstrologyProvider,
+  AstrologyProviderFetchOptions,
+  ProviderTimingDiagnostics,
+} from "@/lib/astro/providers/types";
 import { resolveSkyfieldBirthLocation } from "@/lib/astro/providers/resolveSkyfieldBirthLocation";
 import { normalizeSkyfieldContext } from "@/lib/astro/skyfield/normalizeSkyfieldContext";
 import {
@@ -39,6 +43,53 @@ function elapsedMs(startedAt: number) {
 
 function logSkyfieldTiming(payload: Record<string, unknown>) {
   console.info(`[astro-lore:skyfield-timing] ${JSON.stringify(payload)}`);
+}
+
+const PYTHON_TIMING_KEYS = [
+  "pythonInnerMs",
+  "parseInputMs",
+  "timezoneMs",
+  "skyfieldImportMs",
+  "timescaleLoadMs",
+  "ephemerisLoadMs",
+  "timeConversionMs",
+  "natalLongitudeMs",
+  "transitLongitudeMs",
+  "houseCalcMs",
+  "natalPlacementMs",
+  "transitPlacementMs",
+  "retrogradeMs",
+  "candidateScanMs",
+  "timingAttachMs",
+  "outputBuildMs",
+  "jsonDumpMs",
+] as const;
+
+function sanitizeTimingDiagnostics(raw: Record<string, unknown>): ProviderTimingDiagnostics {
+  const out: ProviderTimingDiagnostics = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      out[key] = Math.round(value);
+    } else if (typeof value === "boolean" || typeof value === "string" || value === null) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+function extractPythonTiming(parsed: unknown): ProviderTimingDiagnostics {
+  if (!parsed || typeof parsed !== "object") return {};
+  const diagnostics = (parsed as { diagnostics?: unknown }).diagnostics;
+  if (!diagnostics || typeof diagnostics !== "object") return {};
+  const timings = (diagnostics as { timings?: unknown }).timings;
+  if (!timings || typeof timings !== "object") return {};
+
+  const raw = timings as Record<string, unknown>;
+  const selected: Record<string, unknown> = {};
+  for (const key of PYTHON_TIMING_KEYS) {
+    selected[key] = raw[key];
+  }
+  return sanitizeTimingDiagnostics(selected);
 }
 
 function mapResolveLocationError(e: unknown): never {
@@ -84,7 +135,10 @@ async function runSkyfield(payload: Record<string, unknown>): Promise<{ stdout: 
 
 export const skyfieldProvider: AstrologyProvider = {
   name: "skyfield",
-  async fetchContext(input: BirthFormInput): Promise<AstrologyContext> {
+  async fetchContext(
+    input: BirthFormInput,
+    options?: AstrologyProviderFetchOptions
+  ): Promise<AstrologyContext> {
     const totalStartedAt = nowMs();
     let locationMs = 0;
     let pythonMs = 0;
@@ -100,6 +154,13 @@ export const skyfieldProvider: AstrologyProvider = {
         locationMs: Math.round(locationMs),
         totalMs: Math.round(elapsedMs(totalStartedAt)),
       });
+      options?.onTiming?.(
+        sanitizeTimingDiagnostics({
+          status: "location_failed",
+          locationMs,
+          totalMs: elapsedMs(totalStartedAt),
+        })
+      );
       mapResolveLocationError(e);
     }
     locationMs = elapsedMs(locationStartedAt);
@@ -126,7 +187,7 @@ export const skyfieldProvider: AstrologyProvider = {
     pythonMs = elapsedMs(pythonStartedAt);
     if (code !== 0) {
       const mapped = skyfieldPythonExitToCode(code, stderr);
-      logSkyfieldTiming({
+      const failureTiming = sanitizeTimingDiagnostics({
         status: "python_failed",
         locationMs: Math.round(locationMs),
         pythonMs: Math.round(pythonMs),
@@ -135,6 +196,8 @@ export const skyfieldProvider: AstrologyProvider = {
         skippedTimezoneApi: resolution.skippedTimezoneApi,
         code: mapped,
       });
+      logSkyfieldTiming(failureTiming);
+      options?.onTiming?.(failureTiming);
       throw new SkyfieldAstrologyError(
         stderr.trim() || `Skyfield process exited with code ${code}`,
         mapped
@@ -144,7 +207,7 @@ export const skyfieldProvider: AstrologyProvider = {
     try {
       parsed = JSON.parse(stdout.trim());
     } catch {
-      logSkyfieldTiming({
+      const failureTiming = sanitizeTimingDiagnostics({
         status: "parse_failed",
         locationMs: Math.round(locationMs),
         pythonMs: Math.round(pythonMs),
@@ -152,11 +215,18 @@ export const skyfieldProvider: AstrologyProvider = {
         skippedGeocode: resolution.skippedGeocode,
         skippedTimezoneApi: resolution.skippedTimezoneApi,
       });
+      logSkyfieldTiming(failureTiming);
+      options?.onTiming?.(failureTiming);
       throw new SkyfieldAstrologyError(
         `Invalid JSON from skyfield-context.py: ${stdout.slice(0, 200)}`,
         "SKYFIELD_OUTPUT_INVALID"
       );
     }
+    const pythonTiming = extractPythonTiming(parsed);
+    const pythonInnerMs =
+      typeof pythonTiming.pythonInnerMs === "number" ? pythonTiming.pythonInnerMs : null;
+    const pythonStartupImportMs =
+      pythonInnerMs === null ? null : Math.max(0, Math.round(pythonMs) - pythonInnerMs);
     try {
       const normalizeStartedAt = nowMs();
       const rankLimit = (() => {
@@ -165,27 +235,39 @@ export const skyfieldProvider: AstrologyProvider = {
       })();
       const context = normalizeSkyfieldContext(parsed, input, { rankLimit });
       normalizeMs = elapsedMs(normalizeStartedAt);
-      logSkyfieldTiming({
+      const totalMs = elapsedMs(totalStartedAt);
+      const okTiming = sanitizeTimingDiagnostics({
         status: "ok",
-        locationMs: Math.round(locationMs),
-        pythonMs: Math.round(pythonMs),
-        normalizeMs: Math.round(normalizeMs),
-        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        locationMs,
+        pythonMs,
+        normalizeMs,
+        nodeWrapperMs: Math.max(0, totalMs - locationMs - pythonMs - normalizeMs),
+        totalMs,
+        ...(pythonStartupImportMs === null ? {} : { pythonStartupImportMs }),
+        ...pythonTiming,
         skippedGeocode: resolution.skippedGeocode,
         skippedTimezoneApi: resolution.skippedTimezoneApi,
       });
+      logSkyfieldTiming(okTiming);
+      options?.onTiming?.(okTiming);
       return context;
     } catch (e) {
       const msg = (e as Error).message;
-      logSkyfieldTiming({
+      const totalMs = elapsedMs(totalStartedAt);
+      const failureTiming = sanitizeTimingDiagnostics({
         status: "normalize_failed",
-        locationMs: Math.round(locationMs),
-        pythonMs: Math.round(pythonMs),
-        normalizeMs: Math.round(normalizeMs),
-        totalMs: Math.round(elapsedMs(totalStartedAt)),
+        locationMs,
+        pythonMs,
+        normalizeMs,
+        nodeWrapperMs: Math.max(0, totalMs - locationMs - pythonMs - normalizeMs),
+        totalMs,
+        ...(pythonStartupImportMs === null ? {} : { pythonStartupImportMs }),
+        ...pythonTiming,
         skippedGeocode: resolution.skippedGeocode,
         skippedTimezoneApi: resolution.skippedTimezoneApi,
       });
+      logSkyfieldTiming(failureTiming);
+      options?.onTiming?.(failureTiming);
       if (msg.includes("SKYFIELD_NO_TRANSITS_FOUND")) {
         throw new SkyfieldAstrologyError(msg, "SKYFIELD_NO_TRANSITS_FOUND");
       }

@@ -10,8 +10,16 @@ import type { AstrologyContext, BirthFormInput } from "@/lib/astro/types";
  */
 export interface AstrologyProvider {
   readonly name: string;
-  fetchContext(input: BirthFormInput): Promise<AstrologyContext>;
+  fetchContext(input: BirthFormInput, options?: AstrologyProviderFetchOptions): Promise<AstrologyContext>;
 }
+
+export type ProviderTimingValue = string | number | boolean | null;
+
+export type ProviderTimingDiagnostics = Record<string, ProviderTimingValue>;
+
+export type AstrologyProviderFetchOptions = {
+  onTiming?: (timings: ProviderTimingDiagnostics) => void;
+};
 
 /** Raw candidate transit a provider produces before ranking. */
 export type CandidateTransit = {
