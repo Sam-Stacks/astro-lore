@@ -231,4 +231,45 @@ print(json.dumps({"calls": calls, "timed": timed, "metrics": metrics}))
     expect(result.metrics.timingAttachSkippedCount).toBe(3);
     expect(result.metrics.timingAttachSampleCount).toBe(5);
   });
+
+  it("uses bounded sampling for long-wave timing windows", () => {
+    const code = String.raw`
+import importlib.util
+import json
+from datetime import datetime, timezone
+
+SCRIPT = ${JSON.stringify(scriptPath)}
+spec = importlib.util.spec_from_file_location("skyfield_context", SCRIPT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+NOW = datetime(2026, 5, 20, 12, 0, tzinfo=timezone.utc)
+
+mod.skyfield_time = lambda _ts, dt_utc: dt_utc
+
+def fake_lon(_eph, _body_name, dt_utc):
+    days = (dt_utc - NOW).total_seconds() / 86400
+    return (days * 0.005) % 360
+
+mod.ecliptic_longitude_deg = fake_lon
+metrics = {}
+timing = mod.compute_transit_timing(object(), object(), "Pluto", 0.0, "conjunction", NOW, metrics)
+print(json.dumps({"timing": timing, "metrics": metrics}))
+`;
+    const result = runPython(code) as {
+      timing: {
+        activeFrom: string;
+        activeTo: string | null;
+        exactHitDates: string[];
+      };
+      metrics: Record<string, number>;
+    };
+
+    expect(result.timing.activeFrom).toEqual(expect.any(String));
+    expect(result.timing.activeTo).toEqual(expect.any(String));
+    expect(result.timing.exactHitDates.some((iso) => iso.startsWith("2026-05-20"))).toBe(true);
+    expect(result.metrics.timingAttachSampleCount).toBeLessThan(1000);
+    expect(result.metrics.timingAttachCoarseSampleCount).toBeGreaterThan(0);
+    expect(result.metrics.timingAttachRefinedSampleCount).toBeGreaterThan(0);
+  });
 });
