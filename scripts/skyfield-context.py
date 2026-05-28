@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -56,6 +57,36 @@ PLANETS = (
     "Neptune",
     "Pluto",
 )
+
+TRANSIT_PLANET_WEIGHT = {
+    "Pluto": 30,
+    "Neptune": 28,
+    "Uranus": 26,
+    "Saturn": 24,
+    "Jupiter": 22,
+    "Mars": 16,
+    "Venus": 14,
+    "Mercury": 12,
+    "Sun": 12,
+    "Moon": 6,
+}
+
+ASPECT_WEIGHT = {
+    "conjunction": 24,
+    "opposition": 22,
+    "square": 20,
+    "trine": 14,
+    "sextile": 10,
+}
+
+PERSONAL_TARGET_BONUS = {
+    "Sun": 10,
+    "Moon": 10,
+    "Ascendant": 10,
+    "Venus": 8,
+    "Mars": 8,
+    "Mercury": 6,
+}
 
 SIGNS = (
     "Aries",
@@ -166,6 +197,7 @@ def compute_transit_timing(
     natal_lon: float,
     aspect_name: str,
     now_utc: datetime,
+    metrics: dict[str, float] | None = None,
 ) -> dict | None:
     """Return timing dict or None if now is not inside the aspect orb at now_utc."""
     if aspect_name not in ASPECT_BY_NAME:
@@ -173,6 +205,8 @@ def compute_transit_timing(
     angle, max_orb = ASPECT_BY_NAME[aspect_name]
 
     def lon_at(dt: datetime) -> float:
+        if metrics is not None:
+            metrics["timingAttachSampleCount"] = metrics.get("timingAttachSampleCount", 0.0) + 1.0
         t_sf = skyfield_time(ts, dt.astimezone(timezone.utc))
         return ecliptic_longitude_deg(eph, transit_planet, t_sf)
 
@@ -287,6 +321,7 @@ def attach_timing_to_candidates(
     natal_lons: dict[str, float],
     asc_lon: float | None,
     now_utc: datetime,
+    metrics: dict[str, float] | None = None,
 ) -> None:
     """Mutates candidates in place with a shared timing object per (transit,natal,aspect)."""
     best: dict[tuple[str, str, str], tuple[float, dict]] = {}
@@ -296,7 +331,13 @@ def attach_timing_to_candidates(
         if k not in best or o < best[k][0]:
             best[k] = (o, c)
 
-    top = sorted(best.items(), key=lambda kv: kv[1][0])[:22]
+    limit = timing_attach_limit()
+    top = sorted(best.items(), key=lambda kv: (-timing_priority_score(kv[1][1]), kv[1][0]))[:limit]
+    if metrics is not None:
+        metrics["timingAttachUniqueCandidateCount"] = float(len(best))
+        metrics["timingAttachCandidateCount"] = float(len(top))
+        metrics["timingAttachSkippedCount"] = float(max(0, len(best) - len(top)))
+        metrics["timingAttachLimit"] = float(limit)
     timing_map: dict[tuple[str, str, str], dict] = {}
     for k, (_o, c) in top:
         if k in timing_map:
@@ -310,7 +351,7 @@ def attach_timing_to_candidates(
             nlon = natal_lons.get(nt)
             if nlon is None:
                 continue
-        tim = compute_transit_timing(eph, ts, c["transitPlanet"], nlon, str(c["aspect"]), now_utc)
+        tim = compute_transit_timing(eph, ts, c["transitPlanet"], nlon, str(c["aspect"]), now_utc, metrics)
         if tim:
             timing_map[k] = tim
 
@@ -318,6 +359,37 @@ def attach_timing_to_candidates(
         key = (c["transitPlanet"], str(c["natalTarget"]), str(c["aspect"]))
         if key in timing_map:
             c["timing"] = timing_map[key]
+
+
+def timing_attach_limit() -> int:
+    try:
+        raw = int(str(os.environ.get("SKYFIELD_TIMING_LIMIT", "5")).strip())
+    except ValueError:
+        raw = 5
+    return max(1, min(22, raw))
+
+
+def timing_priority_score(c: dict) -> float:
+    transit_planet = str(c.get("transitPlanet", ""))
+    aspect = str(c.get("aspect", ""))
+    natal_target = str(c.get("natalTarget", ""))
+    total = float(TRANSIT_PLANET_WEIGHT.get(transit_planet, 8))
+    total += float(ASPECT_WEIGHT.get(aspect, 0))
+    total += float(PERSONAL_TARGET_BONUS.get(natal_target, 0))
+
+    try:
+        orb = max(0.0, min(6.0, float(c.get("orb", 6.0))))
+    except (TypeError, ValueError):
+        orb = 6.0
+    total += round(((6.0 - orb) / 6.0) * 12.0)
+
+    if c.get("applying") is True:
+        total += 4
+    if isinstance(c.get("transitHouse"), int):
+        total += 2
+    if isinstance(c.get("natalHouse"), int):
+        total += 2
+    return total
 
 
 def whole_sign_house(planet_lon: float, asc_lon: float) -> int:
@@ -631,7 +703,7 @@ def main() -> None:
 
     try:
         timing_attach_started = now_ms()
-        attach_timing_to_candidates(eph, ts, candidates, natal_lons, asc_lon, now_utc)
+        attach_timing_to_candidates(eph, ts, candidates, natal_lons, asc_lon, now_utc, timings)
         timings["timingAttachMs"] = rounded_ms(elapsed_ms(timing_attach_started))
     except Exception as te:  # noqa: BLE001
         timings["timingAttachMs"] = rounded_ms(elapsed_ms(timing_attach_started))

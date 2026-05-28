@@ -119,6 +119,8 @@ describe("POST /api/generate-chart", () => {
         retrogradeMs: 8,
         candidateScanMs: 9,
         timingAttachMs: 10,
+        timingAttachCandidateCount: 5,
+        timingAttachSampleCount: 1234,
         jsonDumpMs: 2,
         privateEcho: "Example Person 2001-04-05 03:14 Exampleville 12.345 -67.89",
       });
@@ -145,7 +147,10 @@ describe("POST /api/generate-chart", () => {
     expect(res.headers.get("x-astro-lore-provider-transits-ms")).toBe("7");
     expect(res.headers.get("x-astro-lore-provider-retrograde-ms")).toBe("8");
     expect(res.headers.get("x-astro-lore-provider-candidates-ms")).toBe("9");
+    expect(res.headers.get("x-astro-lore-provider-candidate-scan-ms")).toBe("9");
     expect(res.headers.get("x-astro-lore-provider-timing-attach-ms")).toBe("10");
+    expect(res.headers.get("x-astro-lore-provider-timing-attach-candidate-count")).toBe("5");
+    expect(res.headers.get("x-astro-lore-provider-timing-attach-sample-count")).toBe("1234");
     expect(res.headers.get("x-astro-lore-provider-serialize-ms")).toBe("2");
     expect(res.headers.get("x-astro-lore-provider-private-echo")).toBeNull();
   });
