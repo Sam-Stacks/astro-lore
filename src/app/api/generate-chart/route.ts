@@ -27,7 +27,7 @@ function elapsedMs(startedAt: number) {
   return Math.max(0, nowMs() - startedAt);
 }
 
-const PROVIDER_TIMING_HEADER_MAP: Record<string, string> = {
+const PROVIDER_TIMING_HEADER_MAP: Record<string, string | string[]> = {
   locationMs: "x-astro-lore-provider-location-ms",
   pythonMs: "x-astro-lore-provider-python-ms",
   nodeWrapperMs: "x-astro-lore-provider-node-wrapper-ms",
@@ -43,8 +43,16 @@ const PROVIDER_TIMING_HEADER_MAP: Record<string, string> = {
   natalPlacementMs: "x-astro-lore-provider-natal-placement-ms",
   transitPlacementMs: "x-astro-lore-provider-transit-placement-ms",
   retrogradeMs: "x-astro-lore-provider-retrograde-ms",
-  candidateScanMs: "x-astro-lore-provider-candidates-ms",
+  candidateScanMs: [
+    "x-astro-lore-provider-candidates-ms",
+    "x-astro-lore-provider-candidate-scan-ms",
+  ],
   timingAttachMs: "x-astro-lore-provider-timing-attach-ms",
+  timingAttachUniqueCandidateCount: "x-astro-lore-provider-timing-attach-unique-count",
+  timingAttachCandidateCount: "x-astro-lore-provider-timing-attach-candidate-count",
+  timingAttachSkippedCount: "x-astro-lore-provider-timing-attach-skipped-count",
+  timingAttachLimit: "x-astro-lore-provider-timing-attach-limit",
+  timingAttachSampleCount: "x-astro-lore-provider-timing-attach-sample-count",
   outputBuildMs: "x-astro-lore-provider-output-build-ms",
   jsonDumpMs: "x-astro-lore-provider-serialize-ms",
   normalizeMs: "x-astro-lore-provider-normalize-ms",
@@ -55,7 +63,9 @@ function providerTimingHeaders(timings: ProviderTimingDiagnostics) {
   for (const [key, header] of Object.entries(PROVIDER_TIMING_HEADER_MAP)) {
     const value = timings[key];
     if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
-      headers[header] = String(Math.round(value));
+      for (const h of Array.isArray(header) ? header : [header]) {
+        headers[h] = String(Math.round(value));
+      }
     }
   }
   return headers;

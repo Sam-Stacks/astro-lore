@@ -61,6 +61,11 @@ const PYTHON_TIMING_KEYS = [
   "retrogradeMs",
   "candidateScanMs",
   "timingAttachMs",
+  "timingAttachUniqueCandidateCount",
+  "timingAttachCandidateCount",
+  "timingAttachSkippedCount",
+  "timingAttachLimit",
+  "timingAttachSampleCount",
   "outputBuildMs",
   "jsonDumpMs",
 ] as const;

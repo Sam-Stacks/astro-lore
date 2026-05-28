@@ -155,4 +155,80 @@ print(json.dumps(out))
     expect(readFileSync(requirementsPath, "utf8")).not.toContain("flatlib");
     expect(readFileSync(scriptPath, "utf8")).not.toContain("from flatlib");
   });
+
+  it("limits expensive timing scans to top-ranked candidate triples", () => {
+    const code = String.raw`
+import importlib.util
+import json
+from datetime import datetime, timezone
+
+SCRIPT = ${JSON.stringify(scriptPath)}
+spec = importlib.util.spec_from_file_location("skyfield_context", SCRIPT)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+calls = []
+
+def fake_timing(_eph, _ts, transit_planet, _natal_lon, aspect_name, _now_utc, metrics=None):
+    calls.append({"planet": transit_planet, "aspect": aspect_name})
+    if metrics is not None:
+        metrics["timingAttachSampleCount"] = metrics.get("timingAttachSampleCount", 0) + 1
+    return {
+        "activeFrom": "2026-01-01T00:00:00Z",
+        "activeTo": "2026-12-31T00:00:00Z",
+        "orbUsed": 6.0,
+        "peakOrbUsed": 1.0,
+        "aspectAngle": 0.0,
+        "exactHitDates": [],
+        "peakWindows": None,
+        "isLongWave": False,
+        "timingConfidence": "computed",
+    }
+
+mod.compute_transit_timing = fake_timing
+
+candidates = [
+    {"transitPlanet": "Moon", "natalTarget": "Jupiter", "aspect": "sextile", "orb": 0.1, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Moon", "natalTarget": "Saturn", "aspect": "sextile", "orb": 0.2, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Mercury", "natalTarget": "Jupiter", "aspect": "sextile", "orb": 0.3, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Venus", "natalTarget": "Jupiter", "aspect": "sextile", "orb": 0.4, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Mars", "natalTarget": "Jupiter", "aspect": "sextile", "orb": 0.5, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Pluto", "natalTarget": "Mars", "aspect": "conjunction", "orb": 5.8, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Neptune", "natalTarget": "Moon", "aspect": "conjunction", "orb": 5.7, "transitHouse": 1, "natalHouse": 1},
+    {"transitPlanet": "Uranus", "natalTarget": "Sun", "aspect": "square", "orb": 5.6, "transitHouse": 1, "natalHouse": 1},
+]
+
+metrics = {}
+mod.attach_timing_to_candidates(
+    object(),
+    object(),
+    candidates,
+    {"Jupiter": 10.0, "Saturn": 20.0, "Mars": 30.0, "Moon": 40.0, "Sun": 50.0},
+    None,
+    datetime(2026, 5, 20, tzinfo=timezone.utc),
+    metrics,
+)
+
+timed = [
+    f"{c['transitPlanet']}:{c['natalTarget']}:{c['aspect']}"
+    for c in candidates
+    if "timing" in c
+]
+print(json.dumps({"calls": calls, "timed": timed, "metrics": metrics}))
+`;
+    const result = runPython(code) as {
+      calls: Array<{ planet: string; aspect: string }>;
+      timed: string[];
+      metrics: Record<string, number>;
+    };
+
+    expect(result.calls).toHaveLength(5);
+    expect(result.timed).toContain("Pluto:Mars:conjunction");
+    expect(result.timed).toContain("Neptune:Moon:conjunction");
+    expect(result.timed).toContain("Uranus:Sun:square");
+    expect(result.timed).not.toContain("Moon:Jupiter:sextile");
+    expect(result.metrics.timingAttachCandidateCount).toBe(5);
+    expect(result.metrics.timingAttachSkippedCount).toBe(3);
+    expect(result.metrics.timingAttachSampleCount).toBe(5);
+  });
 });
