@@ -89,6 +89,7 @@ describe("ReportView", () => {
 
     expect(html).toContain('role="tablist"');
     expect(html).toContain('data-comet-shell="post-submit"');
+    expect(html).toContain('data-mobile-frame="native"');
     expect(html).toContain("comet-app-shell");
     expect(html).toContain("lumen-status-bar");
     expect(html).toContain("lumen-app-header");

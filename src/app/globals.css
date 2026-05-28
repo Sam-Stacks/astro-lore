@@ -821,13 +821,15 @@ body {
 }
 
 .lumen-card-actions {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 3;
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin: 0 0.95rem 0.95rem;
+  border-top: 1px solid rgba(251, 247, 238, 0.12);
+  padding-top: 0.72rem;
 }
 
 .lumen-copy-control,
@@ -1538,8 +1540,9 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
 }
 
 .comet-card-actions {
-  top: 0.85rem;
-  right: 0.85rem;
+  justify-content: flex-end;
+  margin-right: 1rem;
+  margin-left: 1rem;
 }
 
 .comet-copy-control,
@@ -1654,7 +1657,8 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
 
 @media (max-width: 399px) {
   .comet-card-actions {
-    gap: 0.25rem;
+    gap: 0.35rem;
+    justify-content: stretch;
   }
 
   .comet-copy-control,
@@ -1663,13 +1667,52 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
     font-size: 0.6rem;
   }
 
+  .comet-image-control {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .comet-script-hook {
     font-size: clamp(1.22rem, 5.8vw, 1.55rem);
   }
 }
 
+@media (max-width: 639px) {
+  .lumen-mobile-shell[data-mobile-frame="native"] {
+    overflow: visible;
+    max-width: none;
+    border-width: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .lumen-mobile-shell[data-mobile-frame="native"]::before,
+  .lumen-mobile-shell[data-mobile-frame="native"] .lumen-status-bar {
+    display: none;
+  }
+
+  .lumen-mobile-shell[data-mobile-frame="native"] .lumen-app-header {
+    padding-right: 0.2rem;
+    padding-left: 0.2rem;
+  }
+
+  .lumen-mobile-shell[data-mobile-frame="native"] .lumen-tabbar {
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  .lumen-mobile-shell[data-mobile-frame="native"] .lumen-screen-body {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+
 @media (max-width: 399px) {
-  .lumen-mobile-shell {
+  .lumen-mobile-shell:not([data-mobile-frame="native"]) {
     border-radius: 1.75rem;
     padding: 0.42rem;
   }

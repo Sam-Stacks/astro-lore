@@ -58,6 +58,7 @@ export function ReportView(props: ReportViewProps) {
       className="comet-app-shell lumen-mobile-shell mx-auto w-full max-w-[440px]"
       data-lumen-shell="post-submit"
       data-comet-shell="post-submit"
+      data-mobile-frame="native"
     >
       <div className="lumen-status-bar" aria-hidden="true">
         <span>12:12</span>
