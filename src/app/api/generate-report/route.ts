@@ -62,6 +62,7 @@ import type { AstrologyContext, BirthFormInput, RankedTransit } from "@/lib/astr
 import type { GenerateReportResponse } from "@/lib/lore/types";
 import { findRankedTransitBySelectionKey } from "@/lib/astro/transitSelectionKey";
 import { normalizeReportBreakdownForSelected } from "@/lib/lore/deterministicBreakdown";
+import { verifyChartSignature } from "@/lib/lore/chartContextSignature";
 
 export const runtime = "nodejs";
 
@@ -250,39 +251,61 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const parsed = birthFormSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid input", details: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-  const input = parsed.data;
-  const { selectedTransitKey, ...providerBirthInput } = input;
-
   let context: AstrologyContext;
-  const providerStartedAt = nowMs();
-  try {
-    context = await getAstrologyContext(providerBirthInput as BirthFormInput);
-  } catch (err) {
-    timings.providerMs = elapsedMs(providerStartedAt);
-    const e = err as Error;
-    const code =
-      err instanceof ExternalAstrologyError
-        ? err.code
-        : err instanceof SkyfieldAstrologyError
+  let selectedTransitKey: string | null | undefined;
+  const bodyObject =
+    body !== null && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  const chartSignature =
+    typeof bodyObject?.chartSignature === "string" ? bodyObject.chartSignature : null;
+  if (chartSignature) {
+    const verifiedContext = verifyChartSignature(chartSignature);
+    if (!verifiedContext) {
+      return NextResponse.json(
+        { error: "Invalid chart context" },
+        { status: 400, headers: timingHeaders(requestStartedAt, timings) }
+      );
+    }
+    context = verifiedContext;
+    selectedTransitKey =
+      typeof bodyObject?.selectedTransitKey === "string"
+        ? bodyObject.selectedTransitKey
+        : undefined;
+    timings.providerMs = 0;
+  } else {
+    const parsed = birthFormSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid input", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+    const input = parsed.data;
+    const { selectedTransitKey: selectedFromInput, ...providerBirthInput } = input;
+    selectedTransitKey = selectedFromInput;
+
+    const providerStartedAt = nowMs();
+    try {
+      context = await getAstrologyContext(providerBirthInput as BirthFormInput);
+    } catch (err) {
+      timings.providerMs = elapsedMs(providerStartedAt);
+      const e = err as Error;
+      const code =
+        err instanceof ExternalAstrologyError
           ? err.code
-          : undefined;
-    return NextResponse.json(
-      {
-        error: "Astrology provider failed",
-        details: e.message,
-        ...(code ? { code } : {}),
-      },
-      { status: 502, headers: timingHeaders(requestStartedAt, timings) }
-    );
+          : err instanceof SkyfieldAstrologyError
+            ? err.code
+            : undefined;
+      return NextResponse.json(
+        {
+          error: "Astrology provider failed",
+          details: e.message,
+          ...(code ? { code } : {}),
+        },
+        { status: 502, headers: timingHeaders(requestStartedAt, timings) }
+      );
+    }
+    timings.providerMs = elapsedMs(providerStartedAt);
   }
-  timings.providerMs = elapsedMs(providerStartedAt);
   if (context.rankedTransits.length === 0) {
     return NextResponse.json(
       { error: "No transits available for this chart" },
