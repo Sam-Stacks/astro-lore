@@ -190,6 +190,15 @@ def peak_window_half_width_days(transit_planet: str) -> int:
     return 5
 
 
+def timing_sample_step_days(transit_planet: str) -> int:
+    """Coarse scan stride; exact dates are refined around coarse minima."""
+    if transit_planet in ("Neptune", "Pluto", "Uranus"):
+        return 14
+    if transit_planet in ("Jupiter", "Saturn"):
+        return 7
+    return 1
+
+
 def compute_transit_timing(
     eph,
     ts,
@@ -204,48 +213,79 @@ def compute_transit_timing(
         return None
     angle, max_orb = ASPECT_BY_NAME[aspect_name]
 
-    def lon_at(dt: datetime) -> float:
+    def lon_at(dt: datetime, sample_kind: str = "refined") -> float:
         if metrics is not None:
             metrics["timingAttachSampleCount"] = metrics.get("timingAttachSampleCount", 0.0) + 1.0
+            if sample_kind == "coarse":
+                key = "timingAttachCoarseSampleCount"
+            else:
+                key = "timingAttachRefinedSampleCount"
+            metrics[key] = metrics.get(key, 0.0) + 1.0
         t_sf = skyfield_time(ts, dt.astimezone(timezone.utc))
         return ecliptic_longitude_deg(eph, transit_planet, t_sf)
+
+    def separation_at(dt: datetime, sample_kind: str = "refined") -> float:
+        return separation_from_exact(lon_at(dt, sample_kind), natal_lon, aspect_name)
+
+    def in_orb_at(dt: datetime, sample_kind: str = "refined") -> bool:
+        return separation_at(dt, sample_kind) <= max_orb
 
     def iso_z(dt: datetime) -> str:
         return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
-    sep_now = separation_from_exact(lon_at(now_utc), natal_lon, aspect_name)
+    sep_now = separation_at(now_utc)
     if sep_now > max_orb + 0.05:
         return None
 
     back, fwd = scan_horizon_days(transit_planet)
     scan_lo = now_utc - timedelta(days=back)
     scan_hi = now_utc + timedelta(days=fwd)
+    coarse_step = max(1, timing_sample_step_days(transit_planet))
+    coarse_delta = timedelta(days=coarse_step)
 
-    def step_day(dt: datetime, delta: int) -> datetime:
-        return dt + timedelta(days=delta)
+    def refine_active_from(out_dt: datetime, in_dt: datetime) -> datetime:
+        t_refine = out_dt + timedelta(days=1)
+        while t_refine <= in_dt:
+            if in_orb_at(t_refine):
+                return min(t_refine, now_utc)
+            t_refine += timedelta(days=1)
+        return min(in_dt, now_utc)
+
+    def refine_active_to(in_dt: datetime, out_dt: datetime) -> datetime:
+        last_in = in_dt
+        t_refine = in_dt + timedelta(days=1)
+        while t_refine <= out_dt:
+            if not in_orb_at(t_refine):
+                return last_in
+            last_in = t_refine
+            t_refine += timedelta(days=1)
+        return last_in
 
     t = now_utc
     active_from = scan_lo
     while t >= scan_lo:
-        if not in_aspect_orb(lon_at(t), natal_lon, aspect_name):
-            active_from = min(t + timedelta(days=1), now_utc)
+        next_t = max(scan_lo, t - coarse_delta)
+        if not in_orb_at(next_t, "coarse"):
+            active_from = refine_active_from(next_t, t)
             break
-        t = step_day(t, -1)
-    else:
-        active_from = scan_lo
+        if next_t == scan_lo:
+            active_from = scan_lo
+            break
+        t = next_t
 
     t = now_utc
     active_to: datetime | None = None
     hit_scan_end_in_orb = False
     while t <= scan_hi:
-        if not in_aspect_orb(lon_at(t), natal_lon, aspect_name):
-            active_to = t - timedelta(days=1)
+        next_t = min(scan_hi, t + coarse_delta)
+        if not in_orb_at(next_t, "coarse"):
+            active_to = refine_active_to(t, next_t)
             break
-        if t >= scan_hi - timedelta(days=1):
+        if next_t == scan_hi:
             hit_scan_end_in_orb = True
-        t = step_day(t, 1)
-    else:
-        active_to = None
+            active_to = None
+            break
+        t = next_t
 
     exact_hit_dates: list[str] = []
     lo = active_from
@@ -253,21 +293,37 @@ def compute_transit_timing(
     if hi < lo:
         hi = lo
 
-    # Daily local minima under ~0.35° from exact. MVP: day grid; later refine with
-    # bracket + bisection around separation minima for true exact timestamps.
-    prev_sep = separation_from_exact(lon_at(lo - timedelta(days=1)), natal_lon, aspect_name)
+    # Coarse local minima first, then daily refinement only around likely exact-hit windows.
+    coarse_points: list[tuple[datetime, float]] = []
     cur_d = lo
-    cur_sep = separation_from_exact(lon_at(cur_d), natal_lon, aspect_name)
-    nxt_d = lo + timedelta(days=1)
-    while nxt_d <= hi + timedelta(days=1):
-        nxt_sep = separation_from_exact(lon_at(nxt_d), natal_lon, aspect_name)
-        if cur_sep <= prev_sep and cur_sep <= nxt_sep and cur_sep < 0.35:
-            iso = iso_z(cur_d)
+    while cur_d <= hi:
+        coarse_points.append((cur_d, separation_at(cur_d, "coarse")))
+        cur_d += coarse_delta
+    if not coarse_points or coarse_points[-1][0] < hi:
+        coarse_points.append((hi, separation_at(hi, "coarse")))
+
+    for i, (candidate_dt, candidate_sep) in enumerate(coarse_points):
+        prev_sep = coarse_points[i - 1][1] if i > 0 else float("inf")
+        next_sep = coarse_points[i + 1][1] if i < len(coarse_points) - 1 else float("inf")
+        if candidate_sep > prev_sep or candidate_sep > next_sep:
+            continue
+
+        refine_lo = max(lo, candidate_dt - coarse_delta)
+        refine_hi = min(hi, candidate_dt + coarse_delta)
+        best_dt = refine_lo
+        best_sep = float("inf")
+        t_refine = refine_lo
+        while t_refine <= refine_hi:
+            sep = separation_at(t_refine)
+            if sep < best_sep:
+                best_dt = t_refine
+                best_sep = sep
+            t_refine += timedelta(days=1)
+
+        if best_sep < 0.35:
+            iso = iso_z(best_dt)
             if not exact_hit_dates or exact_hit_dates[-1][:10] != iso[:10]:
                 exact_hit_dates.append(iso)
-        prev_sep = cur_sep
-        cur_d, cur_sep = nxt_d, nxt_sep
-        nxt_d = nxt_d + timedelta(days=1)
 
     peak_half = peak_window_half_width_days(transit_planet)
     peak_windows: list[dict] = []

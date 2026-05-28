@@ -66,6 +66,8 @@ const PYTHON_TIMING_KEYS = [
   "timingAttachSkippedCount",
   "timingAttachLimit",
   "timingAttachSampleCount",
+  "timingAttachCoarseSampleCount",
+  "timingAttachRefinedSampleCount",
   "outputBuildMs",
   "jsonDumpMs",
 ] as const;

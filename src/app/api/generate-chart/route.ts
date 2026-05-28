@@ -53,6 +53,8 @@ const PROVIDER_TIMING_HEADER_MAP: Record<string, string | string[]> = {
   timingAttachSkippedCount: "x-astro-lore-provider-timing-attach-skipped-count",
   timingAttachLimit: "x-astro-lore-provider-timing-attach-limit",
   timingAttachSampleCount: "x-astro-lore-provider-timing-attach-sample-count",
+  timingAttachCoarseSampleCount: "x-astro-lore-provider-timing-attach-coarse-sample-count",
+  timingAttachRefinedSampleCount: "x-astro-lore-provider-timing-attach-refined-sample-count",
   outputBuildMs: "x-astro-lore-provider-output-build-ms",
   jsonDumpMs: "x-astro-lore-provider-serialize-ms",
   normalizeMs: "x-astro-lore-provider-normalize-ms",
