@@ -31,7 +31,11 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
   }
 
   return (
-    <section className="lumen-mobile-shell mx-auto w-full max-w-[440px]" data-lumen-shell="post-submit">
+    <section
+      className="comet-app-shell lumen-mobile-shell mx-auto w-full max-w-[440px]"
+      data-lumen-shell="post-submit"
+      data-comet-shell="post-submit"
+    >
       <div className="lumen-status-bar" aria-hidden="true">
         <span>12:12</span>
         <span className="flex items-center gap-1.5">
@@ -51,7 +55,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
         </span>
       </header>
 
-      <div role="tablist" aria-label="Chart and today view" className="lumen-tabbar">
+      <div role="tablist" aria-label="Chart and today view" className="comet-mode-control lumen-tabbar">
         <button
           id="my-chart-tab"
           type="button"
@@ -113,7 +117,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
 
 function tabClass(isActive: boolean) {
   const base =
-    "lumen-tab min-h-11 flex-1 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
+    "comet-tab lumen-tab min-h-11 flex-1 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
   return isActive
     ? `${base} lumen-tab-active font-semibold`
     : `${base} font-medium text-[rgba(251,247,238,0.62)] hover:text-[var(--lumen-bone)]`;

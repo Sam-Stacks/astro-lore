@@ -112,7 +112,7 @@ export default function Home() {
         <LoadingChapter />
       ) : phase.kind === "error" ? (
         <div className="w-full max-w-[440px] space-y-4">
-          <div className="lumen-error-panel">
+          <div className="comet-error-panel lumen-error-panel">
             <p className="lumen-kicker">error</p>
             <p className="mt-2 text-lg font-semibold text-[var(--lumen-ink)]">Something went sideways.</p>
             <p className="mt-2 text-sm leading-relaxed text-[rgba(13,12,16,0.72)]">{phase.message}</p>

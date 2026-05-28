@@ -24,9 +24,9 @@ export function LoadingChapter() {
     <div
       role="status"
       aria-live="polite"
-      className="lumen-loading-shell w-full max-w-[440px]"
+      className="comet-loading-card lumen-loading-shell w-full max-w-[440px]"
     >
-      <div className="lumen-loading-orb" />
+      <div className="comet-starburst lumen-loading-orb" />
       <p className="lumen-kicker">loading</p>
       <p className="lumen-loading-title">Building your chart</p>
       <p className="lumen-loading-stage">{STAGES[idx]}</p>

@@ -61,8 +61,12 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
     : null;
 
   return (
-    <article className="lumen-chart-screen space-y-5" data-lumen-screen="your-chart">
-      <header className="lumen-screen-header">
+    <article
+      className="comet-chart-board lumen-chart-screen space-y-5"
+      data-lumen-screen="your-chart"
+      data-comet-screen="your-chart"
+    >
+      <header className="comet-board-header lumen-screen-header">
         <p className="lumen-kicker">natal board</p>
         <h2 className="lumen-screen-title">Your Chart</h2>
         <p className="lumen-screen-copy">
@@ -121,7 +125,7 @@ function ChartIdentityModule({
   if (pins.length === 0) return null;
 
   return (
-    <section className="lumen-identity-card" aria-labelledby="my-chart-big-three">
+    <section className="comet-big-three-hero lumen-identity-card" aria-labelledby="my-chart-big-three">
       <div className="lumen-identity-glow" aria-hidden="true" />
       <div className="lumen-identity-header">
         <div>
@@ -135,13 +139,13 @@ function ChartIdentityModule({
         </span>
       </div>
 
-      <div className="lumen-glyph-strip" aria-label="Big Three placements">
+      <div className="comet-glyph-strip lumen-glyph-strip" aria-label="Big Three placements">
         {pins.map((pin) => (
           <ChartMetric key={pin.id} pin={pin} />
         ))}
       </div>
 
-      <div className="lumen-big-three-feed">
+      <div className="comet-big-three-feed lumen-big-three-feed">
         {pins.map((pin) => (
           <NatalPinCard key={pin.id} pin={pin} featured />
         ))}
@@ -156,8 +160,8 @@ function ChartIdentityModule({
 
 function ChartMetric({ pin }: { pin: NatalPin }) {
   return (
-    <div className="lumen-chart-metric">
-      <span className={`lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
+    <div className="comet-chart-metric lumen-chart-metric">
+      <span className={`comet-starburst lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
         {pinGlyph(pin)}
       </span>
       <span className="min-w-0">
@@ -182,8 +186,8 @@ function AllPlacementsList({
   const rows = sortPlanets(context.natal.planets);
 
   return (
-    <details className="lumen-placement-list-card">
-      <summary className="lumen-list-summary">
+    <details className="comet-placement-row-list lumen-placement-list-card">
+      <summary className="comet-list-summary lumen-list-summary">
         <span>
           <span className="lumen-kicker block">raw chart data</span>
           <span className="text-base font-semibold leading-none">All placements</span>
@@ -192,10 +196,10 @@ function AllPlacementsList({
           ▾
         </span>
       </summary>
-      <div className="lumen-placement-list" role="list">
+      <div className="comet-raw-row-list lumen-placement-list" role="list">
         {rows.map((row) => (
-          <div key={row.planet} className="lumen-placement-row" role="listitem">
-            <span className={`lumen-glyph-coin lumen-glyph-coin-sm ${elementCoinClass(row.sign)}`} aria-hidden="true">
+          <div key={row.planet} className="comet-raw-row lumen-placement-row" role="listitem">
+            <span className={`comet-starburst comet-starburst-sm lumen-glyph-coin lumen-glyph-coin-sm ${elementCoinClass(row.sign)}`} aria-hidden="true">
               {planetGlyph(row.planet)}
             </span>
             <span className="min-w-0 flex-1">
@@ -253,11 +257,11 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
 
   return (
     <div
-      className={`lumen-placement-card ${featured ? "lumen-placement-card-featured" : ""} ${isOpen ? "lumen-placement-card-open" : ""} ${pinShell(pin)} ${elementAccentClass(pin)}`}
+      className={`comet-placement-card ${pin.group === "House Emphasis" ? "comet-house-card" : ""} ${featured ? "comet-placement-card-featured lumen-placement-card-featured" : ""} ${isOpen ? "comet-placement-card-open lumen-placement-card-open" : ""} lumen-placement-card ${pinShell(pin)} ${elementAccentClass(pin)}`}
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
-      <div className="lumen-card-actions">
+      <div className="comet-card-actions lumen-card-actions">
         <button
           type="button"
           aria-label={natalCardCopyAriaLabel(pin, copyState)}
@@ -267,7 +271,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             event.stopPropagation();
             void handleCopy();
           }}
-          className="lumen-copy-control"
+          className="comet-copy-control lumen-copy-control"
         >
           <span aria-hidden="true">⧉</span>
           <span aria-live="polite">{natalCardCopyButtonLabel(copyState)}</span>
@@ -281,7 +285,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             event.stopPropagation();
             void handleSaveImage();
           }}
-          className="lumen-save-control"
+          className="comet-image-control lumen-save-control"
         >
           <span aria-hidden="true">▣</span>
           <span aria-live="polite">{natalCardImageButtonLabel(imageState)}</span>
@@ -299,24 +303,24 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
           }
         }}
       >
-        <summary className="lumen-placement-summary [&::-webkit-details-marker]:hidden">
-          <div className="lumen-placement-face">
-            <span className={`lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
+        <summary className="comet-placement-summary lumen-placement-summary [&::-webkit-details-marker]:hidden">
+          <div className="comet-placement-face lumen-placement-face">
+            <span className={`comet-starburst lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
               {pinGlyph(pin)}
             </span>
             <div className="min-w-0 flex-1 pr-32">
-              <p className="lumen-placement-title">
+              <p className="comet-placement-title lumen-placement-title">
                 <span>{pin.title}</span>
               </p>
-              <p className="lumen-placement-hook">
+              <p className="comet-script-hook lumen-placement-hook">
                 {pin.shortLabel}
               </p>
             </div>
           </div>
-          <div className="lumen-placement-footer">
-            <div className="lumen-card-meta">
+          <div className="comet-placement-footer lumen-placement-footer">
+            <div className="comet-card-meta lumen-card-meta">
               {pin.tags.slice(0, 2).map((tag) => (
-                <span key={tag}>{tag}</span>
+                <span className="comet-chip" key={tag}>{tag}</span>
               ))}
             </div>
             <span className="lumen-read-control">
@@ -328,7 +332,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             </span>
           </div>
         </summary>
-        <div className="lumen-detail-panel">
+        <div className="comet-detail-note lumen-detail-panel">
           <p>{pin.detailText}</p>
           <PlacementFacts pin={pin} />
         </div>
@@ -534,16 +538,16 @@ function pinShell(pin: NatalPin) {
 function elementAccentClass(pin: NatalPin) {
   const element = signElement(pin.sign);
   if (element === "fire") {
-    return "lumen-accent-fire";
+    return "lumen-accent-fire comet-accent-fire";
   }
   if (element === "earth") {
-    return "lumen-accent-earth";
+    return "lumen-accent-earth comet-accent-earth";
   }
   if (element === "air") {
-    return "lumen-accent-air";
+    return "lumen-accent-air comet-accent-air";
   }
   if (element === "water") {
-    return "lumen-accent-water";
+    return "lumen-accent-water comet-accent-water";
   }
   return "";
 }
@@ -617,11 +621,11 @@ function slugify(value: string) {
 
 function elementCoinClass(sign?: string | null) {
   const element = signElement(sign);
-  if (element === "fire") return "lumen-glyph-fire";
-  if (element === "earth") return "lumen-glyph-earth";
-  if (element === "air") return "lumen-glyph-air";
-  if (element === "water") return "lumen-glyph-water";
-  return "lumen-glyph-neutral";
+  if (element === "fire") return "lumen-glyph-fire comet-starburst-fire";
+  if (element === "earth") return "lumen-glyph-earth comet-starburst-earth";
+  if (element === "air") return "lumen-glyph-air comet-starburst-air";
+  if (element === "water") return "lumen-glyph-water comet-starburst-water";
+  return "lumen-glyph-neutral comet-starburst-neutral";
 }
 
 function groupLabel(group: NatalPinGroup) {
