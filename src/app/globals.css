@@ -1016,22 +1016,17 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
 }
 
 .lumen-scan-chip-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
   margin-top: 1rem;
-  overflow-x: auto;
+  overflow-x: visible;
   padding-bottom: 0.1rem;
-  scrollbar-width: none;
-}
-
-.lumen-scan-chip-row::-webkit-scrollbar {
-  display: none;
 }
 
 .lumen-scan-chip {
   display: flex;
-  min-width: 8.35rem;
-  flex: none;
+  min-width: 0;
   flex-direction: column;
   border: 2px solid var(--lumen-ink);
   border-radius: 1rem;
@@ -1054,8 +1049,8 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
   margin-top: 0.18rem;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 0.82rem;
+  line-height: 1.12;
 }
 
 .lumen-scan-chip-acid {
@@ -1631,6 +1626,10 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
   min-width: 8rem;
   border-color: var(--comet-ink);
   box-shadow: 2px 2px 0 var(--comet-ink);
+}
+
+.lumen-scan-chip-row .comet-scan-chip {
+  min-width: 0;
 }
 
 .comet-loading-card,

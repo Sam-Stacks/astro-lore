@@ -33,13 +33,13 @@ const report: AstroLoreReport = {
 };
 
 const selectedTransit: RankedTransit = {
-  transitPlanet: "Neptune",
+  transitPlanet: "Mars",
   transitSign: "Aries",
-  transitHouse: 11,
+  transitHouse: 6,
   aspect: "conjunction",
-  natalTarget: "Moon",
-  natalTargetSign: "Aries",
-  natalHouse: 11,
+  natalTarget: "Sun",
+  natalTargetSign: "Scorpio",
+  natalHouse: 6,
   orbDegrees: 0.4,
   applying: true,
   score: 77,
@@ -48,6 +48,31 @@ const selectedTransit: RankedTransit = {
     orbUsed: 6,
     peakOrbUsed: 1,
     aspectAngle: 0,
+    activeFrom: "2026-05-28T12:00:00Z",
+    activeTo: "2026-06-01T12:00:00Z",
+    exactHitDates: ["2026-05-07T12:00:00Z"],
+    peakWindows: [{ start: "2026-04-12T12:00:00Z", end: "2026-06-01T12:00:00Z" }],
+    isLongWave: false,
+    timingConfidence: "computed",
+  },
+};
+
+const longTermTransit: RankedTransit = {
+  transitPlanet: "Neptune",
+  transitSign: "Aries",
+  transitHouse: 11,
+  aspect: "square",
+  natalTarget: "Moon",
+  natalTargetSign: "Aries",
+  natalHouse: 11,
+  orbDegrees: 1.2,
+  applying: false,
+  score: 69,
+  scoreReasons: [],
+  timing: {
+    orbUsed: 6,
+    peakOrbUsed: 1,
+    aspectAngle: 90,
     activeFrom: "2025-01-10T12:00:00Z",
     activeTo: "2029-04-21T12:00:00Z",
     exactHitDates: ["2026-05-07T12:00:00Z"],
@@ -78,11 +103,29 @@ function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
       selectedTransit,
       {
         ...selectedTransit,
+        transitPlanet: "Mercury",
+        aspect: "trine",
+        natalTarget: "Mars",
+        natalTargetSign: "Scorpio",
+        transitHouse: 7,
+        natalHouse: 6,
+        score: 58,
+        timing: null,
+      },
+      longTermTransit,
+      {
         transitPlanet: "Saturn",
         aspect: "opposition",
+        transitSign: "Aquarius",
+        transitHouse: 9,
         natalTarget: "Venus",
         natalTargetSign: "Libra",
+        natalHouse: 5,
         score: 66,
+        scoreReasons: [],
+        orbDegrees: 2.1,
+        applying: true,
+        timing: null,
       },
     ],
     precision: { birthTimeKnown: true, housesReliable: true, note: null },
@@ -104,7 +147,11 @@ describe("LoreBoard", () => {
     expect(html).toContain("comet-starburst");
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
+    expect(html).toContain("Current sky activating your chart");
+    expect(html).toContain("4 active transits");
+    expect(html).toContain("Featured activation");
     expect(html).toContain("Active energy");
+    expect(html).toContain("Mars meets your Sun");
     expect(html).toContain("Supported today");
     expect(html).toContain("Do");
     expect(html).toContain("Don’t force");
@@ -112,12 +159,30 @@ describe("LoreBoard", () => {
     expect(html).toContain("Timing window");
     expect(html).toContain("Astrology note");
     expect(html).toContain("Chart base");
-    expect(html).toContain("Other activations");
+    expect(html).toContain("Short-term");
+    expect(html).toContain("Long-term");
     expect(html).toContain("<details");
     expect(html).toContain("comet-path-grid");
     expect(html).toContain("Copy share text");
-    expect(html).toContain("Neptune conjunct Moon");
+    expect(html).toContain("Mercury flows with your Mars");
+    expect(html).toContain("Neptune pushes against your Moon");
+    expect(html).toContain("Saturn pulls against your Venus");
+    expect(html).toContain("Neptune conjunct natal Moon");
     expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
+  });
+
+  it("splits active transits into short-term and long-term sections without main-ui aspect jargon", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+    const beforeAstrologyNote = html.split("Astrology note")[0] ?? html;
+
+    expect(html).toContain("Short-term");
+    expect(html).toContain("Long-term");
+    expect(beforeAstrologyNote).toContain("Mars meets your Sun");
+    expect(beforeAstrologyNote).toContain("Mercury flows with your Mars");
+    expect(beforeAstrologyNote).toContain("Neptune pushes against your Moon");
+    expect(beforeAstrologyNote).toContain("Saturn pulls against your Venus");
+    expect(beforeAstrologyNote).not.toMatch(/\bconjunct(?:ion)?\b/i);
+    expect(html).toContain("Neptune conjunct natal Moon");
   });
 
   it("cleans story and book language from visible Today guidance", () => {
@@ -150,6 +215,8 @@ describe("LoreBoard", () => {
     expect(html).not.toContain("Rising");
     expect(html).not.toContain("Transit house");
     expect(html).not.toContain("Natal target house");
+    expect(html).not.toContain("6th house");
+    expect(html).not.toContain("11th house");
     expect(html).toContain("Birth time is unknown.");
   });
 });
