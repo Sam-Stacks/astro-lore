@@ -308,7 +308,7 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
             <span className={`comet-starburst lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
               {pinGlyph(pin)}
             </span>
-            <div className="min-w-0 flex-1 pr-32">
+            <div className="min-w-0 flex-1 pr-40 max-[399px]:pr-0 max-[399px]:pt-11">
               <p className="comet-placement-title lumen-placement-title">
                 <span>{pin.title}</span>
               </p>
@@ -490,7 +490,7 @@ export function natalCardCopyAriaLabel(pin: NatalPin, state: NatalCardCopyState)
 export function natalCardImageButtonLabel(state: NatalCardImageState) {
   if (state === "saved") return "Saved";
   if (state === "unavailable") return "Save failed";
-  return "Image";
+  return "Save image";
 }
 
 function natalCardImageAriaLabel(pin: NatalPin, state: NatalCardImageState) {

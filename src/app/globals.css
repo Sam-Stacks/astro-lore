@@ -844,6 +844,7 @@ body {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   font-size: 0.66rem;
   font-weight: 800;
+  white-space: nowrap;
   backdrop-filter: blur(10px);
 }
 
@@ -1547,6 +1548,11 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
   background: rgba(243, 238, 228, 0.88);
   color: var(--comet-ink);
   box-shadow: 2px 2px 0 rgba(13, 12, 16, 0.2);
+}
+
+.comet-image-control {
+  border-color: rgba(13, 12, 16, 0.28);
+  background: color-mix(in srgb, var(--comet-lime) 82%, var(--comet-cream));
 }
 
 .comet-copy-control:hover,
