@@ -5,6 +5,7 @@ import type { RankedTransit, RankedTransitTiming } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
 import { trackEvent } from "@/lib/analytics/trackEvent";
 import { cleanStoryLanguage } from "@/lib/lore/displayLanguage";
+import { formatPlainTransitLabel, translateTransitPhrases } from "@/lib/lore/transitDisplay";
 
 const SITE_URL = "https://astro-lore.onrender.com";
 
@@ -24,8 +25,11 @@ export function ShareChapterCard({
     () => buildShareText({ report, selectedTransit }),
     [report, selectedTransit]
   );
-  const transitLabel = formatTransitLabel(selectedTransit);
+  const transitLabel = formatPlainTransitLabel(selectedTransit);
   const timingLabel = formatShareTimingLabel(selectedTransit.timing);
+  const summary = shortenSummary(
+    translateTransitPhrases(cleanStoryLanguage(report.oneLineSummary), [selectedTransit])
+  );
 
   async function handleCopy() {
     const result = await copyShareText(shareText);
@@ -67,7 +71,7 @@ export function ShareChapterCard({
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[rgba(251,247,238,0.52)]">
           Astro Lore
         </p>
-        <p className="text-base leading-snug text-[var(--lumen-bone)]">{shortenSummary(cleanStoryLanguage(report.oneLineSummary))}</p>
+        <p className="text-base leading-snug text-[var(--lumen-bone)]">{summary}</p>
         <div className="flex flex-wrap gap-2 text-xs text-[rgba(251,247,238,0.76)]">
           <span className="lumen-soft-chip">
             {transitLabel}
@@ -96,9 +100,9 @@ export function buildShareText({
   const lines = [
     `Astro Lore: ${cleanStoryLanguage(report.chapterTitle)}`,
     "",
-    shortenSummary(cleanStoryLanguage(report.oneLineSummary)),
+    shortenSummary(translateTransitPhrases(cleanStoryLanguage(report.oneLineSummary), [selectedTransit])),
     "",
-    `Transit: ${formatTransitLabel(selectedTransit)}`,
+    `Transit: ${formatPlainTransitLabel(selectedTransit)}`,
     `Intensity: ${report.intensity}/10`,
   ];
   const timingLabel = formatShareTimingLabel(selectedTransit.timing);
@@ -143,16 +147,6 @@ export async function copyShareText(text: string): Promise<ShareCopyResult> {
   } finally {
     document.body.removeChild(textarea);
   }
-}
-
-function formatTransitLabel(transit: RankedTransit) {
-  return `${transit.transitPlanet} ${formatAspectForShare(transit.aspect)} ${transit.natalTarget}`;
-}
-
-function formatAspectForShare(aspect: RankedTransit["aspect"]) {
-  if (aspect === "conjunction") return "conjunct";
-  if (aspect === "opposition") return "opposite";
-  return aspect;
 }
 
 function shortenSummary(summary: string) {

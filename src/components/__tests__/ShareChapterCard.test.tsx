@@ -69,7 +69,7 @@ describe("ShareChapterCard", () => {
     const text = buildShareText({ report, selectedTransit: transit });
 
     expect(text).toContain("Astro Lore: The Friendship Fog Activation");
-    expect(text).toContain("Transit: Neptune conjunct Moon");
+    expect(text).toContain("Transit: Neptune meets your Moon");
     expect(text).toContain("Intensity: 8/10");
     expect(text).toContain("astro-lore.onrender.com");
     expect(text).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
@@ -84,7 +84,7 @@ describe("ShareChapterCard", () => {
 
     expect(html).toContain("Share this read");
     expect(html).toContain("The Friendship Fog Activation");
-    expect(html).toContain("Neptune conjunct Moon");
+    expect(html).toContain("Neptune meets your Moon");
     expect(html).toContain("Intensity 8/10");
     expect(html).toContain("Copy share text");
     expect(html).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
