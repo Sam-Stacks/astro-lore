@@ -6,6 +6,7 @@ import {
   MyChartBoard,
   natalCardCopyAriaLabel,
   natalCardCopyButtonLabel,
+  natalCardImageButtonLabel,
 } from "@/components/MyChartBoard";
 import type { AstrologyContext } from "@/lib/astro/types";
 import { deriveNatalPins } from "@/lib/lore/deriveNatalPins";
@@ -136,6 +137,7 @@ describe("MyChartBoard", () => {
     expect(firstImage).toBeLessThan(firstDetails);
     expect(firstImage).toBeLessThan(firstSummary);
     expect(html).toContain("aria-label=\"Save card image for Moon in Aries\"");
+    expect(html).toContain("Save image");
   });
 
   it("builds compact public-safe share text for a natal card", () => {
@@ -179,6 +181,9 @@ describe("MyChartBoard", () => {
     expect(natalCardCopyButtonLabel("idle")).toBe("Copy");
     expect(natalCardCopyButtonLabel("copied")).toBe("Copied");
     expect(natalCardCopyButtonLabel("unavailable")).toBe("Copy failed");
+    expect(natalCardImageButtonLabel("idle")).toBe("Save image");
+    expect(natalCardImageButtonLabel("saved")).toBe("Saved");
+    expect(natalCardImageButtonLabel("unavailable")).toBe("Save failed");
     expect(natalCardCopyAriaLabel(moon, "idle")).toBe("Copy card text for Moon in Aries");
     expect(natalCardCopyAriaLabel(moon, "copied")).toBe("Copied card text for Moon in Aries");
     expect(natalCardCopyAriaLabel(moon, "unavailable")).toBe("Copy failed for Moon in Aries");
