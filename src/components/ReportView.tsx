@@ -1,20 +1,43 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import type { GenerateReportResponse } from "@/lib/lore/types";
+import type { GenerateChartResponse, GenerateReportResponse } from "@/lib/lore/types";
 import { LoreBoard } from "@/components/LoreBoard";
 import { MyChartBoard } from "@/components/MyChartBoard";
 
-export type ReportViewProps = {
-  data: GenerateReportResponse;
+export type TodayReportState =
+  | { kind: "loading" }
+  | { kind: "ready"; data: GenerateReportResponse }
+  | { kind: "error"; message: string };
+
+type BaseReportViewProps = {
   onSelectChapter?: (selectionKey: string) => void | Promise<void>;
   chapterSwitchPending?: boolean;
+  initialMode?: ReportMode;
 };
 
 type ReportMode = "activations" | "chart";
 
-export function ReportView({ data, onSelectChapter, chapterSwitchPending }: ReportViewProps) {
-  const [mode, setMode] = useState<ReportMode>("chart");
+export type ReportViewProps =
+  | (BaseReportViewProps & { data: GenerateReportResponse; chart?: never; today?: never })
+  | (BaseReportViewProps & {
+      chart: GenerateChartResponse;
+      today: TodayReportState;
+      data?: never;
+    });
+
+export function ReportView(props: ReportViewProps) {
+  const {
+    onSelectChapter,
+    chapterSwitchPending,
+    initialMode = "chart",
+  } = props;
+  const hasReportData = "data" in props && props.data !== undefined;
+  const chart = hasReportData ? chartFromReport(props.data) : props.chart;
+  const today: TodayReportState = hasReportData
+    ? { kind: "ready", data: props.data }
+    : props.today;
+  const [mode, setMode] = useState<ReportMode>(initialMode);
 
   function selectMode(nextMode: ReportMode) {
     setMode(nextMode);
@@ -92,7 +115,7 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
           tabIndex={0}
           hidden={mode !== "chart"}
         >
-          {mode === "chart" ? <MyChartBoard context={data.context} /> : null}
+          {mode === "chart" ? <MyChartBoard context={chart.context} /> : null}
         </div>
 
         <div
@@ -103,14 +126,85 @@ export function ReportView({ data, onSelectChapter, chapterSwitchPending }: Repo
           hidden={mode !== "activations"}
         >
           {mode === "activations" ? (
-            <LoreBoard
-              data={data}
+            <TodayPanel
+              today={today}
               onSelectChapter={onSelectChapter}
               chapterSwitchPending={chapterSwitchPending}
             />
           ) : null}
         </div>
       </div>
+    </section>
+  );
+}
+
+function chartFromReport(data: GenerateReportResponse): GenerateChartResponse {
+  return {
+    context: data.context,
+    selectedTransit: data.selectedTransit,
+    chartSignature: "",
+  };
+}
+
+function TodayPanel({
+  today,
+  onSelectChapter,
+  chapterSwitchPending,
+}: {
+  today: TodayReportState;
+  onSelectChapter?: (selectionKey: string) => void | Promise<void>;
+  chapterSwitchPending?: boolean;
+}) {
+  if (today.kind === "ready") {
+    return (
+      <LoreBoard
+        data={today.data}
+        onSelectChapter={onSelectChapter}
+        chapterSwitchPending={chapterSwitchPending}
+      />
+    );
+  }
+  if (today.kind === "error") {
+    return <TodayError message={today.message} />;
+  }
+  return <TodayLoading />;
+}
+
+function TodayLoading() {
+  return (
+    <section className="comet-path-module lumen-path-card lumen-path-card-cyan border-cyan-300/18">
+      <div className="comet-path-card-head lumen-path-card-head">
+        <span className="comet-starburst comet-path-icon lumen-path-icon" aria-hidden="true">
+          ◷
+        </span>
+        <div className="min-w-0">
+          <p className="lumen-kicker">current sky</p>
+          <h2 className="lumen-path-title">Today is loading</h2>
+        </div>
+      </div>
+      <div className="comet-path-body lumen-path-body">
+        <p className="text-sm leading-relaxed">
+          Your Chart is ready. Today is still checking the current sky, so you can read
+          your fixed chart while the daily path finishes.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function TodayError({ message }: { message: string }) {
+  return (
+    <section className="comet-error-panel lumen-error-panel">
+      <p className="lumen-kicker">today</p>
+      <h2 className="mt-2 text-lg font-semibold text-[var(--lumen-ink)]">
+        Today could not load yet.
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-[rgba(13,12,16,0.72)]">
+        Your Chart is still here. Try Today again in a moment.
+      </p>
+      <p className="mt-3 text-xs leading-relaxed text-[rgba(13,12,16,0.62)]">
+        {message}
+      </p>
     </section>
   );
 }

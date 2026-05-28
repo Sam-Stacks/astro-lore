@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReportView } from "@/components/ReportView";
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
-import type { AstroLoreReport, GenerateReportResponse } from "@/lib/lore/types";
+import type {
+  AstroLoreReport,
+  GenerateChartResponse,
+  GenerateReportResponse,
+} from "@/lib/lore/types";
 
 const report: AstroLoreReport = {
   chapterTitle: "Do They Even See Me?",
@@ -70,6 +74,15 @@ function data(): GenerateReportResponse {
   return { report, context, selectedTransit };
 }
 
+function chartData(): GenerateChartResponse {
+  const reportData = data();
+  return {
+    context: reportData.context,
+    selectedTransit: reportData.selectedTransit,
+    chartSignature: "signed-chart-context",
+  };
+}
+
 describe("ReportView", () => {
   it("renders My Chart as the default post-submit view with the transit switcher still available", () => {
     const html = renderToStaticMarkup(<ReportView data={data()} />);
@@ -97,5 +110,48 @@ describe("ReportView", () => {
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Gemini Rising");
     expect(html).not.toContain("Today’s active chapter");
+  });
+
+  it("renders Your Chart from chart-only data while Today is still loading", () => {
+    const html = renderToStaticMarkup(
+      <ReportView chart={chartData()} today={{ kind: "loading" }} />
+    );
+
+    expect(html).toContain(">Your Chart</button>");
+    expect(html).toContain(">Today</button>");
+    expect(html).toContain("Sun in Scorpio");
+    expect(html).toContain("Moon in Aries");
+    expect(html).toContain("Gemini Rising");
+    expect(html).not.toContain("Do They Even See Me?");
+  });
+
+  it("shows a themed Today loading state without removing the chart shell", () => {
+    const html = renderToStaticMarkup(
+      <ReportView
+        chart={chartData()}
+        today={{ kind: "loading" }}
+        initialMode="activations"
+      />
+    );
+
+    expect(html).toContain("comet-app-shell");
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain("Today is loading");
+    expect(html).toContain("Your Chart is ready");
+    expect(html).not.toContain("Do They Even See Me?");
+  });
+
+  it("shows a themed Today error without removing the chart shell", () => {
+    const html = renderToStaticMarkup(
+      <ReportView
+        chart={chartData()}
+        today={{ kind: "error", message: "Today timed out." }}
+        initialMode="activations"
+      />
+    );
+
+    expect(html).toContain("comet-app-shell");
+    expect(html).toContain("Your Chart is still here");
+    expect(html).toContain("Today timed out.");
   });
 });

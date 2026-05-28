@@ -162,6 +162,7 @@ describe("POST /api/generate-report guard routing", () => {
     process.env.OPENAI_API_KEY = "sk-test";
     process.env.OPENAI_MODEL = "gpt-4o-mini";
     process.env.ASTROLOGY_PROVIDER = "skyfield";
+    process.env.CHART_CONTEXT_SECRET = "test-chart-secret";
 
     const selected = selectedTransit();
     mocks.getAstrologyContext.mockResolvedValue(context(selected));
@@ -295,5 +296,60 @@ describe("POST /api/generate-report guard routing", () => {
       expect.anything(),
       selected
     );
+  });
+
+  it("uses a valid signed chart context without running the provider again", async () => {
+    const selected = selectedTransit();
+    const ctx = context(selected);
+    mocks.getAstrologyContext.mockResolvedValue(ctx);
+    const { POST: postChart } = await import("../../generate-chart/route");
+    const chartRes = await postChart(request());
+    const chartBody = await chartRes.json();
+    mocks.getAstrologyContext.mockClear();
+    const { POST } = await import("../route");
+
+    const res = await POST(
+      new Request("https://astro-lore.test/api/generate-report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chartSignature: chartBody.chartSignature }),
+      })
+    );
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(mocks.getAstrologyContext).not.toHaveBeenCalled();
+    expect(mocks.generateAstroLoreReport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ name: "Reader" }),
+        natal: ctx.natal,
+        rankedTransits: ctx.rankedTransits,
+      }),
+      expect.objectContaining({ selectedTransit: expect.objectContaining({ transitPlanet: "Pluto" }) })
+    );
+    expect(body.report.isFallback).toBe(false);
+    expect(body.context.user.name).toBe("Reader");
+    expect(body.selectedTransit.transitPlanet).toBe("Pluto");
+    expect(res.headers.get("x-astro-lore-provider-ms")).toBe("0");
+    expect(res.headers.get("x-astro-lore-fallback-reason")).toBe("none");
+    expect(res.headers.get("x-astro-lore-pipeline")).toBe("openai_ok");
+  });
+
+  it("rejects an invalid signed chart context without leaking signature details", async () => {
+    const { POST } = await import("../route");
+
+    const res = await POST(
+      new Request("https://astro-lore.test/api/generate-report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chartSignature: "not-a-real-signature" }),
+      })
+    );
+    const body = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(body).toEqual({ error: "Invalid chart context" });
+    expect(mocks.getAstrologyContext).not.toHaveBeenCalled();
+    expect(mocks.generateAstroLoreReport).not.toHaveBeenCalled();
   });
 });

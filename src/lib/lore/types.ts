@@ -66,3 +66,9 @@ export type GenerateReportResponse = {
   /** The ranked transit chosen as the main Current Chapter. */
   selectedTransit: RankedTransit;
 };
+
+export type GenerateChartResponse = {
+  context: AstrologyContext;
+  selectedTransit: RankedTransit;
+  chartSignature: string;
+};

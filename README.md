@@ -42,6 +42,7 @@ See [.env.local.example](./.env.local.example) for the full list. All keys are s
 
 - `OPENAI_API_KEY` — required for LLM reports. Leave blank to force `fallbackReport` (still uses real workbook voice).
 - `OPENAI_MODEL` — defaults to `gpt-4o-mini`. Must be a **Chat Completions** model your account can call and that supports **Structured Outputs** (JSON Schema). If the dev log shows `404 The model ... does not exist`, the ID is wrong or your org does not have access — pick a model from the [OpenAI models list](https://platform.openai.com/docs/models) (for example `gpt-4o-mini`).
+- `CHART_CONTEXT_SECRET` — required in production to sign sanitized chart context between the chart-first and Today requests. Local/dev/test use a fallback when this is blank.
 - `ASTROLOGY_PROVIDER` — `mock` (default), `externalApi`, or `skyfield` (real ephemeris via Python; preferred when you have keys and Python set up).
 - `ASTROLOGY_API_KEY`, `ASTROLOGY_API_BASE_URL` — required when `ASTROLOGY_PROVIDER=externalApi` (AstroAPI Cloud: set base URL to `https://api.astroapi.cloud` unless you use a custom gateway). Requests use header `X-Api-Key`.
 - `GEOAPIFY_API_KEY`, `GOOGLE_TIMEZONE_API_KEY` — **required** for `externalApi` (stub geocode `0,0` / UTC timezone are rejected so we never silently mis-locate a chart).
@@ -127,6 +128,7 @@ For a Docker web service host such as Render, use this image build and set the s
 
 - `OPENAI_API_KEY`
 - `OPENAI_MODEL=gpt-4o-mini`
+- `CHART_CONTEXT_SECRET`
 - `ASTROLOGY_PROVIDER=skyfield`
 - `SKYFIELD_EPHEMERIS_DIR=.skyfield-data`
 

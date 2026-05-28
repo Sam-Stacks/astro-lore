@@ -3,17 +3,22 @@
 import { useRef, useState } from "react";
 import { BirthForm } from "@/components/BirthForm";
 import { persistBirthForm } from "@/lib/client/savedBirthForm";
-import { ReportView } from "@/components/ReportView";
+import { ReportView, type TodayReportState } from "@/components/ReportView";
 import { LoadingChapter } from "@/components/LoadingChapter";
 import type { BirthFormInput } from "@/lib/astro/types";
-import type { GenerateReportResponse } from "@/lib/lore/types";
+import type { GenerateChartResponse, GenerateReportResponse } from "@/lib/lore/types";
 import { trackEvent } from "@/lib/analytics/trackEvent";
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "loading" }
-  | { kind: "error"; message: string }
-  | { kind: "ready"; data: GenerateReportResponse; birthInput: BirthFormInput };
+  | { kind: "chartLoading" }
+  | { kind: "chartError"; message: string }
+  | {
+      kind: "ready";
+      chart: GenerateChartResponse;
+      today: TodayReportState;
+      birthInput: BirthFormInput;
+    };
 
 function withoutChapterSelection(input: BirthFormInput): BirthFormInput {
   const { selectedTransitKey: _omit, ...rest } = input;
@@ -24,21 +29,42 @@ export default function Home() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   /** Keeps birth fields for chapter switches even if React replays or closures lag. */
   const birthInputRef = useRef<BirthFormInput | null>(null);
+  const requestIdRef = useRef(0);
 
-  async function fetchReport(input: BirthFormInput): Promise<GenerateReportResponse> {
-    const startedAt = nowMs();
-    trackEvent("report_started", {
-      provider: "skyfield",
-      birthTimeKnown: !input.birthTimeUnknown,
-      outputLanguage: input.outputLanguage,
+  async function fetchChart(input: BirthFormInput): Promise<GenerateChartResponse> {
+    const res = await fetch("/api/generate-chart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
     });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        details?: unknown;
+      };
+      throw new Error(body.error ?? `Request failed: ${res.status}`);
+    }
+    return (await res.json()) as GenerateChartResponse;
+  }
 
+  async function fetchToday({
+    chartSignature,
+    selectedTransitKey,
+    startedAt,
+  }: {
+    chartSignature: string;
+    selectedTransitKey?: string;
+    startedAt: number;
+  }): Promise<GenerateReportResponse> {
     let failureTracked = false;
     try {
       const res = await fetch("/api/generate-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({
+          chartSignature,
+          ...(selectedTransitKey ? { selectedTransitKey } : {}),
+        }),
       });
       const provider = res.headers.get("x-astro-lore-astrology-provider") ?? "skyfield";
       if (!res.ok) {
@@ -76,17 +102,70 @@ export default function Home() {
   async function handleSubmit(input: BirthFormInput) {
     const base = withoutChapterSelection(input);
     birthInputRef.current = null;
-    setPhase({ kind: "loading" });
+    const requestId = requestIdRef.current + 1;
+    const startedAt = nowMs();
+    requestIdRef.current = requestId;
+    trackReportStarted(base);
+    setPhase({ kind: "chartLoading" });
     try {
-      const data = await fetchReport(base);
+      const chart = await fetchChart(base);
+      if (requestId !== requestIdRef.current) return;
       persistBirthForm(base);
       birthInputRef.current = base;
-      setPhase({ kind: "ready", data, birthInput: base });
+      setPhase({ kind: "ready", chart, today: { kind: "loading" }, birthInput: base });
+      void loadToday({
+        chart,
+        requestId,
+        startedAt,
+      });
     } catch (err) {
+      trackEvent("report_failed", {
+        provider: "skyfield",
+        errorCategory: "network_error",
+      });
       setPhase({
-        kind: "error",
+        kind: "chartError",
         message: (err as Error).message ?? "Unknown error",
       });
+    }
+  }
+
+  async function loadToday({
+    chart,
+    requestId,
+    startedAt,
+    selectedTransitKey,
+  }: {
+    chart: GenerateChartResponse;
+    requestId: number;
+    startedAt: number;
+    selectedTransitKey?: string;
+  }) {
+    try {
+      const data = await fetchToday({
+        chartSignature: chart.chartSignature,
+        selectedTransitKey,
+        startedAt,
+      });
+      if (requestId !== requestIdRef.current) return;
+      setPhase((current) =>
+        current.kind === "ready" && current.chart.chartSignature === chart.chartSignature
+          ? { ...current, today: { kind: "ready", data } }
+          : current
+      );
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      setPhase((current) =>
+        current.kind === "ready" && current.chart.chartSignature === chart.chartSignature
+          ? {
+              ...current,
+              today: {
+                kind: "error",
+                message: (err as Error).message ?? "Unknown error",
+              },
+            }
+          : current
+      );
     }
   }
 
@@ -108,9 +187,9 @@ export default function Home() {
 
       {phase.kind === "idle" ? (
         <BirthForm onSubmit={handleSubmit} />
-      ) : phase.kind === "loading" ? (
+      ) : phase.kind === "chartLoading" ? (
         <LoadingChapter />
-      ) : phase.kind === "error" ? (
+      ) : phase.kind === "chartError" ? (
         <div className="w-full max-w-[440px] space-y-4">
           <div className="comet-error-panel lumen-error-panel">
             <p className="lumen-kicker">error</p>
@@ -128,23 +207,23 @@ export default function Home() {
       ) : (
         <div className="w-full max-w-[440px] space-y-6 pt-2">
           <ReportView
-            data={phase.data}
+            chart={phase.chart}
+            today={phase.today}
             onSelectChapter={async (selectionKey) => {
               const bi = birthInputRef.current ?? phase.birthInput;
-              setPhase({ kind: "loading" });
-              try {
-                const data = await fetchReport({
-                  ...bi,
-                  selectedTransitKey: selectionKey,
-                });
-                birthInputRef.current = bi;
-                setPhase({ kind: "ready", data, birthInput: bi });
-              } catch (err) {
-                setPhase({
-                  kind: "error",
-                  message: (err as Error).message ?? "Unknown error",
-                });
-              }
+              const requestId = requestIdRef.current + 1;
+              requestIdRef.current = requestId;
+              const startedAt = nowMs();
+              trackReportStarted(bi);
+              setPhase((current) =>
+                current.kind === "ready" ? { ...current, today: { kind: "loading" } } : current
+              );
+              void loadToday({
+                chart: phase.chart,
+                requestId,
+                selectedTransitKey: selectionKey,
+                startedAt,
+              });
             }}
           />
           <button
@@ -165,6 +244,14 @@ export default function Home() {
 
 function nowMs() {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+function trackReportStarted(input: BirthFormInput) {
+  trackEvent("report_started", {
+    provider: "skyfield",
+    birthTimeKnown: !input.birthTimeUnknown,
+    outputLanguage: input.outputLanguage,
+  });
 }
 
 function bucketDuration(ms: number) {
