@@ -261,7 +261,57 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
       data-natal-pin-type={pinType(pin)}
     >
       <PinTexture />
-      <div className="comet-card-actions lumen-card-actions">
+      <details
+        className="group"
+        onToggle={(event) => {
+          const open = event.currentTarget.open;
+          setIsOpen(open);
+          if (open) {
+            trackEvent("pin_opened", {
+              pinType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
+            });
+          }
+        }}
+      >
+        <summary className="comet-placement-summary lumen-placement-summary [&::-webkit-details-marker]:hidden">
+          <div className="comet-placement-face lumen-placement-face">
+            <span
+              className={`comet-starburst lumen-glyph-coin ${elementCoinClass(pin.sign)}`}
+              data-house-mark={pin.visualVariant === "house" ? pin.house : undefined}
+              aria-hidden="true"
+            >
+              {pinGlyph(pin)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="comet-placement-title lumen-placement-title">
+                <span>{pin.title}</span>
+              </p>
+              <p className="comet-script-hook lumen-placement-hook">
+                {pin.shortLabel}
+              </p>
+            </div>
+          </div>
+          <div className="comet-placement-footer lumen-placement-footer">
+            <div className="comet-card-meta lumen-card-meta">
+              {pin.tags.slice(0, 2).map((tag) => (
+                <span className="comet-chip" key={tag}>{tag}</span>
+              ))}
+            </div>
+            <span className="lumen-read-control">
+              <span className="group-open:hidden">Read more</span>
+              <span className="hidden group-open:inline">Close</span>
+              <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
+                ▾
+              </span>
+            </span>
+          </div>
+        </summary>
+        <div className="comet-detail-note lumen-detail-panel">
+          <p>{pin.detailText}</p>
+          <PlacementFacts pin={pin} />
+        </div>
+      </details>
+      <div className="comet-card-actions lumen-card-actions" data-card-actions="footer">
         <button
           type="button"
           aria-label={natalCardCopyAriaLabel(pin, copyState)}
@@ -291,52 +341,6 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
           <span aria-live="polite">{natalCardImageButtonLabel(imageState)}</span>
         </button>
       </div>
-      <details
-        className="group"
-        onToggle={(event) => {
-          const open = event.currentTarget.open;
-          setIsOpen(open);
-          if (open) {
-            trackEvent("pin_opened", {
-              pinType: pin.group === "House Emphasis" ? "houseEmphasis" : "natalPlacement",
-            });
-          }
-        }}
-      >
-        <summary className="comet-placement-summary lumen-placement-summary [&::-webkit-details-marker]:hidden">
-          <div className="comet-placement-face lumen-placement-face">
-            <span className={`comet-starburst lumen-glyph-coin ${elementCoinClass(pin.sign)}`} aria-hidden="true">
-              {pinGlyph(pin)}
-            </span>
-            <div className="min-w-0 flex-1 pr-40 max-[399px]:pr-0 max-[399px]:pt-11">
-              <p className="comet-placement-title lumen-placement-title">
-                <span>{pin.title}</span>
-              </p>
-              <p className="comet-script-hook lumen-placement-hook">
-                {pin.shortLabel}
-              </p>
-            </div>
-          </div>
-          <div className="comet-placement-footer lumen-placement-footer">
-            <div className="comet-card-meta lumen-card-meta">
-              {pin.tags.slice(0, 2).map((tag) => (
-                <span className="comet-chip" key={tag}>{tag}</span>
-              ))}
-            </div>
-            <span className="lumen-read-control">
-              <span className="group-open:hidden">Read more</span>
-              <span className="hidden group-open:inline">Close</span>
-              <span aria-hidden="true" className="ml-1 transition group-open:rotate-180">
-                ▾
-              </span>
-            </span>
-          </div>
-        </summary>
-        <div className="comet-detail-note lumen-detail-panel">
-          <p>{pin.detailText}</p>
-          <PlacementFacts pin={pin} />
-        </div>
-      </details>
     </div>
   );
 }
@@ -563,7 +567,9 @@ function signElement(sign?: string | null): "fire" | "earth" | "air" | "water" |
 
 function pinGlyph(pin: NatalPin) {
   if (pin.visualVariant === "rising") return "AC";
-  if (pin.visualVariant === "house") return "H";
+  if (pin.visualVariant === "house" && typeof pin.house === "number") {
+    return String(pin.house);
+  }
   if (pin.planet) return planetGlyph(pin.planet);
   return pin.sign ? signGlyph(pin.sign) : "✦";
 }

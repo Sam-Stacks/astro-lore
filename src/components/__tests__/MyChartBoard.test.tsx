@@ -123,21 +123,30 @@ describe("MyChartBoard", () => {
     const pins = deriveNatalPins(context());
     const copyButtons = html.match(/data-card-copy="closed"/g) ?? [];
     const imageButtons = html.match(/data-card-image="closed"/g) ?? [];
+    const actionRows = html.match(/data-card-actions="footer"/g) ?? [];
+    const firstActionRow = html.indexOf('data-card-actions="footer"');
     const firstCopy = html.indexOf('data-card-copy="closed"');
     const firstImage = html.indexOf('data-card-image="closed"');
-    const firstDetails = html.indexOf("<details");
     const firstSummary = html.indexOf("<summary");
 
     expect(copyButtons).toHaveLength(pins.length);
     expect(imageButtons).toHaveLength(pins.length);
+    expect(actionRows).toHaveLength(pins.length);
     expect(firstCopy).toBeGreaterThan(-1);
     expect(firstImage).toBeGreaterThan(-1);
-    expect(firstCopy).toBeLessThan(firstDetails);
-    expect(firstCopy).toBeLessThan(firstSummary);
-    expect(firstImage).toBeLessThan(firstDetails);
-    expect(firstImage).toBeLessThan(firstSummary);
+    expect(firstActionRow).toBeGreaterThan(firstSummary);
+    expect(firstCopy).toBeGreaterThan(firstSummary);
+    expect(firstImage).toBeGreaterThan(firstSummary);
     expect(html).toContain("aria-label=\"Save card image for Moon in Aries\"");
     expect(html).toContain("Save image");
+  });
+
+  it("uses the actual house number as the loud-house card mark", () => {
+    const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
+
+    expect(html).toContain('data-house-mark="6"');
+    expect(html).toContain("Loud 6th house");
+    expect(html).not.toContain(">H</span>");
   });
 
   it("builds compact public-safe share text for a natal card", () => {
@@ -244,5 +253,6 @@ describe("MyChartBoard", () => {
     ).find((pin) => pin.title === "Sun in Scorpio");
     expect(buildNatalCardShareText(sun!)).not.toMatch(/Rising|house|birth time|birth place|coordinates/i);
     expect(buildNatalCardImageSvg(sun!)).not.toMatch(/Rising|house|birth time|birth place|coordinates/i);
+    expect(html).not.toContain("data-house-mark");
   });
 });
