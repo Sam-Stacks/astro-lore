@@ -147,9 +147,12 @@ describe("LoreBoard", () => {
     expect(html).toContain("comet-starburst");
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
-    expect(html).toContain("Current sky activating your chart");
-    expect(html).toContain("4 active transits");
-    expect(html).toContain("Featured activation");
+    expect(html).toContain("Today’s stance");
+    expect(html).toContain("Ask");
+    expect(html).toContain("Ask one clear question before you decide what it means.");
+    expect(html).toContain("Current sky");
+    expect(html).toContain("background hum");
+    expect(html).toContain("building now");
     expect(html).toContain("Active energy");
     expect(html).toContain("Mars meets your Sun");
     expect(html).toContain("Supported today");
@@ -169,6 +172,26 @@ describe("LoreBoard", () => {
     expect(html).toContain("Saturn pulls against your Venus");
     expect(html).toContain("Neptune conjunct natal Moon");
     expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
+  });
+
+  it("opens Today with stance and actions before metadata", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+    const stanceIndex = html.indexOf('data-today-priority="stance"');
+    const doIndex = html.indexOf('data-today-priority="do"');
+    const dontForceIndex = html.indexOf('data-today-priority="dont-force"');
+    const watchIndex = html.indexOf('data-today-priority="watch-for"');
+    const metadataIndex = html.indexOf('data-today-priority="metadata"');
+    const firstActiveCount = html.indexOf("4 active transits");
+    const beforeMetadata = metadataIndex > -1 ? html.slice(0, metadataIndex) : html;
+
+    expect(stanceIndex).toBeGreaterThan(-1);
+    expect(doIndex).toBeGreaterThan(stanceIndex);
+    expect(dontForceIndex).toBeGreaterThan(doIndex);
+    expect(watchIndex).toBeGreaterThan(dontForceIndex);
+    expect(metadataIndex).toBeGreaterThan(watchIndex);
+    expect(firstActiveCount).toBeGreaterThan(metadataIndex);
+    expect(beforeMetadata).not.toContain("3/10");
+    expect(beforeMetadata).not.toMatch(/[A-Z][a-z]{2} \\d{1,2}, 20\\d{2} → [A-Z][a-z]{2}/);
   });
 
   it("splits active transits into short-term and long-term sections without main-ui aspect jargon", () => {
