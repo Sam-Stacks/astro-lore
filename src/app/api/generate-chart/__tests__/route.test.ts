@@ -102,6 +102,54 @@ describe("POST /api/generate-chart", () => {
     expect(res.headers.get("x-astro-lore-provider-ms")).toMatch(/^\d+$/);
   });
 
+  it("exposes only private-safe numeric provider timing headers", async () => {
+    mocks.getAstrologyContext.mockImplementation(async (_input, options) => {
+      options?.onTiming?.({
+        status: "ok",
+        locationMs: 1.2,
+        pythonMs: 50.8,
+        nodeWrapperMs: 2,
+        pythonInnerMs: 44.4,
+        pythonStartupImportMs: 6,
+        skyfieldImportMs: 3,
+        timescaleLoadMs: 4,
+        ephemerisLoadMs: 5,
+        natalLongitudeMs: 6,
+        transitLongitudeMs: 7,
+        retrogradeMs: 8,
+        candidateScanMs: 9,
+        timingAttachMs: 10,
+        jsonDumpMs: 2,
+        privateEcho: "Example Person 2001-04-05 03:14 Exampleville 12.345 -67.89",
+      });
+      return context();
+    });
+    const { POST } = await import("../route");
+
+    const res = await POST(request());
+    const body = await res.json();
+    const serializedHeaders = JSON.stringify(Object.fromEntries(res.headers.entries()));
+
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(body)).not.toMatch(privateValues);
+    expect(serializedHeaders).not.toMatch(privateValues);
+    expect(res.headers.get("x-astro-lore-provider-location-ms")).toBe("1");
+    expect(res.headers.get("x-astro-lore-provider-python-ms")).toBe("51");
+    expect(res.headers.get("x-astro-lore-provider-node-wrapper-ms")).toBe("2");
+    expect(res.headers.get("x-astro-lore-provider-python-inner-ms")).toBe("44");
+    expect(res.headers.get("x-astro-lore-provider-python-startup-import-ms")).toBe("6");
+    expect(res.headers.get("x-astro-lore-provider-skyfield-import-ms")).toBe("3");
+    expect(res.headers.get("x-astro-lore-provider-timescale-ms")).toBe("4");
+    expect(res.headers.get("x-astro-lore-provider-ephemeris-ms")).toBe("5");
+    expect(res.headers.get("x-astro-lore-provider-natal-ms")).toBe("6");
+    expect(res.headers.get("x-astro-lore-provider-transits-ms")).toBe("7");
+    expect(res.headers.get("x-astro-lore-provider-retrograde-ms")).toBe("8");
+    expect(res.headers.get("x-astro-lore-provider-candidates-ms")).toBe("9");
+    expect(res.headers.get("x-astro-lore-provider-timing-attach-ms")).toBe("10");
+    expect(res.headers.get("x-astro-lore-provider-serialize-ms")).toBe("2");
+    expect(res.headers.get("x-astro-lore-provider-private-echo")).toBeNull();
+  });
+
   it("preserves unknown-birth-time hiding in the sanitized chart response", async () => {
     mocks.getAstrologyContext.mockResolvedValue(
       context({

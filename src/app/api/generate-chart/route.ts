@@ -15,6 +15,7 @@ import {
   signChartContext,
 } from "@/lib/lore/chartContextSignature";
 import type { GenerateChartResponse } from "@/lib/lore/types";
+import type { ProviderTimingDiagnostics } from "@/lib/astro/providers/types";
 
 export const runtime = "nodejs";
 
@@ -26,11 +27,50 @@ function elapsedMs(startedAt: number) {
   return Math.max(0, nowMs() - startedAt);
 }
 
-function timingHeaders(requestStartedAt: number, providerMs: number) {
+const PROVIDER_TIMING_HEADER_MAP: Record<string, string> = {
+  locationMs: "x-astro-lore-provider-location-ms",
+  pythonMs: "x-astro-lore-provider-python-ms",
+  nodeWrapperMs: "x-astro-lore-provider-node-wrapper-ms",
+  pythonInnerMs: "x-astro-lore-provider-python-inner-ms",
+  pythonStartupImportMs: "x-astro-lore-provider-python-startup-import-ms",
+  skyfieldImportMs: "x-astro-lore-provider-skyfield-import-ms",
+  timescaleLoadMs: "x-astro-lore-provider-timescale-ms",
+  ephemerisLoadMs: "x-astro-lore-provider-ephemeris-ms",
+  timeConversionMs: "x-astro-lore-provider-time-conversion-ms",
+  natalLongitudeMs: "x-astro-lore-provider-natal-ms",
+  transitLongitudeMs: "x-astro-lore-provider-transits-ms",
+  houseCalcMs: "x-astro-lore-provider-house-ms",
+  natalPlacementMs: "x-astro-lore-provider-natal-placement-ms",
+  transitPlacementMs: "x-astro-lore-provider-transit-placement-ms",
+  retrogradeMs: "x-astro-lore-provider-retrograde-ms",
+  candidateScanMs: "x-astro-lore-provider-candidates-ms",
+  timingAttachMs: "x-astro-lore-provider-timing-attach-ms",
+  outputBuildMs: "x-astro-lore-provider-output-build-ms",
+  jsonDumpMs: "x-astro-lore-provider-serialize-ms",
+  normalizeMs: "x-astro-lore-provider-normalize-ms",
+};
+
+function providerTimingHeaders(timings: ProviderTimingDiagnostics) {
+  const headers: Record<string, string> = {};
+  for (const [key, header] of Object.entries(PROVIDER_TIMING_HEADER_MAP)) {
+    const value = timings[key];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      headers[header] = String(Math.round(value));
+    }
+  }
+  return headers;
+}
+
+function timingHeaders(
+  requestStartedAt: number,
+  providerMs: number,
+  providerTimings: ProviderTimingDiagnostics = {}
+) {
   return {
     "x-astro-lore-chart-total-ms": String(Math.round(elapsedMs(requestStartedAt))),
     "x-astro-lore-provider-ms": String(Math.round(providerMs)),
     "x-astro-lore-astrology-provider": process.env.ASTROLOGY_PROVIDER || "mock",
+    ...providerTimingHeaders(providerTimings),
   };
 }
 
@@ -54,11 +94,16 @@ export async function POST(req: Request) {
   }
   const input = parsed.data;
   const { selectedTransitKey, ...providerBirthInput } = input;
+  let providerTimings: ProviderTimingDiagnostics = {};
 
   const providerStartedAt = nowMs();
   let context: AstrologyContext;
   try {
-    context = await getAstrologyContext(providerBirthInput as BirthFormInput);
+    context = await getAstrologyContext(providerBirthInput as BirthFormInput, {
+      onTiming: (timings) => {
+        providerTimings = timings;
+      },
+    });
   } catch (err) {
     providerMs = elapsedMs(providerStartedAt);
     const e = err as Error;
@@ -74,14 +119,14 @@ export async function POST(req: Request) {
         details: e.message,
         ...(code ? { code } : {}),
       },
-      { status: 502, headers: timingHeaders(requestStartedAt, providerMs) }
+      { status: 502, headers: timingHeaders(requestStartedAt, providerMs, providerTimings) }
     );
   }
   providerMs = elapsedMs(providerStartedAt);
   if (context.rankedTransits.length === 0) {
     return NextResponse.json(
       { error: "No transits available for this chart" },
-      { status: 422, headers: timingHeaders(requestStartedAt, providerMs) }
+      { status: 422, headers: timingHeaders(requestStartedAt, providerMs, providerTimings) }
     );
   }
 
@@ -93,7 +138,7 @@ export async function POST(req: Request) {
     if (!found) {
       return NextResponse.json(
         { error: "Unknown selectedTransitKey", details: keyWant },
-        { status: 400, headers: timingHeaders(requestStartedAt, providerMs) }
+        { status: 400, headers: timingHeaders(requestStartedAt, providerMs, providerTimings) }
       );
     }
     selected = found;
@@ -105,7 +150,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json(
       { error: "Chart context signing failed" },
-      { status: 500, headers: timingHeaders(requestStartedAt, providerMs) }
+      { status: 500, headers: timingHeaders(requestStartedAt, providerMs, providerTimings) }
     );
   }
 
@@ -116,6 +161,6 @@ export async function POST(req: Request) {
   };
 
   return NextResponse.json(payload, {
-    headers: timingHeaders(requestStartedAt, providerMs),
+    headers: timingHeaders(requestStartedAt, providerMs, providerTimings),
   });
 }
