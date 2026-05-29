@@ -75,10 +75,10 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
       className="lumen-paper w-full max-w-xl rounded-2xl border p-6 shadow-xl backdrop-blur-sm sm:p-8"
     >
       <h2 className="text-2xl font-semibold tracking-tight text-[var(--lumen-ink)]">
-        Enter your birth details
+        Start with your birth sky
       </h2>
       <p className="mt-2 text-sm text-[rgba(13,12,16,0.68)]">
-        Start with Your Chart. Today uses the current sky after that.
+        Name, date, time, and place — just enough to build your chart.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -107,8 +107,8 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
           />
         </Field>
 
-        <div className="flex gap-4">
-          <Field label="Birth time" htmlFor="birthTime" className="flex-1">
+        <div className="space-y-2">
+          <Field label="Birth time" htmlFor="birthTime">
             <input
               id="birthTime"
               name="birthTime"
@@ -120,18 +120,26 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
               className={`${inputClass} disabled:opacity-40`}
             />
           </Field>
-          <label className="flex items-end pb-2 text-sm font-medium text-[rgba(13,12,16,0.72)]">
+          <label
+            data-birth-time-unknown-row="true"
+            className="flex w-full items-start gap-3 rounded-xl border border-[rgba(13,12,16,0.14)] bg-white/45 p-3 text-sm font-medium text-[rgba(13,12,16,0.72)]"
+          >
             <input
               type="checkbox"
               checked={birthTimeUnknown}
               onChange={(e) => setBirthTimeUnknown(e.target.checked)}
-              className="mr-2 h-4 w-4 rounded border-[rgba(13,12,16,0.28)] bg-white/70 text-[var(--lumen-plasma)] focus:ring-[var(--lumen-cyber)]"
+              className="mt-0.5 h-4 w-4 flex-none rounded border-[rgba(13,12,16,0.28)] bg-white/70 text-[var(--lumen-plasma)] focus:ring-[var(--lumen-cyber)]"
             />
-            I don&apos;t know my birth time
+            <span>
+              <span className="block">I don&apos;t know my birth time</span>
+              <span className="mt-1 block text-xs font-normal leading-relaxed text-[rgba(13,12,16,0.56)]">
+                Birth time helps calculate Rising and houses.
+              </span>
+            </span>
           </label>
         </div>
 
-        <Field label="Birth city / place" htmlFor="birthPlace">
+        <Field label="Birth city" htmlFor="birthPlace">
           <input
             id="birthPlace"
             name="birthPlace"
@@ -144,7 +152,7 @@ export function BirthForm({ onSubmit, disabled }: BirthFormProps) {
           />
         </Field>
 
-        <Field label="Output language" htmlFor="outputLanguage">
+        <Field label="Language" htmlFor="outputLanguage">
           <select
             id="outputLanguage"
             name="outputLanguage"
@@ -190,7 +198,7 @@ function Field({
     <div className={className}>
       <label
         htmlFor={htmlFor}
-        className="mb-1 block font-mono text-xs font-medium uppercase tracking-wider text-[rgba(13,12,16,0.58)]"
+        className="mb-1 block font-mono text-xs font-semibold tracking-[0.02em] text-[rgba(13,12,16,0.58)]"
       >
         {label}
       </label>

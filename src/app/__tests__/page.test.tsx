@@ -8,7 +8,8 @@ describe("Home landing copy", () => {
 
     expect(html).toContain("Your birth chart, translated.");
     expect(html).toContain("Build your chart first. Then check what today is activating.");
-    expect(html).toContain("Start with Your Chart. Today uses the current sky after that.");
+    expect(html).toContain("Start with your birth sky");
+    expect(html).toContain("Name, date, time, and place — just enough to build your chart.");
     expect(html).toContain("Build my chart");
     expect(html).toContain("lumen-app-bg");
     expect(html).toContain("lumen-chrome-text");

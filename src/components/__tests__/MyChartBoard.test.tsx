@@ -41,8 +41,10 @@ describe("MyChartBoard", () => {
   it("renders a mobile-first natal board with expandable placement pins", () => {
     const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
 
-    expect(html).toContain("Your Chart");
-    expect(html).toContain("Your fixed chart. For what’s moving today, switch to Today.");
+    expect(html).toContain("You, mapped");
+    expect(html).not.toContain("Your Chart");
+    expect(html).not.toContain("Your fixed chart. For what’s moving today, switch to Today.");
+    expect(html).not.toContain("natal board");
     expect(html).toContain('data-comet-screen="your-chart"');
     expect(html).toContain("comet-chart-board");
     expect(html).toContain("comet-big-three-hero");
@@ -59,7 +61,19 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain(">chart</span>");
     expect(html).not.toContain("Natal Chart Report");
     expect(html).not.toContain("the placements underneath today’s activations");
-    expect(html).toContain("Your sky, in one frame");
+    expect(html).not.toContain("Your sky, in one frame");
+    expect(html).not.toContain("the whole picture");
+    expect(html).toContain("Your Big Three");
+    expect(html).toContain("You lead in undercurrents, feel fast, and meet people through curiosity.");
+    expect(html).toContain(">Big 3</span>");
+    expect(html).toContain("Sun · Scorpio");
+    expect(html).toContain("you clock subtext before people finish the sentence");
+    expect(html).toContain("Moon · Aries");
+    expect(html).toContain("fast feelings");
+    expect(html).toContain("Rising · Gemini");
+    expect(html).toContain("people meet the quick version first");
+    expect(html).toContain(">ASC</span>");
+    expect(html).not.toContain(">AC</span>");
     expect(html).toContain("Sun in Scorpio");
     expect(html).toContain("Moon in Aries");
     expect(html).toContain("Gemini Rising");
@@ -89,6 +103,17 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("stable natal source material");
     expect(html).not.toContain("simple handle");
     expect(html).not.toContain("placement indicates");
+    expect(html).not.toContain("visible big three cards");
+  });
+
+  it("leads placement cards with the hook before the placement receipt", () => {
+    const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
+    const sunHook = html.indexOf("You clock subtext before people finish the sentence.");
+    const sunReceipt = html.indexOf("Sun in Scorpio");
+
+    expect(sunHook).toBeGreaterThan(-1);
+    expect(sunReceipt).toBeGreaterThan(-1);
+    expect(sunHook).toBeLessThan(sunReceipt);
   });
 
   it("uses real context data instead of the Comet fixture chart", () => {
