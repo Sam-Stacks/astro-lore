@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   buildNatalCardImageSvg,
@@ -41,7 +42,7 @@ describe("MyChartBoard", () => {
   it("renders a mobile-first natal board with expandable placement pins", () => {
     const html = renderToStaticMarkup(<MyChartBoard context={context()} />);
 
-    expect(html).toContain("You, mapped");
+    expect(html).not.toContain("You, mapped");
     expect(html).not.toContain("Your Chart");
     expect(html).not.toContain("Your fixed chart. For what’s moving today, switch to Today.");
     expect(html).not.toContain("natal board");
@@ -65,13 +66,14 @@ describe("MyChartBoard", () => {
     expect(html).not.toContain("the whole picture");
     expect(html).toContain("Your Big Three");
     expect(html).toContain("You lead in undercurrents, feel fast, and meet people through curiosity.");
-    expect(html).toContain(">Big 3</span>");
+    expect(html).not.toContain(">Big 3</span>");
+    expect(html).not.toContain("lumen-burst-badge");
     expect(html).toContain("Sun · Scorpio");
-    expect(html).toContain("you clock subtext before people finish the sentence");
+    expect(html).toContain("Clocks subtext fast.");
     expect(html).toContain("Moon · Aries");
-    expect(html).toContain("fast feelings");
+    expect(html).toContain("Feelings arrive fast.");
     expect(html).toContain("Rising · Gemini");
-    expect(html).toContain("people meet the quick version first");
+    expect(html).toContain("Quick first read.");
     expect(html).toContain(">ASC</span>");
     expect(html).not.toContain(">AC</span>");
     expect(html).toContain("Sun in Scorpio");
@@ -114,6 +116,19 @@ describe("MyChartBoard", () => {
     expect(sunHook).toBeGreaterThan(-1);
     expect(sunReceipt).toBeGreaterThan(-1);
     expect(sunHook).toBeLessThan(sunReceipt);
+  });
+
+  it("does not clamp Big Three meaning rows", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const match = css.match(/\.lumen-big-three-hook\s*{(?<body>[^}]+)}/);
+    const strip = css.match(/\.lumen-glyph-strip\s*{(?<body>[^}]+)}/);
+
+    expect(match?.groups?.body).toBeDefined();
+    expect(match!.groups!.body).not.toContain("-webkit-line-clamp");
+    expect(match!.groups!.body).not.toContain("text-overflow");
+    expect(match!.groups!.body).not.toContain("white-space: nowrap");
+    expect(strip?.groups?.body).toBeDefined();
+    expect(strip!.groups!.body).not.toContain("repeat(3");
   });
 
   it("uses real context data instead of the Comet fixture chart", () => {

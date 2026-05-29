@@ -212,7 +212,7 @@ function tabClass(isActive: boolean) {
     "comet-tab lumen-tab min-h-11 flex-1 rounded-full px-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200";
   return isActive
     ? `${base} lumen-tab-active font-semibold`
-    : `${base} font-medium text-[rgba(251,247,238,0.62)] hover:text-[var(--lumen-bone)]`;
+    : `${base} font-medium text-[rgba(251,247,238,0.78)] hover:text-[var(--lumen-bone)]`;
 }
 
 function tabId(mode: ReportMode) {

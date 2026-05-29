@@ -328,15 +328,14 @@ body {
   border-radius: 999px;
   background: rgba(13, 12, 16, 0.88);
   padding: 0.35rem;
-  box-shadow: 3px 3px 0 rgba(0, 224, 198, 0.42);
+  box-shadow: 2px 2px 0 rgba(0, 224, 198, 0.26);
 }
 
 .lumen-tab-active {
   border: 2px solid var(--lumen-ink);
-  background:
-    linear-gradient(180deg, #fff, #e3e7f0 18%, #98a4bb 38%, #4c5366 52%, #98a4bb 68%, #f0f3fb 85%, #c2cbdb);
+  background: linear-gradient(135deg, rgba(217, 255, 62, 0.96), rgba(0, 224, 198, 0.78));
   color: var(--lumen-ink);
-  box-shadow: 2px 2px 0 var(--lumen-ink);
+  box-shadow: 1px 1px 0 var(--lumen-ink);
 }
 
 .lumen-screen-body {
@@ -547,7 +546,7 @@ body {
 
 .lumen-glyph-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.55rem;
   padding: 0 0.75rem 0.9rem;
 }
@@ -578,15 +577,12 @@ body {
 
 .lumen-big-three-hook {
   display: block;
-  display: -webkit-box;
   margin-top: 0.18rem;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   color: var(--lumen-ink);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 900;
-  line-height: 1.06;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 .lumen-big-three-feed {
