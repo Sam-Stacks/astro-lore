@@ -66,10 +66,6 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
       data-lumen-screen="your-chart"
       data-comet-screen="your-chart"
     >
-      <header className="comet-board-header lumen-screen-header">
-        <h2 className="lumen-screen-title">You, mapped</h2>
-      </header>
-
       {precisionNote ? (
         <p className="lumen-note lumen-note-warn" data-lumen-state="unknown-time">
           {precisionNote}
@@ -131,9 +127,6 @@ function ChartIdentityModule({
           </h2>
           <p className="lumen-identity-copy">{synthesis}</p>
         </div>
-        <span className="lumen-burst-badge" aria-label="Big Three placements">
-          Big 3
-        </span>
       </div>
 
       <div className="comet-glyph-strip lumen-glyph-strip" aria-label="Big Three placements">
@@ -166,7 +159,7 @@ function ChartMetric({ pin }: { pin: NatalPin }) {
           {bigThreeReceipt(pin)}
         </span>
         <span className="lumen-big-three-hook">
-          {lowerFirst(pin.shortLabel)}
+          {bigThreeMeaning(pin)}
         </span>
       </span>
     </div>
@@ -611,9 +604,16 @@ function bigThreeReceipt(pin: NatalPin) {
   return `${role ?? "Placement"} · ${pin.sign ?? pin.title}`;
 }
 
-function lowerFirst(value: string) {
+function bigThreeMeaning(pin: NatalPin) {
+  if (pin.planet === "Sun" && pin.sign === "Scorpio") return "Clocks subtext fast.";
+  if (pin.planet === "Moon" && pin.sign === "Aries") return "Feelings arrive fast.";
+  if (pin.visualVariant === "rising" && pin.sign === "Gemini") return "Quick first read.";
+  return sentenceCase(pin.shortLabel);
+}
+
+function sentenceCase(value: string) {
   if (!value) return value;
-  return `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
+  return `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 }
 
 function planetGlyph(planet: PlanetName) {
