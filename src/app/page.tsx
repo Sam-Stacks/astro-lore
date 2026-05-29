@@ -205,7 +205,7 @@ export default function Home() {
           </button>
         </div>
       ) : (
-        <div className="w-full max-w-[440px] space-y-6 pt-2">
+        <div className="w-full max-w-[440px] pt-2">
           <ReportView
             chart={phase.chart}
             today={phase.today}
@@ -226,16 +226,6 @@ export default function Home() {
               });
             }}
           />
-          <button
-            type="button"
-            onClick={() => {
-              birthInputRef.current = null;
-              setPhase({ kind: "idle" });
-            }}
-            className="lumen-dark-action w-full"
-          >
-            See another transit
-          </button>
         </div>
       )}
     </main>

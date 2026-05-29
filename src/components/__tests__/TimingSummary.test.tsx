@@ -75,12 +75,12 @@ describe("TimingSummary", () => {
 });
 
 describe("ReportView timing wiring", () => {
-  it("keeps the LoreBoard timing note conditional on selectedTransit.timing", async () => {
+  it("keeps the LoreBoard guide timing conditional on selectedTransit.timing", async () => {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
     const src = await fs.readFile(path.join(process.cwd(), "src/components/LoreBoard.tsx"), "utf8");
     expect(src).toMatch(/selectedTransit\.timing\s*\?/);
-    expect(src).toMatch(/TimingNote/);
+    expect(src).toMatch(/lumen-guide-timing/);
     expect(src).toContain("Astrology note");
   });
 });

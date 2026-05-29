@@ -66,11 +66,19 @@ describe("ShareChapterCard", () => {
   });
 
   it("builds public-safe share text without birth data or raw chart details", () => {
-    const text = buildShareText({ report, selectedTransit: transit });
+    const text = buildShareText({
+      report,
+      selectedTransit: transit,
+      guideText: "Use today for one clean question, not a final verdict.",
+      timingLabel: "long arc until April",
+    });
 
-    expect(text).toContain("Astro Lore: The Friendship Fog Activation");
+    expect(text).toContain("Astro Lore");
+    expect(text).toContain("Use today for one clean question, not a final verdict.");
     expect(text).toContain("Transit: Neptune meets your Moon");
-    expect(text).toContain("Intensity: 8/10");
+    expect(text).toContain("Timing: long arc until April");
+    expect(text).not.toContain("Intensity");
+    expect(text).not.toContain("Jan 30, 2026 - Aug 24, 2026");
     expect(text).toContain("astro-lore.onrender.com");
     expect(text).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
     expect(text).not.toContain("Moon in Aries");
@@ -79,13 +87,20 @@ describe("ShareChapterCard", () => {
 
   it("renders a compact screenshot-friendly card with a copy action", () => {
     const html = renderToStaticMarkup(
-      <ShareChapterCard report={report} selectedTransit={transit} />
+      <ShareChapterCard
+        report={report}
+        selectedTransit={transit}
+        guideText="Use today for one clean question, not a final verdict."
+        timingLabel="long arc until April"
+      />
     );
 
-    expect(html).toContain("Share this read");
-    expect(html).toContain("The Friendship Fog Activation");
+    expect(html).toContain("Share");
+    expect(html).toContain("Use today for one clean question, not a final verdict.");
     expect(html).toContain("Neptune meets your Moon");
-    expect(html).toContain("Intensity 8/10");
+    expect(html).toContain("long arc until April");
+    expect(html).not.toContain("Intensity 8/10");
+    expect(html).not.toContain("Jan 30, 2026 - Aug 24, 2026");
     expect(html).toContain("Copy share text");
     expect(html).not.toMatch(/birth date|birth time|birth place|Exampleville|2001|03:14|12\.345|-67\.89/i);
   });
