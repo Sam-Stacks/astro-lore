@@ -234,7 +234,7 @@ export default function Home() {
             }}
             className="lumen-dark-action w-full"
           >
-            Open another activation
+            See another transit
           </button>
         </div>
       )}
