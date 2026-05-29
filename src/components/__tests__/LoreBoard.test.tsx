@@ -135,7 +135,7 @@ function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
 }
 
 describe("LoreBoard", () => {
-  it("renders Today as a daily path from the selected transit", () => {
+  it("renders Today as one compressed morning guide from the selected transit", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
     expect(html).toContain("Astro Lore");
@@ -148,9 +148,13 @@ describe("LoreBoard", () => {
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
     expect(html).toContain("Daily guide");
+    expect(html).toContain("Ask once, then wait.");
     expect(html).toContain("Use today for one clean question, not a final verdict.");
-    expect(html).toContain("Good for");
-    expect(html).toContain("Avoid forcing");
+    expect(html).toContain('data-guide-row="do"');
+    expect(html).toContain('data-guide-row="dont"');
+    expect(html).toContain('data-guide-row="watch"');
+    expect(html).not.toContain("Good for");
+    expect(html).not.toContain("Avoid forcing");
     expect(html).not.toContain("Today’s stance");
     expect(html).not.toContain("Active energy");
     expect(html).toContain("Current sky");
@@ -158,9 +162,9 @@ describe("LoreBoard", () => {
     expect(html).toContain("building now");
     expect(html).toContain("Mars meets your Sun");
     expect(html).toContain("Watch for");
-    expect(html).toContain("Timing window");
     expect(html).toContain("Astrology note");
-    expect(html).toContain("Chart base");
+    expect(html).not.toContain("Timing window");
+    expect(html).not.toContain("Chart base");
     expect(html).toContain("Short-term");
     expect(html).toContain("Long-term");
     expect(html).toContain("<details");
@@ -170,15 +174,17 @@ describe("LoreBoard", () => {
     expect(html).toContain("Neptune pushes against your Moon");
     expect(html).toContain("Saturn pulls against your Venus");
     expect(html).toContain("Neptune conjunct natal Moon");
+    expect(html.split("Astrology note")[0]).not.toMatch(/\bscore\s+\d+\b|° orb/i);
     expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
   });
 
-  it("opens Today with stance and actions before metadata", () => {
+  it("opens Today with a guide headline and action rows before metadata", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
     const guideIndex = html.indexOf('data-today-priority="guide"');
-    const goodForIndex = html.indexOf('data-today-priority="good-for"');
-    const avoidForcingIndex = html.indexOf('data-today-priority="avoid-forcing"');
-    const watchIndex = html.indexOf('data-today-priority="watch-for"');
+    const headlineIndex = html.indexOf("Ask once, then wait.");
+    const doIndex = html.indexOf('data-guide-row="do"');
+    const dontIndex = html.indexOf('data-guide-row="dont"');
+    const watchIndex = html.indexOf('data-guide-row="watch"');
     const metadataIndex = html.indexOf('data-today-priority="metadata"');
     const firstActiveCount = html.indexOf("4 active transits");
     const stanceTextIndex = html.indexOf("Use today for one clean question, not a final verdict.");
@@ -186,10 +192,11 @@ describe("LoreBoard", () => {
     const beforeMetadata = metadataIndex > -1 ? html.slice(0, metadataIndex) : html;
 
     expect(guideIndex).toBeGreaterThan(-1);
+    expect(headlineIndex).toBeGreaterThan(guideIndex);
     expect(stanceTextIndex).toBeGreaterThan(guideIndex);
-    expect(goodForIndex).toBeGreaterThan(guideIndex);
-    expect(avoidForcingIndex).toBeGreaterThan(goodForIndex);
-    expect(watchIndex).toBeGreaterThan(avoidForcingIndex);
+    expect(doIndex).toBeGreaterThan(stanceTextIndex);
+    expect(dontIndex).toBeGreaterThan(doIndex);
+    expect(watchIndex).toBeGreaterThan(dontIndex);
     expect(metadataIndex).toBeGreaterThan(watchIndex);
     expect(firstActiveCount).toBeGreaterThan(metadataIndex);
     expect(activeEnergyLabel).toBe(-1);
@@ -197,7 +204,7 @@ describe("LoreBoard", () => {
     expect(beforeMetadata).not.toMatch(/[A-Z][a-z]{2} \\d{1,2}, 20\\d{2} → [A-Z][a-z]{2}/);
   });
 
-  it("keeps Good for distinct from the Daily guide sentence", () => {
+  it("keeps the guide action rows distinct from the Daily guide sentence", () => {
     const html = renderToStaticMarkup(
       <LoreBoard
         data={{
@@ -210,10 +217,37 @@ describe("LoreBoard", () => {
       />
     );
 
-    expect(html).toContain("Move directly, but do not turn pressure into proof.");
-    expect(html.match(/Move directly, but do not turn pressure into proof/g)).toHaveLength(1);
-    expect(html).toContain("Good for");
+    const beforeMetadata = html.split('data-today-priority="metadata"')[0] ?? html;
+
+    expect(beforeMetadata).toContain("Move directly, but keep the verdict open.");
+    expect(beforeMetadata.match(/Move directly, but keep the verdict open/g)).toHaveLength(1);
+    expect(html).toContain('data-guide-row="do"');
     expect(html).toContain("planning the next small move");
+  });
+
+  it("hides an empty Short-term section instead of showing a zero state", () => {
+    const html = renderToStaticMarkup(
+      <LoreBoard
+        data={{
+          ...baseData({ rankedTransits: [longTermTransit] }),
+          selectedTransit: longTermTransit,
+        }}
+      />
+    );
+
+    expect(html).not.toContain("Short-term");
+    expect(html).not.toContain("No fast-moving activations are ranked right now.");
+    expect(html).toContain("Long-term");
+    expect(html).toContain("Neptune pushes against your Moon");
+  });
+
+  it("uses the visible guide in the share card without score or raw date range", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+    const shareSection = html.slice(html.lastIndexOf("lumen-share-module"));
+
+    expect(shareSection).toContain("Use today for one clean question, not a final verdict.");
+    expect(shareSection).not.toMatch(/Intensity\s+\d+\/10/i);
+    expect(shareSection).not.toMatch(/[A-Z][a-z]{2} \\d{1,2}, 20\\d{2}\s*-\s*[A-Z][a-z]{2}/);
   });
 
   it("splits active transits into short-term and long-term sections without main-ui aspect jargon", () => {

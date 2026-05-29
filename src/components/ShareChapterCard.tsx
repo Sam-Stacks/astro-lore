@@ -13,23 +13,25 @@ export type ShareChapterCardProps = {
   report: AstroLoreReport;
   selectedTransit: RankedTransit;
   variant?: "standalone" | "inline";
+  guideText?: string;
+  timingLabel?: string | null;
 };
 
 export function ShareChapterCard({
   report,
   selectedTransit,
   variant = "standalone",
+  guideText,
+  timingLabel: providedTimingLabel,
 }: ShareChapterCardProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "unavailable">("idle");
   const shareText = useMemo(
-    () => buildShareText({ report, selectedTransit }),
-    [report, selectedTransit]
+    () => buildShareText({ report, selectedTransit, guideText, timingLabel: providedTimingLabel }),
+    [guideText, providedTimingLabel, report, selectedTransit]
   );
   const transitLabel = formatPlainTransitLabel(selectedTransit);
-  const timingLabel = formatShareTimingLabel(selectedTransit.timing);
-  const summary = shortenSummary(
-    translateTransitPhrases(cleanStoryLanguage(report.oneLineSummary), [selectedTransit])
-  );
+  const timingLabel = providedTimingLabel ?? formatShareTimingLabel(selectedTransit.timing);
+  const summary = shareGuideText({ report, selectedTransit, guideText });
 
   async function handleCopy() {
     const result = await copyShareText(shareText);
@@ -45,29 +47,16 @@ export function ShareChapterCard({
 
   return (
     <section className={shellClass}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-2">
         <div className="min-w-0 space-y-1">
-          <p className="lumen-kicker">
-            Share this read
-          </p>
+          <p className="lumen-kicker">Share</p>
           <h2 className="text-xl font-semibold leading-tight text-[var(--lumen-bone)] sm:text-2xl">
-            {cleanStoryLanguage(report.chapterTitle)}
+            Astro Lore
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className="lumen-copy-share-button"
-        >
-          {copyState === "copied"
-            ? "Copied"
-            : copyState === "unavailable"
-              ? "Copy unavailable"
-              : "Copy share text"}
-        </button>
       </div>
 
-      <div className="mt-5 space-y-4 border-t border-[rgba(251,247,238,0.12)] pt-5">
+      <div className="lumen-share-preview mt-4 space-y-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[rgba(251,247,238,0.52)]">
           Astro Lore
         </p>
@@ -76,9 +65,6 @@ export function ShareChapterCard({
           <span className="lumen-soft-chip">
             {transitLabel}
           </span>
-          <span className="lumen-soft-chip lumen-soft-chip-flare">
-            Intensity {report.intensity}/10
-          </span>
           {timingLabel ? (
             <span className="lumen-soft-chip">
               {timingLabel}
@@ -86,6 +72,17 @@ export function ShareChapterCard({
           ) : null}
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => void handleCopy()}
+        className="lumen-copy-share-button mt-4"
+      >
+        {copyState === "copied"
+          ? "Copied"
+          : copyState === "unavailable"
+            ? "Copy unavailable"
+            : "Copy share text"}
+      </button>
     </section>
   );
 }
@@ -93,19 +90,22 @@ export function ShareChapterCard({
 export function buildShareText({
   report,
   selectedTransit,
+  guideText,
+  timingLabel: providedTimingLabel,
 }: {
   report: AstroLoreReport;
   selectedTransit: RankedTransit;
+  guideText?: string;
+  timingLabel?: string | null;
 }) {
+  const timingLabel = providedTimingLabel ?? formatShareTimingLabel(selectedTransit.timing);
   const lines = [
-    `Astro Lore: ${cleanStoryLanguage(report.chapterTitle)}`,
+    "Astro Lore",
     "",
-    shortenSummary(translateTransitPhrases(cleanStoryLanguage(report.oneLineSummary), [selectedTransit])),
+    shareGuideText({ report, selectedTransit, guideText }),
     "",
     `Transit: ${formatPlainTransitLabel(selectedTransit)}`,
-    `Intensity: ${report.intensity}/10`,
   ];
-  const timingLabel = formatShareTimingLabel(selectedTransit.timing);
   if (timingLabel) {
     lines.push(`Timing: ${timingLabel}`);
   }
@@ -155,12 +155,33 @@ function shortenSummary(summary: string) {
   return `${normalized.slice(0, 177).trimEnd()}...`;
 }
 
+function shareGuideText({
+  report,
+  selectedTransit,
+  guideText,
+}: {
+  report: AstroLoreReport;
+  selectedTransit: RankedTransit;
+  guideText?: string;
+}) {
+  const source = guideText ?? report.oneLineSummary;
+  return shortenSummary(translateTransitPhrases(cleanStoryLanguage(source), [selectedTransit]));
+}
+
 function formatShareTimingLabel(timing?: RankedTransitTiming | null) {
   if (!timing) return null;
+  if (timing.isLongWave) {
+    const end = timing.activeTo ? formatMonth(timing.activeTo) : null;
+    return end ? `long arc until ${end}` : "long arc";
+  }
   const start = formatShortDate(timing.activeFrom);
   const end = timing.activeTo ? formatShortDate(timing.activeTo) : null;
   if (!start) return null;
-  return end ? `${start} - ${end}` : `since ${start}`;
+  if (!end) return "building now";
+  const durationDays = Math.abs(Date.parse(timing.activeTo ?? timing.activeFrom) - Date.parse(timing.activeFrom)) / 86_400_000;
+  if (Number.isFinite(durationDays) && durationDays <= 14) return "building now";
+  if (Number.isFinite(durationDays) && durationDays <= 45) return "active for weeks";
+  return "active for months";
 }
 
 function formatShortDate(iso: string) {
@@ -170,6 +191,15 @@ function formatShortDate(iso: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function formatMonth(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
     timeZone: "UTC",
   }).format(date);
 }

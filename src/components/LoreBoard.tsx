@@ -1,12 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { AstrologyContext, NatalPlanet, PlanetName, RankedTransit } from "@/lib/astro/types";
-import {
-  formatHouse,
-  formatTimingUtcDate,
-  timingShortText,
-} from "@/lib/lore/deriveLorePins";
+import type { AstrologyContext, PlanetName, RankedTransit } from "@/lib/astro/types";
+import { formatHouse } from "@/lib/lore/deriveLorePins";
 import { cleanStoryLanguage } from "@/lib/lore/displayLanguage";
 import {
   formatPlainTransitLabel,
@@ -15,19 +11,6 @@ import {
 import type { AstroLoreReport, GenerateReportResponse } from "@/lib/lore/types";
 import { transitSelectionKey } from "@/lib/astro/transitSelectionKey";
 import { ShareChapterCard } from "@/components/ShareChapterCard";
-
-const PLANET_ORDER: readonly PlanetName[] = [
-  "Sun",
-  "Moon",
-  "Mercury",
-  "Venus",
-  "Mars",
-  "Jupiter",
-  "Saturn",
-  "Uranus",
-  "Neptune",
-  "Pluto",
-];
 
 const SHORT_TERM_PLANETS: readonly PlanetName[] = ["Moon", "Sun", "Mercury", "Venus", "Mars"];
 const LONG_TERM_PLANETS: readonly PlanetName[] = ["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
@@ -59,6 +42,9 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   const goodForItems = goodForListItems(report, doItems, dailyGuide, activeTransits);
   const intensityLabel = intensityWord(report.intensity);
   const timingLabel = selectedTransit.timing ? feltTimingLabel(selectedTransit.timing) : null;
+  const headline = guideHeadline(report, dailyGuide, activeTransits);
+  const guideQuestion = cleanStoryLanguage(report.astrologyBreakdown.coreQuestion).trim();
+  const dateLabel = todayDateLabel(context.currentSky.dateTimeISO);
 
   return (
     <article
@@ -68,26 +54,22 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     >
       <header className="comet-today-hero lumen-today-hero">
         <div className="lumen-hero-flare" aria-hidden="true" />
-        <h2 className="lumen-today-title">Today</h2>
-        <section className="lumen-today-stance" data-today-priority="guide">
-          <p className="lumen-kicker">Daily guide</p>
-          <p className="lumen-guide-text">{dailyGuide}</p>
-        </section>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="lumen-today-title">Today</h2>
+          {dateLabel ? <p className="lumen-today-date">{dateLabel}</p> : null}
+        </div>
+        <MorningGuideCard
+          headline={headline}
+          guideText={dailyGuide}
+          question={guideQuestion}
+          doItems={goodForItems}
+          dontItems={dontForceItems}
+          watchItems={watchItems}
+          timingLabel={timingLabel}
+        />
       </header>
 
       <div className="comet-path-grid lumen-path-grid">
-        <DailyPathCard title="Good for" eyebrow="use this for" accent="emerald" icon="+" priority="good-for">
-          <DailyList items={goodForItems} />
-        </DailyPathCard>
-
-        <DailyPathCard title="Avoid forcing" eyebrow="overread check" accent="rose" icon="!" priority="avoid-forcing">
-          <DailyList items={dontForceItems} />
-        </DailyPathCard>
-
-        <DailyPathCard title="Watch for" eyebrow="signal check" accent="cyan" icon="◎" priority="watch-for">
-          <DailyList items={watchItems} />
-        </DailyPathCard>
-
         <DailyPathCard title="Current sky" eyebrow="details" icon="✦" priority="metadata">
           <p className="mb-3 text-sm leading-relaxed">
             {todayText(report.oneLineSummary, activeTransits)}
@@ -100,17 +82,10 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
           </div>
         </DailyPathCard>
 
-        {selectedTransit.timing ? (
-          <DailyPathCard title="Timing" eyebrow="timing window" icon="◷">
-            <TimingNote timing={selectedTransit.timing} />
-          </DailyPathCard>
-        ) : null}
-
         <TransitSection
           title="Short-term"
           eyebrow="fast movers"
           icon="☿"
-          emptyText="No fast-moving activations are ranked right now."
           transits={shortTerm}
           context={context}
           selectedTransit={selectedTransit}
@@ -120,9 +95,8 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
 
         <TransitSection
           title="Long-term"
-          eyebrow="background weather"
+          eyebrow="long arc"
           icon="♄"
-          emptyText="No slow-wave activations are ranked right now."
           transits={longTerm}
           context={context}
           selectedTransit={selectedTransit}
@@ -149,12 +123,14 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
           />
         </DailyPathCard>
 
-        <DailyPathCard title="Chart base" eyebrow="natal context" icon="☉">
-          <NatalSourceNote context={context} sourceMaterial={report.sourceMaterial} precisionNote={report.precisionNote} />
-        </DailyPathCard>
-
-        <DailyPathCard title="Share" eyebrow="public-safe" icon="⧉">
-          <ShareChapterCard report={report} selectedTransit={selectedTransit} variant="inline" />
+        <DailyPathCard title="Share" eyebrow="share" icon="⧉">
+          <ShareChapterCard
+            report={report}
+            selectedTransit={selectedTransit}
+            variant="inline"
+            guideText={dailyGuide}
+            timingLabel={timingLabel}
+          />
         </DailyPathCard>
       </div>
 
@@ -164,6 +140,60 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
         </p>
       ) : null}
     </article>
+  );
+}
+
+function MorningGuideCard({
+  headline,
+  guideText,
+  question,
+  doItems,
+  dontItems,
+  watchItems,
+  timingLabel,
+}: {
+  headline: string;
+  guideText: string;
+  question: string;
+  doItems: string[];
+  dontItems: string[];
+  watchItems: string[];
+  timingLabel: string | null;
+}) {
+  return (
+    <section className="lumen-today-stance" data-today-priority="guide">
+      <p className="lumen-kicker">Daily guide</p>
+      <h3 className="lumen-guide-title">{headline}</h3>
+      <p className="lumen-guide-text">{guideText}</p>
+      {question ? <p className="lumen-guide-question">{question}</p> : null}
+      <div className="lumen-guide-row-grid">
+        <GuideRow label="Do" items={doItems} tone="do" />
+        <GuideRow label="Don't" items={dontItems} tone="dont" />
+        <GuideRow label="Watch for" items={watchItems} tone="watch" />
+      </div>
+      {timingLabel ? <p className="lumen-guide-timing">Timing: {timingLabel}</p> : null}
+    </section>
+  );
+}
+
+function GuideRow({
+  label,
+  items,
+  tone,
+}: {
+  label: string;
+  items: string[];
+  tone: "do" | "dont" | "watch";
+}) {
+  return (
+    <div className={`lumen-guide-row lumen-guide-row-${tone}`} data-guide-row={tone}>
+      <p>{label}</p>
+      <ul>
+        {items.slice(0, 2).map((item, index) => (
+          <li key={`${tone}-${index}-${item.slice(0, 32)}`}>{item}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -226,19 +256,6 @@ function PathChip({
   );
 }
 
-function DailyList({ items }: { items: string[] }) {
-  return (
-    <ul className="grid gap-2">
-      {items.map((item, index) => (
-        <li key={`${index}-${item.slice(0, 48)}`} className="flex gap-2">
-          <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200/80" />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function dailyItems(text: string, fallback: string[], transits: RankedTransit[]) {
   const cleaned = todayText(text, transits);
   const items = cleaned
@@ -256,10 +273,21 @@ function dailyGuideText(report: AstroLoreReport, transits: RankedTransit[]) {
   }
   if (/hold/i.test(move)) return "Keep big conclusions on a delay.";
   if (/wait/i.test(move)) return "Let the signal repeat before you act on it.";
-  if (/move/i.test(move)) return "Move directly, but do not turn pressure into proof.";
+  if (/move/i.test(move)) return "Move directly, but keep the verdict open.";
   if (/notice/i.test(move)) return "Good day for noticing the pattern before reacting to it.";
   if (move) return sentenceCase(ensureSentence(move));
   return sentenceCase(ensureSentence(todayText(report.oneLineSummary, transits)));
+}
+
+function guideHeadline(report: AstroLoreReport, dailyGuide: string, transits: RankedTransit[]) {
+  const move = todayText(report.theMove, transits).trim();
+  if (/ask one clear question/i.test(move)) return "Ask once, then wait.";
+  if (/hold|wait/i.test(move)) return "Hold the big text.";
+  if (/move/i.test(move)) return "Move cleanly.";
+  if (/notice/i.test(move)) return "Notice before reacting.";
+  const firstSentence = dailyGuide.split(/[.!?]/)[0]?.trim();
+  if (firstSentence && firstSentence.length <= 56) return ensureSentence(firstSentence);
+  return "Check the signal first.";
 }
 
 function goodForListItems(
@@ -297,7 +325,7 @@ function intensityWord(score: number) {
 }
 
 function feltTimingLabel(timing: NonNullable<RankedTransit["timing"]>) {
-  if (timing.isLongWave) return "long background weather";
+  if (timing.isLongWave) return "long arc";
   const start = Date.parse(timing.activeFrom);
   const end = timing.activeTo ? Date.parse(timing.activeTo) : NaN;
   if (Number.isFinite(start) && Number.isFinite(end)) {
@@ -328,7 +356,6 @@ function TransitSection({
   title,
   eyebrow,
   icon,
-  emptyText,
   transits,
   context,
   selectedTransit,
@@ -338,7 +365,6 @@ function TransitSection({
   title: string;
   eyebrow: string;
   icon: string;
-  emptyText: string;
   transits: RankedTransit[];
   context: AstrologyContext;
   selectedTransit: RankedTransit;
@@ -346,25 +372,22 @@ function TransitSection({
   chapterSwitchPending?: boolean;
 }) {
   const selectedKey = transitSelectionKey(selectedTransit);
+  if (transits.length === 0) return null;
 
   return (
     <DailyPathCard title={title} eyebrow={eyebrow} icon={icon}>
-      {transits.length > 0 ? (
-        <ul className="grid gap-3" aria-label={`${title} activations`}>
-          {transits.map((transit) => (
-            <TransitActivationCard
-              key={transitSelectionKey(transit)}
-              context={context}
-              isSelected={transitSelectionKey(transit) === selectedKey}
-              onSelectChapter={onSelectChapter}
-              chapterSwitchPending={chapterSwitchPending}
-              transit={transit}
-            />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm leading-relaxed">{emptyText}</p>
-      )}
+      <ul className="grid gap-3" aria-label={`${title} transits`}>
+        {transits.map((transit) => (
+          <TransitActivationCard
+            key={transitSelectionKey(transit)}
+            context={context}
+            isSelected={transitSelectionKey(transit) === selectedKey}
+            onSelectChapter={onSelectChapter}
+            chapterSwitchPending={chapterSwitchPending}
+            transit={transit}
+          />
+        ))}
+      </ul>
     </DailyPathCard>
   );
 }
@@ -396,10 +419,6 @@ function TransitActivationCard({
         ) : null}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        <span className="comet-chip lumen-soft-chip">score {transit.score}</span>
-        {typeof transit.orbDegrees === "number" ? (
-          <span className="comet-chip lumen-soft-chip">{transit.orbDegrees.toFixed(1)}° orb</span>
-        ) : null}
         {timingLabel ? <span className="comet-chip lumen-soft-chip">{timingLabel}</span> : null}
         {houseLabel ? <span className="comet-chip lumen-soft-chip">{houseLabel}</span> : null}
       </div>
@@ -424,42 +443,6 @@ function TransitActivationCard({
         </div>
       )}
     </li>
-  );
-}
-
-function TimingNote({ timing }: { timing: NonNullable<RankedTransit["timing"]> }) {
-  const windowLine = timingShortText(timing);
-  const wavesLine =
-    timing.peakWindows && timing.peakWindows.length > 0
-      ? timing.peakWindows
-          .map((w) => `${formatTimingUtcDate(w.start)}–${formatTimingUtcDate(w.end)}`)
-          .join(", ")
-      : null;
-  const exactLine =
-    timing.exactHitDates.length > 0
-      ? timing.exactHitDates.map((iso) => formatTimingUtcDate(iso)).join(", ")
-      : null;
-
-  return (
-    <dl className="grid gap-3">
-      <PathRow label="Timing" value={feltTimingLabel(timing)} />
-      <details className="lumen-inline-disclosure">
-        <summary className="lumen-read-control cursor-pointer select-none marker:text-[rgba(13,12,16,0.42)]">
-          More timing details
-        </summary>
-        <dl className="lumen-inline-list mt-3">
-          {windowLine ? <PathRow label="Timing window" value={windowLine} /> : null}
-          {wavesLine ? <PathRow label="Loudest points" value={wavesLine} /> : null}
-          {exactLine ? <PathRow label="Exact hits" value={exactLine} /> : null}
-          <PathRow label="Orb used" value={`${timing.orbUsed}°`} />
-          <PathRow label="Peak intensity orb" value={`${timing.peakOrbUsed}°`} />
-          <PathRow
-            label="Timing confidence"
-            value={timing.timingConfidence === "partial" ? "Partial" : "Computed"}
-          />
-        </dl>
-      </details>
-    </dl>
   );
 }
 
@@ -492,7 +475,7 @@ function AstrologyNote({
       ) : (
         <div className="lumen-mini-paper-note">
           <p className="font-medium">Precision note</p>
-          <p className="mt-1">House details are hidden because birth time is unknown.</p>
+          <p className="mt-1">Birth time is unknown. House details are hidden.</p>
         </div>
       )}
       <div className="lumen-inline-list">
@@ -507,57 +490,6 @@ function AstrologyNote({
           Raw facts
         </summary>
         <RawFacts context={context} selectedTransit={selectedTransit} />
-      </details>
-    </div>
-  );
-}
-
-function NatalSourceNote({
-  context,
-  sourceMaterial,
-  precisionNote,
-}: {
-  context: AstrologyContext;
-  sourceMaterial: string;
-  precisionNote: string | null;
-}) {
-  const { natal, precision } = context;
-  const housesKnown = knownHouses(context);
-  const unknownPrecisionNote = !housesKnown ? precision.note ?? precisionNote : null;
-  const sorted = sortPlanets(natal.planets);
-
-  return (
-    <div className="space-y-4">
-      <Prose text={sourceMaterial} />
-      <dl className={`grid grid-cols-1 gap-3 ${housesKnown && natal.risingSign ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-        <NatalFact label="Sun" value={natal.sunSign ?? "—"} />
-        <NatalFact label="Moon" value={natal.moonSign ?? "—"} />
-        {housesKnown && natal.risingSign ? <NatalFact label="Rising" value={natal.risingSign} /> : null}
-      </dl>
-      {!housesKnown && unknownPrecisionNote ? (
-        <div className="lumen-mini-paper-note">
-          <p className="font-medium">Precision note</p>
-          <p className="mt-1">{cleanStoryLanguage(unknownPrecisionNote)}</p>
-        </div>
-      ) : null}
-      <details className="lumen-inline-disclosure">
-        <summary className="lumen-read-control cursor-pointer select-none marker:text-[rgba(13,12,16,0.42)]">
-          View all placements
-        </summary>
-        <div className="lumen-mini-row-list mt-3" role="list" aria-label="Natal planets by sign and house">
-          {sorted.map((row) => (
-            <div key={row.planet} className="lumen-mini-row" role="listitem">
-              <span className="font-semibold">{row.planet}</span>
-              <span>
-                {row.sign}
-                {housesKnown ? ` · ${typeof row.house === "number" ? formatHouse(row.house) : "house hidden"}` : ""}
-              </span>
-              <span>
-                {typeof row.degreesInSign === "number" ? `${row.degreesInSign.toFixed(1)}°` : "—"}
-              </span>
-            </div>
-          ))}
-        </div>
       </details>
     </div>
   );
@@ -619,15 +551,6 @@ function PathRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function NatalFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="lumen-natal-fact">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
 function knownHouses(context: AstrologyContext) {
   return context.natal.housesKnown && context.precision.birthTimeKnown;
 }
@@ -674,8 +597,13 @@ function transitHouseLabel(transit: RankedTransit) {
   return `${formatHouse(transit.transitHouse)} sky → ${formatHouse(transit.natalHouse)} natal`;
 }
 
-function sortPlanets(planets: NatalPlanet[]): NatalPlanet[] {
-  return [...planets].sort(
-    (a, b) => PLANET_ORDER.indexOf(a.planet) - PLANET_ORDER.indexOf(b.planet)
-  );
+function todayDateLabel(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }
