@@ -45,7 +45,6 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   const activeTransits = currentActivations(context, selectedTransit);
   const { shortTerm, longTerm } = splitTransitsByDuration(activeTransits);
   const activeEnergy = formatPlainTransitLabel(selectedTransit);
-  const supportText = todayText(report.currentChapter || report.oneLineSummary, activeTransits);
   const doItems = dailyItems(report.theMove, [
     "Ask one clear question before you decide what it means.",
   ], activeTransits);
@@ -56,8 +55,8 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     "Watch for repeated behavior that still holds after you check the facts.",
   ], activeTransits);
   const activeCountLabel = `${activeTransits.length} active ${activeTransits.length === 1 ? "transit" : "transits"}`;
-  const dailyStance = dailyStanceText(report, doItems, activeTransits);
-  const actionVerb = actionWord(dailyStance);
+  const dailyGuide = dailyGuideText(report, activeTransits);
+  const goodForItems = goodForListItems(report, doItems, dailyGuide, activeTransits);
   const intensityLabel = intensityWord(report.intensity);
   const timingLabel = selectedTransit.timing ? feltTimingLabel(selectedTransit.timing) : null;
 
@@ -69,24 +68,19 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     >
       <header className="comet-today-hero lumen-today-hero">
         <div className="lumen-hero-flare" aria-hidden="true" />
-        <p className="lumen-kicker">Current sky</p>
         <h2 className="lumen-today-title">Today</h2>
-        <section className="lumen-today-stance" data-today-priority="stance">
-          <p className="lumen-kicker">Today’s stance</p>
-          <div className="lumen-stance-row">
-            <span className="lumen-action-word">{actionVerb}</span>
-            <p>{dailyStance}</p>
-          </div>
-          <p className="lumen-today-energy">Current sky: {activeEnergy}</p>
+        <section className="lumen-today-stance" data-today-priority="guide">
+          <p className="lumen-kicker">Daily guide</p>
+          <p className="lumen-guide-text">{dailyGuide}</p>
         </section>
       </header>
 
       <div className="comet-path-grid lumen-path-grid">
-        <DailyPathCard title="Do" eyebrow="next move" accent="emerald" icon="+" priority="do">
-          <DailyList items={doItems} />
+        <DailyPathCard title="Good for" eyebrow="use this for" accent="emerald" icon="+" priority="good-for">
+          <DailyList items={goodForItems} />
         </DailyPathCard>
 
-        <DailyPathCard title="Don’t force" eyebrow="overread check" accent="rose" icon="!" priority="dont-force">
+        <DailyPathCard title="Avoid forcing" eyebrow="overread check" accent="rose" icon="!" priority="avoid-forcing">
           <DailyList items={dontForceItems} />
         </DailyPathCard>
 
@@ -94,11 +88,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
           <DailyList items={watchItems} />
         </DailyPathCard>
 
-        <DailyPathCard title="Supported today" eyebrow="use this for" icon="✦">
-          <p className="text-sm leading-relaxed">{supportText}</p>
-        </DailyPathCard>
-
-        <DailyPathCard title="Current sky" eyebrow="Active energy" icon="✦" priority="metadata">
+        <DailyPathCard title="Current sky" eyebrow="details" icon="✦" priority="metadata">
           <p className="mb-3 text-sm leading-relaxed">
             {todayText(report.oneLineSummary, activeTransits)}
           </p>
@@ -259,23 +249,44 @@ function dailyItems(text: string, fallback: string[], transits: RankedTransit[])
   return items.length > 0 ? items : fallback;
 }
 
-function dailyStanceText(
-  report: AstroLoreReport,
-  doItems: string[],
-  transits: RankedTransit[]
-) {
+function dailyGuideText(report: AstroLoreReport, transits: RankedTransit[]) {
   const move = todayText(report.theMove, transits).trim();
+  if (/ask one clear question/i.test(move)) {
+    return "Use today for one clean question, not a final verdict.";
+  }
+  if (/hold/i.test(move)) return "Keep big conclusions on a delay.";
+  if (/wait/i.test(move)) return "Let the signal repeat before you act on it.";
+  if (/move/i.test(move)) return "Move directly, but do not turn pressure into proof.";
+  if (/notice/i.test(move)) return "Good day for noticing the pattern before reacting to it.";
   if (move) return sentenceCase(ensureSentence(move));
-  const firstAction = doItems[0]?.trim();
-  if (firstAction) return sentenceCase(ensureSentence(firstAction));
   return sentenceCase(ensureSentence(todayText(report.oneLineSummary, transits)));
 }
 
-function actionWord(text: string) {
-  const firstWord = text.match(/[A-Za-z]+/)?.[0]?.toLowerCase();
-  if (!firstWord) return "Notice";
-  if (firstWord === "say") return "Say it";
-  return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+function goodForListItems(
+  report: AstroLoreReport,
+  items: string[],
+  dailyGuide: string,
+  transits: RankedTransit[]
+) {
+  const move = todayText(report.theMove, transits);
+  if (/ask one clear question/i.test(move)) {
+    return ["asking directly", "checking the signal", "slowing the reaction down"];
+  }
+  if (/move/i.test(move)) {
+    return ["planning the next small move", "using pressure cleanly", "leaving the final verdict open"];
+  }
+  if (/hold|wait/i.test(move)) {
+    return ["letting the signal repeat", "keeping big conclusions on delay", "checking what actually changes"];
+  }
+  if (/notice/i.test(move)) {
+    return ["tracking the pattern", "slowing the reaction down", "separating signal from noise"];
+  }
+  const normalizedGuide = normalizeActionText(dailyGuide);
+  const unique = items
+    .map((item) => sentenceCase(normalizeActionText(item)))
+    .filter((item) => normalizeActionText(item) !== normalizedGuide)
+    .slice(0, 3);
+  return unique.length > 0 ? unique : ["planning the next small move", "checking what has support", "leaving the final verdict open"];
 }
 
 function intensityWord(score: number) {
@@ -301,8 +312,12 @@ function feltTimingLabel(timing: NonNullable<RankedTransit["timing"]>) {
 
 function ensureSentence(text: string) {
   const trimmed = text.trim();
-  if (!trimmed) return "Notice what the current sky is asking before you react.";
+  if (!trimmed) return "Use today to notice the signal before you react.";
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function normalizeActionText(text: string) {
+  return text.trim().toLowerCase().replace(/[.!?]+$/g, "");
 }
 
 function sentenceCase(text: string) {

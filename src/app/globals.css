@@ -1059,6 +1059,14 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
   line-height: 1.24;
 }
 
+.lumen-guide-text {
+  margin-top: 0.55rem;
+  color: rgba(13, 12, 16, 0.84);
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.24;
+}
+
 .lumen-today-summary {
   margin-top: 0.85rem;
   color: rgba(251, 247, 238, 0.82);

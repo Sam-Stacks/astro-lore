@@ -147,17 +147,16 @@ describe("LoreBoard", () => {
     expect(html).toContain("comet-starburst");
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
-    expect(html).toContain("Today’s stance");
-    expect(html).toContain("Ask");
-    expect(html).toContain("Ask one clear question before you decide what it means.");
+    expect(html).toContain("Daily guide");
+    expect(html).toContain("Use today for one clean question, not a final verdict.");
+    expect(html).toContain("Good for");
+    expect(html).toContain("Avoid forcing");
+    expect(html).not.toContain("Today’s stance");
+    expect(html).not.toContain("Active energy");
     expect(html).toContain("Current sky");
     expect(html).toContain("background hum");
     expect(html).toContain("building now");
-    expect(html).toContain("Active energy");
     expect(html).toContain("Mars meets your Sun");
-    expect(html).toContain("Supported today");
-    expect(html).toContain("Do");
-    expect(html).toContain("Don’t force");
     expect(html).toContain("Watch for");
     expect(html).toContain("Timing window");
     expect(html).toContain("Astrology note");
@@ -176,22 +175,45 @@ describe("LoreBoard", () => {
 
   it("opens Today with stance and actions before metadata", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
-    const stanceIndex = html.indexOf('data-today-priority="stance"');
-    const doIndex = html.indexOf('data-today-priority="do"');
-    const dontForceIndex = html.indexOf('data-today-priority="dont-force"');
+    const guideIndex = html.indexOf('data-today-priority="guide"');
+    const goodForIndex = html.indexOf('data-today-priority="good-for"');
+    const avoidForcingIndex = html.indexOf('data-today-priority="avoid-forcing"');
     const watchIndex = html.indexOf('data-today-priority="watch-for"');
     const metadataIndex = html.indexOf('data-today-priority="metadata"');
     const firstActiveCount = html.indexOf("4 active transits");
+    const stanceTextIndex = html.indexOf("Use today for one clean question, not a final verdict.");
+    const activeEnergyLabel = html.indexOf("Active energy");
     const beforeMetadata = metadataIndex > -1 ? html.slice(0, metadataIndex) : html;
 
-    expect(stanceIndex).toBeGreaterThan(-1);
-    expect(doIndex).toBeGreaterThan(stanceIndex);
-    expect(dontForceIndex).toBeGreaterThan(doIndex);
-    expect(watchIndex).toBeGreaterThan(dontForceIndex);
+    expect(guideIndex).toBeGreaterThan(-1);
+    expect(stanceTextIndex).toBeGreaterThan(guideIndex);
+    expect(goodForIndex).toBeGreaterThan(guideIndex);
+    expect(avoidForcingIndex).toBeGreaterThan(goodForIndex);
+    expect(watchIndex).toBeGreaterThan(avoidForcingIndex);
     expect(metadataIndex).toBeGreaterThan(watchIndex);
     expect(firstActiveCount).toBeGreaterThan(metadataIndex);
+    expect(activeEnergyLabel).toBe(-1);
     expect(beforeMetadata).not.toContain("3/10");
     expect(beforeMetadata).not.toMatch(/[A-Z][a-z]{2} \\d{1,2}, 20\\d{2} → [A-Z][a-z]{2}/);
+  });
+
+  it("keeps Good for distinct from the Daily guide sentence", () => {
+    const html = renderToStaticMarkup(
+      <LoreBoard
+        data={{
+          ...baseData(),
+          report: {
+            ...report,
+            theMove: "Move directly, but do not turn pressure into proof.",
+          },
+        }}
+      />
+    );
+
+    expect(html).toContain("Move directly, but do not turn pressure into proof.");
+    expect(html.match(/Move directly, but do not turn pressure into proof/g)).toHaveLength(1);
+    expect(html).toContain("Good for");
+    expect(html).toContain("planning the next small move");
   });
 
   it("splits active transits into short-term and long-term sections without main-ui aspect jargon", () => {
@@ -211,7 +233,8 @@ describe("LoreBoard", () => {
   it("cleans story and book language from visible Today guidance", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
-    expect(html).toContain("This read is about one small social cue getting too loud");
+    expect(html).toContain("Use today for one clean question, not a final verdict.");
+    expect(html).toContain("One group-chat detail has you checking the same clue twice.");
     expect(html).toContain("You build a pattern from one late reply");
     expect(html).not.toMatch(/\bstory\b|\bchapter\b|\bfile\b|\bproof\b|\breceipt\b|\bevidence\b/i);
   });
