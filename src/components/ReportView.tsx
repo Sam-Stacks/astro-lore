@@ -74,7 +74,6 @@ export function ReportView(props: ReportViewProps) {
           <p className="lumen-kicker">astro lore</p>
           <h1 className="lumen-app-title">{mode === "chart" ? "Your Chart" : "Today"}</h1>
         </div>
-        {mode === "chart" ? <span className="lumen-mode-chip">fixed chart</span> : null}
       </header>
 
       <div role="tablist" aria-label="Chart and today view" className="comet-mode-control lumen-tabbar">
@@ -184,7 +183,7 @@ function TodayLoading() {
       <div className="comet-path-body lumen-path-body">
         <p className="text-sm leading-relaxed">
           Your Chart is ready. Today is still checking the current sky, so you can read
-          your fixed chart while the daily path finishes.
+          your chart while the daily path finishes.
         </p>
       </div>
     </section>

@@ -67,11 +67,7 @@ export function MyChartBoard({ context }: MyChartBoardProps) {
       data-comet-screen="your-chart"
     >
       <header className="comet-board-header lumen-screen-header">
-        <p className="lumen-kicker">natal board</p>
-        <h2 className="lumen-screen-title">Your Chart</h2>
-        <p className="lumen-screen-copy">
-          Your fixed chart. For what’s moving today, switch to Today.
-        </p>
+        <h2 className="lumen-screen-title">You, mapped</h2>
       </header>
 
       {precisionNote ? (
@@ -123,19 +119,20 @@ function ChartIdentityModule({
   housesKnown: boolean;
 }) {
   if (pins.length === 0) return null;
+  const synthesis = bigThreeSynthesis(pins);
 
   return (
     <section className="comet-big-three-hero lumen-identity-card" aria-labelledby="my-chart-big-three">
       <div className="lumen-identity-glow" aria-hidden="true" />
       <div className="lumen-identity-header">
         <div>
-          <p className="lumen-kicker">the whole picture</p>
           <h2 id="my-chart-big-three" className="lumen-identity-title">
-            Your sky, in one frame
+            Your Big Three
           </h2>
+          <p className="lumen-identity-copy">{synthesis}</p>
         </div>
-        <span className="lumen-burst-badge" aria-label={`${pins.length} visible big three cards`}>
-          {pins.length}
+        <span className="lumen-burst-badge" aria-label="Big Three placements">
+          Big 3
         </span>
       </div>
 
@@ -165,11 +162,11 @@ function ChartMetric({ pin }: { pin: NatalPin }) {
         {pinGlyph(pin)}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[11px] font-semibold lowercase text-[rgba(13,12,16,0.58)]">
-          {pin.planet ?? "Rising"}
+        <span className="lumen-big-three-receipt">
+          {bigThreeReceipt(pin)}
         </span>
-        <span className="block truncate text-[13px] font-bold lowercase text-[var(--lumen-ink)]">
-          {pin.sign ?? pin.title}
+        <span className="lumen-big-three-hook">
+          {lowerFirst(pin.shortLabel)}
         </span>
       </span>
     </div>
@@ -283,11 +280,11 @@ function NatalPinCard({ pin, featured = false }: { pin: NatalPin; featured?: boo
               {pinGlyph(pin)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="comet-placement-title lumen-placement-title">
-                <span>{pin.title}</span>
-              </p>
               <p className="comet-script-hook lumen-placement-hook">
                 {pin.shortLabel}
+              </p>
+              <p className="comet-placement-title lumen-placement-title lumen-placement-receipt">
+                <span>{pin.title}</span>
               </p>
             </div>
           </div>
@@ -566,12 +563,57 @@ function signElement(sign?: string | null): "fire" | "earth" | "air" | "water" |
 }
 
 function pinGlyph(pin: NatalPin) {
-  if (pin.visualVariant === "rising") return "AC";
+  if (pin.visualVariant === "rising") return "ASC";
   if (pin.visualVariant === "house" && typeof pin.house === "number") {
     return String(pin.house);
   }
   if (pin.planet) return planetGlyph(pin.planet);
   return pin.sign ? signGlyph(pin.sign) : "✦";
+}
+
+function bigThreeSynthesis(pins: NatalPin[]) {
+  const sun = pins.find((pin) => pin.planet === "Sun");
+  const moon = pins.find((pin) => pin.planet === "Moon");
+  const rising = pins.find((pin) => pin.visualVariant === "rising");
+  if (sun?.sign === "Scorpio" && moon?.sign === "Aries" && rising?.sign === "Gemini") {
+    return "You lead in undercurrents, feel fast, and meet people through curiosity.";
+  }
+  const parts = [
+    sun?.sign ? `lead with ${identityTone(sun.sign, "sun")}` : null,
+    moon?.sign ? `feel with ${identityTone(moon.sign, "moon")}` : null,
+    rising?.sign ? `meet people through ${identityTone(rising.sign, "rising")}` : null,
+  ].filter(Boolean);
+  return parts.length > 0
+    ? `You ${parts.join(", ")}.`
+    : "Your core pattern, first reactions, and first impression in one frame.";
+}
+
+function identityTone(sign: string, role: "sun" | "moon" | "rising") {
+  const tones: Record<string, { sun: string; moon: string; rising: string }> = {
+    Aries: { sun: "direct heat", moon: "quick fire", rising: "momentum" },
+    Taurus: { sun: "steady taste", moon: "grounded needs", rising: "calm presence" },
+    Gemini: { sun: "fast pattern-reading", moon: "restless curiosity", rising: "curiosity" },
+    Cancer: { sun: "protective feeling", moon: "deep sensitivity", rising: "care" },
+    Leo: { sun: "bright conviction", moon: "warm pride", rising: "spark" },
+    Virgo: { sun: "sharp noticing", moon: "careful sorting", rising: "precision" },
+    Libra: { sun: "relational intelligence", moon: "social weather", rising: "grace" },
+    Scorpio: { sun: "undercurrents", moon: "intensity", rising: "magnetism" },
+    Sagittarius: { sun: "wide-angle truth", moon: "restless honesty", rising: "openness" },
+    Capricorn: { sun: "control and structure", moon: "private discipline", rising: "composure" },
+    Aquarius: { sun: "outsider clarity", moon: "distance and perspective", rising: "unusual signal" },
+    Pisces: { sun: "soft perception", moon: "porous feeling", rising: "dream logic" },
+  };
+  return tones[sign]?.[role] ?? sign.toLowerCase();
+}
+
+function bigThreeReceipt(pin: NatalPin) {
+  const role = pin.visualVariant === "rising" ? "Rising" : pin.planet;
+  return `${role ?? "Placement"} · ${pin.sign ?? pin.title}`;
+}
+
+function lowerFirst(value: string) {
+  if (!value) return value;
+  return `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
 }
 
 function planetGlyph(planet: PlanetName) {

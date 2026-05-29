@@ -521,14 +521,28 @@ body {
   font-weight: 900;
 }
 
+.lumen-identity-copy {
+  margin-top: 0.45rem;
+  max-width: 26rem;
+  color: rgba(13, 12, 16, 0.76);
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
 .lumen-burst-badge {
-  width: 3.4rem;
-  height: 3.4rem;
+  min-width: 3.85rem;
+  height: 2.6rem;
   flex: none;
+  padding: 0 0.65rem;
   border-radius: 999px;
   background: var(--lumen-flare);
   color: white;
-  font-size: 1.25rem;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .lumen-glyph-strip {
@@ -548,6 +562,31 @@ body {
   background: rgba(251, 247, 238, 0.88);
   padding: 0.45rem;
   box-shadow: 2px 2px 0 var(--lumen-ink);
+}
+
+.lumen-big-three-receipt {
+  display: block;
+  overflow: hidden;
+  color: rgba(13, 12, 16, 0.58);
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lumen-big-three-hook {
+  display: block;
+  display: -webkit-box;
+  margin-top: 0.18rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--lumen-ink);
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1.06;
 }
 
 .lumen-big-three-feed {
@@ -769,12 +808,15 @@ body {
 }
 
 .lumen-placement-hook {
-  margin-top: 0.35rem;
   color: var(--lumen-bone);
   font-size: 1.02rem;
   font-weight: 800;
   line-height: 1.16;
   text-wrap: balance;
+}
+
+.lumen-placement-receipt {
+  margin-top: 0.45rem;
 }
 
 .lumen-placement-footer {
