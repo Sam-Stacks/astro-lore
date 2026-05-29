@@ -12,7 +12,7 @@ import {
   formatPlainTransitLabel,
   translateTransitPhrases,
 } from "@/lib/lore/transitDisplay";
-import type { GenerateReportResponse } from "@/lib/lore/types";
+import type { AstroLoreReport, GenerateReportResponse } from "@/lib/lore/types";
 import { transitSelectionKey } from "@/lib/astro/transitSelectionKey";
 import { ShareChapterCard } from "@/components/ShareChapterCard";
 
@@ -56,6 +56,10 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
     "Watch for repeated behavior that still holds after you check the facts.",
   ], activeTransits);
   const activeCountLabel = `${activeTransits.length} active ${activeTransits.length === 1 ? "transit" : "transits"}`;
+  const dailyStance = dailyStanceText(report, doItems, activeTransits);
+  const actionVerb = actionWord(dailyStance);
+  const intensityLabel = intensityWord(report.intensity);
+  const timingLabel = selectedTransit.timing ? feltTimingLabel(selectedTransit.timing) : null;
 
   return (
     <article
@@ -67,44 +71,43 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
         <div className="lumen-hero-flare" aria-hidden="true" />
         <p className="lumen-kicker">Current sky</p>
         <h2 className="lumen-today-title">Today</h2>
-        <p className="lumen-today-energy">Current sky activating your chart</p>
-        <p className="lumen-today-summary">
-          {activeCountLabel}. Featured: {activeEnergy}.
-        </p>
-        <div className="comet-scan-chip-row lumen-scan-chip-row" aria-label="Today summary">
-          <PathChip label="active" value={activeCountLabel} tone="cyber" />
-          <PathChip label="featured" value={activeEnergy} tone="cyber" />
-          <PathChip label="intensity" value={`${report.intensity}/10`} tone="flare" />
-          {selectedTransit.timing ? (
-            <PathChip label="timing" value={timingShortText(selectedTransit.timing) ?? "active now"} tone="acid" />
-          ) : null}
-        </div>
+        <section className="lumen-today-stance" data-today-priority="stance">
+          <p className="lumen-kicker">Today’s stance</p>
+          <div className="lumen-stance-row">
+            <span className="lumen-action-word">{actionVerb}</span>
+            <p>{dailyStance}</p>
+          </div>
+          <p className="lumen-today-energy">Current sky: {activeEnergy}</p>
+        </section>
       </header>
 
       <div className="comet-path-grid lumen-path-grid">
-        <DailyPathCard title="Featured activation" eyebrow="Active energy" icon="✦">
-          <div className="space-y-3">
-            <p className="text-base font-semibold leading-snug">{activeEnergy}</p>
-            <p className="text-sm leading-relaxed">
-              {todayText(report.oneLineSummary, activeTransits)}
-            </p>
-          </div>
+        <DailyPathCard title="Do" eyebrow="next move" accent="emerald" icon="+" priority="do">
+          <DailyList items={doItems} />
+        </DailyPathCard>
+
+        <DailyPathCard title="Don’t force" eyebrow="overread check" accent="rose" icon="!" priority="dont-force">
+          <DailyList items={dontForceItems} />
+        </DailyPathCard>
+
+        <DailyPathCard title="Watch for" eyebrow="signal check" accent="cyan" icon="◎" priority="watch-for">
+          <DailyList items={watchItems} />
         </DailyPathCard>
 
         <DailyPathCard title="Supported today" eyebrow="use this for" icon="✦">
           <p className="text-sm leading-relaxed">{supportText}</p>
         </DailyPathCard>
 
-        <DailyPathCard title="Do" eyebrow="next move" accent="emerald" icon="+">
-          <DailyList items={doItems} />
-        </DailyPathCard>
-
-        <DailyPathCard title="Don’t force" eyebrow="overread check" accent="rose" icon="!">
-          <DailyList items={dontForceItems} />
-        </DailyPathCard>
-
-        <DailyPathCard title="Watch for" eyebrow="signal check" accent="cyan" icon="◎">
-          <DailyList items={watchItems} />
+        <DailyPathCard title="Current sky" eyebrow="Active energy" icon="✦" priority="metadata">
+          <p className="mb-3 text-sm leading-relaxed">
+            {todayText(report.oneLineSummary, activeTransits)}
+          </p>
+          <div className="comet-scan-chip-row lumen-scan-chip-row" aria-label="Today summary">
+            <PathChip label="active" value={activeCountLabel} tone="cyber" />
+            <PathChip label="energy" value={activeEnergy} tone="cyber" />
+            <PathChip label="intensity" value={intensityLabel} tone="flare" />
+            {timingLabel ? <PathChip label="timing" value={timingLabel} tone="acid" /> : null}
+          </div>
         </DailyPathCard>
 
         {selectedTransit.timing ? (
@@ -179,16 +182,21 @@ function DailyPathCard({
   eyebrow,
   accent = "violet",
   icon = "✦",
+  priority,
   children,
 }: {
   title: string;
   eyebrow: string;
   accent?: "violet" | "emerald" | "rose" | "cyan";
   icon?: string;
+  priority?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={`comet-path-module lumen-path-card lumen-path-card-${accent} ${dailyCardClass(accent)}`}>
+    <section
+      className={`comet-path-module lumen-path-card lumen-path-card-${accent} ${dailyCardClass(accent)}`}
+      data-today-priority={priority}
+    >
       <div className="comet-path-card-head lumen-path-card-head">
         <span className="comet-starburst comet-path-icon lumen-path-icon" aria-hidden="true">
           {icon}
@@ -251,6 +259,56 @@ function dailyItems(text: string, fallback: string[], transits: RankedTransit[])
   return items.length > 0 ? items : fallback;
 }
 
+function dailyStanceText(
+  report: AstroLoreReport,
+  doItems: string[],
+  transits: RankedTransit[]
+) {
+  const move = todayText(report.theMove, transits).trim();
+  if (move) return sentenceCase(ensureSentence(move));
+  const firstAction = doItems[0]?.trim();
+  if (firstAction) return sentenceCase(ensureSentence(firstAction));
+  return sentenceCase(ensureSentence(todayText(report.oneLineSummary, transits)));
+}
+
+function actionWord(text: string) {
+  const firstWord = text.match(/[A-Za-z]+/)?.[0]?.toLowerCase();
+  if (!firstWord) return "Notice";
+  if (firstWord === "say") return "Say it";
+  return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+}
+
+function intensityWord(score: number) {
+  if (score <= 3) return "background hum";
+  if (score <= 6) return "worth noticing";
+  if (score <= 8) return "loud";
+  return "unmissable";
+}
+
+function feltTimingLabel(timing: NonNullable<RankedTransit["timing"]>) {
+  if (timing.isLongWave) return "long background weather";
+  const start = Date.parse(timing.activeFrom);
+  const end = timing.activeTo ? Date.parse(timing.activeTo) : NaN;
+  if (Number.isFinite(start) && Number.isFinite(end)) {
+    const days = Math.abs(end - start) / 86_400_000;
+    if (days <= 14) return "building now";
+    if (days <= 45) return "active for weeks";
+    return "active for months";
+  }
+  if (timing.peakWindows?.length || timing.exactHitDates.length) return "peaks this week";
+  return "active now";
+}
+
+function ensureSentence(text: string) {
+  const trimmed = text.trim();
+  if (!trimmed) return "Notice what the current sky is asking before you react.";
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function sentenceCase(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function TransitSection({
   title,
   eyebrow,
@@ -311,7 +369,7 @@ function TransitActivationCard({
 }) {
   const housesKnown = knownHouses(context);
   const label = formatPlainTransitLabel(transit);
-  const timingLabel = transit.timing ? timingShortText(transit.timing) : null;
+  const timingLabel = transit.timing ? feltTimingLabel(transit.timing) : null;
   const houseLabel = housesKnown ? transitHouseLabel(transit) : null;
   const rowKey = transitSelectionKey(transit);
   const content = (
@@ -369,14 +427,15 @@ function TimingNote({ timing }: { timing: NonNullable<RankedTransit["timing"]> }
 
   return (
     <dl className="grid gap-3">
-      {windowLine ? <PathRow label="Timing window" value={windowLine} /> : null}
-      {wavesLine ? <PathRow label="Loudest points" value={wavesLine} /> : null}
-      {exactLine ? <PathRow label="Exact hits" value={exactLine} /> : null}
+      <PathRow label="Timing" value={feltTimingLabel(timing)} />
       <details className="lumen-inline-disclosure">
         <summary className="lumen-read-control cursor-pointer select-none marker:text-[rgba(13,12,16,0.42)]">
           More timing details
         </summary>
         <dl className="lumen-inline-list mt-3">
+          {windowLine ? <PathRow label="Timing window" value={windowLine} /> : null}
+          {wavesLine ? <PathRow label="Loudest points" value={wavesLine} /> : null}
+          {exactLine ? <PathRow label="Exact hits" value={exactLine} /> : null}
           <PathRow label="Orb used" value={`${timing.orbUsed}°`} />
           <PathRow label="Peak intensity orb" value={`${timing.peakOrbUsed}°`} />
           <PathRow
