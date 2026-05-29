@@ -1466,12 +1466,34 @@ details[open] > .lumen-list-summary .lumen-summary-chevron {
   padding: 0.8rem;
 }
 
-.lumen-path-body .lumen-share-preview :is(p, span) {
-  color: rgba(251, 247, 238, 0.86);
+.lumen-share-preview-readable {
+  border-color: rgba(251, 247, 238, 0.34);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(0, 224, 198, 0.18), transparent 8rem),
+    rgba(251, 247, 238, 0.12);
 }
 
-.lumen-path-body .lumen-share-preview .lumen-kicker {
-  color: rgba(251, 247, 238, 0.58);
+.lumen-share-brand {
+  color: rgba(251, 247, 238, 0.82);
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.lumen-share-summary {
+  color: var(--lumen-bone);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.22;
+}
+
+.lumen-share-chip {
+  border-color: rgba(251, 247, 238, 0.34);
+  background: rgba(251, 247, 238, 0.18);
+  color: rgba(251, 247, 238, 0.92);
+  font-weight: 850;
 }
 
 .lumen-copy-share-button {

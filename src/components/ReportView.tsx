@@ -74,9 +74,7 @@ export function ReportView(props: ReportViewProps) {
           <p className="lumen-kicker">astro lore</p>
           <h1 className="lumen-app-title">{mode === "chart" ? "Your Chart" : "Today"}</h1>
         </div>
-        <span className="lumen-mode-chip">
-          {mode === "chart" ? "fixed chart" : "current sky"}
-        </span>
+        {mode === "chart" ? <span className="lumen-mode-chip">fixed chart</span> : null}
       </header>
 
       <div role="tablist" aria-label="Chart and today view" className="comet-mode-control lumen-tabbar">
