@@ -99,6 +99,8 @@ describe("ShareChapterCard", () => {
     expect(html).toContain("Use today for one clean question, not a final verdict.");
     expect(html).toContain("Neptune meets your Moon");
     expect(html).toContain("long arc until April");
+    expect(html).toContain("lumen-share-preview-readable");
+    expect(html).toContain("lumen-share-chip");
     expect(html).not.toContain("Intensity 8/10");
     expect(html).not.toContain("Jan 30, 2026 - Aug 24, 2026");
     expect(html).toContain("Copy share text");

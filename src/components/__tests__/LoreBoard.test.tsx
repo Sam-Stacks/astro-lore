@@ -147,7 +147,7 @@ describe("LoreBoard", () => {
     expect(html).toContain("comet-starburst");
     expect(html).toContain("lumen-read-control");
     expect(html).toContain("Today");
-    expect(html).toContain("Daily guide");
+    expect(html).not.toContain("Daily guide");
     expect(html).toContain("Ask once, then wait.");
     expect(html).toContain("Use today for one clean question, not a final verdict.");
     expect(html).toContain('data-guide-row="do"');
@@ -158,6 +158,7 @@ describe("LoreBoard", () => {
     expect(html).not.toContain("Today’s stance");
     expect(html).not.toContain("Active energy");
     expect(html).toContain("Current sky");
+    expect(html).not.toContain('class="lumen-kicker">details</p>');
     expect(html).toContain("background hum");
     expect(html).toContain("building now");
     expect(html).toContain("Mars meets your Sun");
@@ -167,6 +168,7 @@ describe("LoreBoard", () => {
     expect(html).not.toContain("Chart base");
     expect(html).toContain("Short-term");
     expect(html).toContain("Long-term");
+    expect(html).not.toContain('class="lumen-kicker">long arc</p>');
     expect(html).toContain("<details");
     expect(html).toContain("comet-path-grid");
     expect(html).toContain("Copy share text");
@@ -245,7 +247,10 @@ describe("LoreBoard", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
     const shareSection = html.slice(html.lastIndexOf("lumen-share-module"));
 
+    expect(shareSection).toContain("lumen-share-preview-readable");
+    expect(shareSection).toContain("lumen-share-chip");
     expect(shareSection).toContain("Use today for one clean question, not a final verdict.");
+    expect(shareSection.match(/Astro Lore/g)).toHaveLength(1);
     expect(shareSection).not.toMatch(/Intensity\s+\d+\/10/i);
     expect(shareSection).not.toMatch(/[A-Z][a-z]{2} \\d{1,2}, 20\\d{2}\s*-\s*[A-Z][a-z]{2}/);
   });

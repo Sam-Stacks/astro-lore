@@ -47,7 +47,8 @@ export function ShareChapterCard({
 
   return (
     <section className={shellClass}>
-      <div className="flex flex-col gap-2">
+      {variant === "standalone" ? (
+        <div className="flex flex-col gap-2">
         <div className="min-w-0 space-y-1">
           <p className="lumen-kicker">Share</p>
           <h2 className="text-xl font-semibold leading-tight text-[var(--lumen-bone)] sm:text-2xl">
@@ -55,18 +56,21 @@ export function ShareChapterCard({
           </h2>
         </div>
       </div>
+      ) : null}
 
-      <div className="lumen-share-preview mt-4 space-y-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[rgba(251,247,238,0.52)]">
-          Astro Lore
-        </p>
-        <p className="text-base leading-snug text-[var(--lumen-bone)]">{summary}</p>
-        <div className="flex flex-wrap gap-2 text-xs text-[rgba(251,247,238,0.76)]">
-          <span className="lumen-soft-chip">
+      <div className="lumen-share-preview lumen-share-preview-readable mt-4 space-y-4">
+        {variant === "inline" ? (
+          <p className="lumen-share-brand">
+            Astro Lore
+          </p>
+        ) : null}
+        <p className="lumen-share-summary">{summary}</p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="lumen-soft-chip lumen-share-chip">
             {transitLabel}
           </span>
           {timingLabel ? (
-            <span className="lumen-soft-chip">
+            <span className="lumen-soft-chip lumen-share-chip">
               {timingLabel}
             </span>
           ) : null}

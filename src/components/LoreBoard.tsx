@@ -70,7 +70,7 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
       </header>
 
       <div className="comet-path-grid lumen-path-grid">
-        <DailyPathCard title="Current sky" eyebrow="details" icon="✦" priority="metadata">
+        <DailyPathCard title="Current sky" icon="✦" priority="metadata">
           <p className="mb-3 text-sm leading-relaxed">
             {todayText(report.oneLineSummary, activeTransits)}
           </p>
@@ -95,7 +95,6 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
 
         <TransitSection
           title="Long-term"
-          eyebrow="long arc"
           icon="♄"
           transits={longTerm}
           context={context}
@@ -162,7 +161,6 @@ function MorningGuideCard({
 }) {
   return (
     <section className="lumen-today-stance" data-today-priority="guide">
-      <p className="lumen-kicker">Daily guide</p>
       <h3 className="lumen-guide-title">{headline}</h3>
       <p className="lumen-guide-text">{guideText}</p>
       {question ? <p className="lumen-guide-question">{question}</p> : null}
@@ -171,7 +169,7 @@ function MorningGuideCard({
         <GuideRow label="Don't" items={dontItems} tone="dont" />
         <GuideRow label="Watch for" items={watchItems} tone="watch" />
       </div>
-      {timingLabel ? <p className="lumen-guide-timing">Timing: {timingLabel}</p> : null}
+      {timingLabel ? <p className="lumen-guide-timing">{guideTimingText(timingLabel)}</p> : null}
     </section>
   );
 }
@@ -206,7 +204,7 @@ function DailyPathCard({
   children,
 }: {
   title: string;
-  eyebrow: string;
+  eyebrow?: string;
   accent?: "violet" | "emerald" | "rose" | "cyan";
   icon?: string;
   priority?: string;
@@ -222,7 +220,7 @@ function DailyPathCard({
           {icon}
         </span>
         <div className="min-w-0">
-          <p className="lumen-kicker">{eyebrow}</p>
+          {eyebrow ? <p className="lumen-kicker">{eyebrow}</p> : null}
           <h3 className="lumen-path-title">{title}</h3>
         </div>
       </div>
@@ -338,6 +336,12 @@ function feltTimingLabel(timing: NonNullable<RankedTransit["timing"]>) {
   return "active now";
 }
 
+function guideTimingText(timingLabel: string) {
+  if (timingLabel === "long arc") return "long arc, don't rush it";
+  if (timingLabel === "building now") return "building now";
+  return timingLabel;
+}
+
 function ensureSentence(text: string) {
   const trimmed = text.trim();
   if (!trimmed) return "Use today to notice the signal before you react.";
@@ -363,7 +367,7 @@ function TransitSection({
   chapterSwitchPending,
 }: {
   title: string;
-  eyebrow: string;
+  eyebrow?: string;
   icon: string;
   transits: RankedTransit[];
   context: AstrologyContext;

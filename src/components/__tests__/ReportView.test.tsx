@@ -137,6 +137,7 @@ describe("ReportView", () => {
 
     expect(html).toContain("comet-app-shell");
     expect(html).toContain('aria-selected="true"');
+    expect(html).not.toContain('class="lumen-mode-chip">current sky</span>');
     expect(html).toContain("Today is loading");
     expect(html).toContain("Your Chart is ready");
     expect(html).not.toContain("Do They Even See Me?");
