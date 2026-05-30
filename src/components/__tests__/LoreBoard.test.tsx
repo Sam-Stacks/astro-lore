@@ -82,6 +82,21 @@ const longTermTransit: RankedTransit = {
   },
 };
 
+const saturnTransit: RankedTransit = {
+  transitPlanet: "Saturn",
+  aspect: "opposition",
+  transitSign: "Aquarius",
+  transitHouse: 9,
+  natalTarget: "Venus",
+  natalTargetSign: "Libra",
+  natalHouse: 5,
+  score: 66,
+  scoreReasons: [],
+  orbDegrees: 2.1,
+  applying: true,
+  timing: null,
+};
+
 function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResponse {
   const context: AstrologyContext = {
     user: { name: "T", birthTimeKnown: true, outputLanguage: "English" },
@@ -113,20 +128,7 @@ function baseData(overrides: Partial<AstrologyContext> = {}): GenerateReportResp
         timing: null,
       },
       longTermTransit,
-      {
-        transitPlanet: "Saturn",
-        aspect: "opposition",
-        transitSign: "Aquarius",
-        transitHouse: 9,
-        natalTarget: "Venus",
-        natalTargetSign: "Libra",
-        natalHouse: 5,
-        score: 66,
-        scoreReasons: [],
-        orbDegrees: 2.1,
-        applying: true,
-        timing: null,
-      },
+      saturnTransit,
     ],
     precision: { birthTimeKnown: true, housesReliable: true, note: null },
     ...overrides,
@@ -159,9 +161,7 @@ describe("LoreBoard", () => {
     expect(html).not.toContain("Active energy");
     expect(html).toContain("Current sky");
     expect(html).not.toContain('class="lumen-kicker">details</p>');
-    expect(html).toContain("background hum");
     expect(html).toContain("building now");
-    expect(html).toContain("Mars meets your Sun");
     expect(html).toContain("Watch for");
     expect(html).toContain("Astrology note");
     expect(html).not.toContain("Timing window");
@@ -180,6 +180,25 @@ describe("LoreBoard", () => {
     expect(html).not.toMatch(/Today’s active chapter|Current chapter|Open file|private file|live file|proof|receipt|evidence|chapter arc/i);
   });
 
+  it("uses Current sky as an overview instead of a featured-transit stat grid", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+    const currentSkyStart = html.indexOf('data-today-priority="current-sky-overview"');
+    const currentSkyEnd = html.indexOf("Short-term", currentSkyStart);
+    const currentSky = html.slice(currentSkyStart, currentSkyEnd);
+
+    expect(currentSkyStart).toBeGreaterThan(-1);
+    expect(currentSky).toContain("Current sky");
+    expect(currentSky).toContain("4 active influences");
+    expect(currentSky).toContain("1 loud");
+    expect(currentSky).toContain("3 background");
+    expect(currentSky).toContain("The current sky has 4 active influences in the mix.");
+    expect(currentSky).not.toContain("energy");
+    expect(currentSky).not.toContain("intensity");
+    expect(currentSky).not.toContain("timing");
+    expect(currentSky).not.toContain("Mars meets your Sun");
+    expect(currentSky).not.toMatch(/\bscore\b|° orb/i);
+  });
+
   it("opens Today with a guide headline and action rows before metadata", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
     const guideIndex = html.indexOf('data-today-priority="guide"');
@@ -187,8 +206,8 @@ describe("LoreBoard", () => {
     const doIndex = html.indexOf('data-guide-row="do"');
     const dontIndex = html.indexOf('data-guide-row="dont"');
     const watchIndex = html.indexOf('data-guide-row="watch"');
-    const metadataIndex = html.indexOf('data-today-priority="metadata"');
-    const firstActiveCount = html.indexOf("4 active transits");
+    const metadataIndex = html.indexOf('data-today-priority="current-sky-overview"');
+    const firstActiveCount = html.indexOf("4 active influences");
     const stanceTextIndex = html.indexOf("Use today for one clean question, not a final verdict.");
     const activeEnergyLabel = html.indexOf("Active energy");
     const beforeMetadata = metadataIndex > -1 ? html.slice(0, metadataIndex) : html;
@@ -219,7 +238,7 @@ describe("LoreBoard", () => {
       />
     );
 
-    const beforeMetadata = html.split('data-today-priority="metadata"')[0] ?? html;
+    const beforeMetadata = html.split('data-today-priority="current-sky-overview"')[0] ?? html;
 
     expect(beforeMetadata).toContain("Move directly, but keep the verdict open.");
     expect(beforeMetadata.match(/Move directly, but keep the verdict open/g)).toHaveLength(1);
@@ -231,16 +250,19 @@ describe("LoreBoard", () => {
     const html = renderToStaticMarkup(
       <LoreBoard
         data={{
-          ...baseData({ rankedTransits: [longTermTransit] }),
+          ...baseData({ rankedTransits: [longTermTransit, saturnTransit] }),
           selectedTransit: longTermTransit,
         }}
       />
     );
 
+    const longTermList = html.slice(html.indexOf("Long-term"), html.indexOf("Astrology note"));
+
     expect(html).not.toContain("Short-term");
     expect(html).not.toContain("No fast-moving activations are ranked right now.");
     expect(html).toContain("Long-term");
-    expect(html).toContain("Neptune pushes against your Moon");
+    expect(longTermList).not.toContain("Neptune pushes against your Moon");
+    expect(longTermList).toContain("Saturn pulls against your Venus");
   });
 
   it("uses the visible guide in the share card without score or raw date range", () => {
@@ -261,7 +283,7 @@ describe("LoreBoard", () => {
 
     expect(html).toContain("Short-term");
     expect(html).toContain("Long-term");
-    expect(beforeAstrologyNote).toContain("Mars meets your Sun");
+    expect(beforeAstrologyNote).not.toContain("Mars meets your Sun");
     expect(beforeAstrologyNote).toContain("Mercury flows with your Mars");
     expect(beforeAstrologyNote).toContain("Neptune pushes against your Moon");
     expect(beforeAstrologyNote).toContain("Saturn pulls against your Venus");
@@ -269,11 +291,20 @@ describe("LoreBoard", () => {
     expect(html).toContain("Neptune conjunct natal Moon");
   });
 
+  it("does not repeat the selected transit as a normal transit-list item", () => {
+    const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
+    const transitLists = html.slice(html.indexOf("Short-term"), html.indexOf("Astrology note"));
+
+    expect(transitLists).not.toContain("Mars meets your Sun");
+    expect(transitLists).toContain("Mercury flows with your Mars");
+    expect(transitLists).toContain("Neptune pushes against your Moon");
+    expect(transitLists).toContain("Saturn pulls against your Venus");
+  });
+
   it("cleans story and book language from visible Today guidance", () => {
     const html = renderToStaticMarkup(<LoreBoard data={baseData()} />);
 
     expect(html).toContain("Use today for one clean question, not a final verdict.");
-    expect(html).toContain("One group-chat detail has you checking the same clue twice.");
     expect(html).toContain("You build a pattern from one late reply");
     expect(html).not.toMatch(/\bstory\b|\bchapter\b|\bfile\b|\bproof\b|\breceipt\b|\bevidence\b/i);
   });

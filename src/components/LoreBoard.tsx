@@ -26,8 +26,10 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   const showDevFallbackBadge =
     process.env.NEXT_PUBLIC_SHOW_FALLBACK_DEBUG === "1" && report.isFallback;
   const activeTransits = currentActivations(context, selectedTransit);
-  const { shortTerm, longTerm } = splitTransitsByDuration(activeTransits);
-  const activeEnergy = formatPlainTransitLabel(selectedTransit);
+  const listedTransits = activeTransits.filter(
+    (transit) => transitSelectionKey(transit) !== transitSelectionKey(selectedTransit)
+  );
+  const { shortTerm, longTerm } = splitTransitsByDuration(listedTransits);
   const doItems = dailyItems(report.theMove, [
     "Ask one clear question before you decide what it means.",
   ], activeTransits);
@@ -37,14 +39,13 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
   const watchItems = dailyItems(report.discernmentGuide.trustIntuitionIf.join("\n"), [
     "Watch for repeated behavior that still holds after you check the facts.",
   ], activeTransits);
-  const activeCountLabel = `${activeTransits.length} active ${activeTransits.length === 1 ? "transit" : "transits"}`;
   const dailyGuide = dailyGuideText(report, activeTransits);
   const goodForItems = goodForListItems(report, doItems, dailyGuide, activeTransits);
-  const intensityLabel = intensityWord(report.intensity);
   const timingLabel = selectedTransit.timing ? feltTimingLabel(selectedTransit.timing) : null;
   const headline = guideHeadline(report, dailyGuide, activeTransits);
   const guideQuestion = cleanStoryLanguage(report.astrologyBreakdown.coreQuestion).trim();
   const dateLabel = todayDateLabel(context.currentSky.dateTimeISO);
+  const skyOverview = currentSkyOverview(activeTransits);
 
   return (
     <article
@@ -70,15 +71,14 @@ export function LoreBoard({ data, onSelectChapter, chapterSwitchPending }: LoreB
       </header>
 
       <div className="comet-path-grid lumen-path-grid">
-        <DailyPathCard title="Current sky" icon="✦" priority="metadata">
+        <DailyPathCard title="Current sky" icon="✦" priority="current-sky-overview">
           <p className="mb-3 text-sm leading-relaxed">
-            {todayText(report.oneLineSummary, activeTransits)}
+            {skyOverview.summary}
           </p>
-          <div className="comet-scan-chip-row lumen-scan-chip-row" aria-label="Today summary">
-            <PathChip label="active" value={activeCountLabel} tone="cyber" />
-            <PathChip label="energy" value={activeEnergy} tone="cyber" />
-            <PathChip label="intensity" value={intensityLabel} tone="flare" />
-            {timingLabel ? <PathChip label="timing" value={timingLabel} tone="acid" /> : null}
+          <div className="comet-scan-chip-row lumen-scan-chip-row" aria-label="Current sky overview">
+            {skyOverview.chips.map((chip) => (
+              <OverviewChip key={chip.label} value={chip.label} tone={chip.tone} />
+            ))}
           </div>
         </DailyPathCard>
 
@@ -237,21 +237,36 @@ function dailyCardClass(accent: "violet" | "emerald" | "rose" | "cyan") {
   return `${base} border-white/10`;
 }
 
-function PathChip({
-  label,
+function OverviewChip({
   value,
   tone,
 }: {
-  label: string;
   value: string;
   tone: "acid" | "cyber" | "flare";
 }) {
   return (
     <span className={`comet-chip comet-scan-chip lumen-scan-chip lumen-scan-chip-${tone}`}>
-      <span>{label}</span>
       <strong>{value}</strong>
     </span>
   );
+}
+
+function currentSkyOverview(transits: RankedTransit[]) {
+  const activeCount = transits.length;
+  const loudCount = transits.filter((transit) => transit.score >= 70).length;
+  const backgroundCount = Math.max(0, activeCount - loudCount);
+  return {
+    summary: `The current sky has ${activeCount} active ${plural(activeCount, "influence", "influences")} in the mix.`,
+    chips: [
+      { label: `${activeCount} active ${plural(activeCount, "influence", "influences")}`, tone: "cyber" as const },
+      { label: `${loudCount} loud`, tone: "flare" as const },
+      { label: `${backgroundCount} background`, tone: "acid" as const },
+    ],
+  };
+}
+
+function plural(count: number, singular: string, pluralValue: string) {
+  return count === 1 ? singular : pluralValue;
 }
 
 function dailyItems(text: string, fallback: string[], transits: RankedTransit[]) {
@@ -313,13 +328,6 @@ function goodForListItems(
     .filter((item) => normalizeActionText(item) !== normalizedGuide)
     .slice(0, 3);
   return unique.length > 0 ? unique : ["planning the next small move", "checking what has support", "leaving the final verdict open"];
-}
-
-function intensityWord(score: number) {
-  if (score <= 3) return "background hum";
-  if (score <= 6) return "worth noticing";
-  if (score <= 8) return "loud";
-  return "unmissable";
 }
 
 function feltTimingLabel(timing: NonNullable<RankedTransit["timing"]>) {
