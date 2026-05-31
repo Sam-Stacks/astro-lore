@@ -1,0 +1,51 @@
+import { describe, expect, test, vi } from "vitest";
+import type { FullNatalReport } from "@/lib/engine/types";
+import { sampleFullNatalReport, sampleFullTransitReport } from "@/lib/engine/eval/sampleReports";
+import {
+  getDefaultEngineEvalSampleEntries,
+  runEngineEvalSamples,
+} from "@/lib/engine/eval/runEvalSamples";
+
+describe("engine eval sample CLI helper", () => {
+  test("produces readable output from sample evals", () => {
+    const run = runEngineEvalSamples();
+
+    expect(run.passing).toBe(true);
+    expect(run.exitCode).toBe(0);
+    expect(run.output).toContain("Engine Eval Samples");
+    expect(run.output).toContain("FullNatalReport sample: PASS");
+    expect(run.output).toContain("FullTransitReport sample: PASS");
+    expect(run.output).toContain("chartGrounding:");
+    expect(run.output).toContain("privacySafety:");
+  });
+
+  test("default entries include the sample natal and transit reports", () => {
+    expect(getDefaultEngineEvalSampleEntries()).toEqual([
+      { label: "FullNatalReport sample", report: sampleFullNatalReport },
+      { label: "FullTransitReport sample", report: sampleFullTransitReport },
+    ]);
+  });
+
+  test("failing sample produces a failing summary and nonzero exit code", () => {
+    const unsafeReport = {
+      ...sampleFullNatalReport,
+      birthTime: "07:42",
+    } as FullNatalReport;
+
+    const run = runEngineEvalSamples([{ label: "Unsafe natal sample", report: unsafeReport }]);
+
+    expect(run.passing).toBe(false);
+    expect(run.exitCode).toBe(1);
+    expect(run.output).toContain("Unsafe natal sample: FAIL");
+    expect(run.output).toContain("Required failures: privacySafety");
+  });
+
+  test("does not make network or OpenAI calls", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    runEngineEvalSamples();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
