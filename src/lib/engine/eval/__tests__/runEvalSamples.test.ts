@@ -15,6 +15,10 @@ describe("engine eval sample CLI helper", () => {
     expect(run.output).toContain("Engine Eval Samples");
     expect(run.output).toContain("FullNatalReport sample: PASS");
     expect(run.output).toContain("FullTransitReport sample: PASS");
+    expect(run.output).toContain("Current Adapter Fixtures");
+    expect(run.output).toContain("Known birth time natal:");
+    expect(run.output).toContain("Unknown birth time transit:");
+    expect(run.output).toContain("Long-term transit transit:");
     expect(run.output).toContain("chartGrounding:");
     expect(run.output).toContain("privacySafety:");
   });
