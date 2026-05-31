@@ -1,0 +1,110 @@
+import type { EngineEvalDimension, EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
+import { getEngineEvalRubric } from "@/lib/engine/eval/rubric";
+
+export type EvalFindingsEntry = {
+  label: string;
+  evalResult: EngineEvalResult;
+  summary: EngineEvalSummary;
+};
+
+export type FormatEvalFindingsArgs = {
+  idealResults: readonly EvalFindingsEntry[];
+  fixtureResults: readonly EvalFindingsEntry[];
+};
+
+export function formatEvalFindings({ idealResults, fixtureResults }: FormatEvalFindingsArgs): string {
+  return [
+    "Engine Eval Findings",
+    "",
+    "Ideal Sample Reports",
+    ...formatEntries(idealResults, "standard"),
+    "",
+    "Current Adapter Fixtures",
+    "Informational only - does not fail CI.",
+    ...formatEntries(fixtureResults, "informational"),
+    ...formatFindingRollup(fixtureResults),
+  ].join("\n");
+}
+
+function formatEntries(entries: readonly EvalFindingsEntry[], mode: "standard" | "informational") {
+  if (entries.length === 0) return ["- none"];
+
+  return entries.flatMap((entry) => formatEntry(entry, mode));
+}
+
+function formatEntry(entry: EvalFindingsEntry, mode: "standard" | "informational") {
+  const average = entry.summary.averageScore === null ? "n/a" : entry.summary.averageScore.toFixed(2);
+  const status = mode === "informational" ? "INFO" : entry.summary.passing ? "PASS" : "FAIL";
+  const weakFindings = entry.evalResult.findings.filter(
+    (finding) => finding.score < entry.summary.minimumPassingScore
+  );
+
+  return [
+    `- ${entry.label}: ${status} (avg ${average})`,
+    `  Scores: ${dimensionScoreSummary(entry.evalResult)}`,
+    ...(weakFindings.length > 0
+      ? ["  Weak dimensions:", ...weakFindings.flatMap(formatWeakFinding)]
+      : ["  Weak dimensions: none"]),
+    ...(mode === "standard" && entry.summary.requiredFailures.length > 0
+      ? [`  Required failures: ${entry.summary.requiredFailures.join(", ")}`]
+      : []),
+  ];
+}
+
+function dimensionScoreSummary(result: EngineEvalResult) {
+  const findingsByDimension = new Map(result.findings.map((finding) => [finding.dimension, finding]));
+
+  return getEngineEvalRubric()
+    .dimensions.map((dimension) => {
+      const finding = findingsByDimension.get(dimension.id);
+      return `${dimension.id}: ${finding?.score ?? "missing"}`;
+    })
+    .join(", ");
+}
+
+function formatWeakFinding(finding: EngineEvalResult["findings"][number]) {
+  const label = scoreLabel(finding.score);
+  const lines = [`  - ${finding.dimension}: ${label}`, `    Finding: ${finding.note}`];
+  if (finding.evidence?.length) {
+    lines.push(`    Evidence: ${finding.evidence.slice(0, 3).join(" | ")}`);
+  }
+  return lines;
+}
+
+function scoreLabel(score: number) {
+  const scale = getEngineEvalRubric().scoreScale;
+  return scale[score as keyof typeof scale] ?? "unknown";
+}
+
+function formatFindingRollup(entries: readonly EvalFindingsEntry[]) {
+  const grouped = weakFindingsByDimension(entries);
+  if (grouped.size === 0) return [];
+
+  return [
+    "",
+    "Top Findings By Dimension",
+    ...getEngineEvalRubric().dimensions.flatMap((dimension) => {
+      const findings = grouped.get(dimension.id);
+      if (!findings?.length) return [];
+      return [
+        `- ${dimension.id}`,
+        ...findings.slice(0, 5).map((finding) => `  - ${finding.label}: ${finding.note}`),
+      ];
+    }),
+  ];
+}
+
+function weakFindingsByDimension(entries: readonly EvalFindingsEntry[]) {
+  const grouped = new Map<EngineEvalDimension, Array<{ label: string; note: string }>>();
+
+  for (const entry of entries) {
+    for (const finding of entry.evalResult.findings) {
+      if (finding.score >= entry.summary.minimumPassingScore) continue;
+      const findings = grouped.get(finding.dimension) ?? [];
+      findings.push({ label: entry.label, note: finding.note });
+      grouped.set(finding.dimension, findings);
+    }
+  }
+
+  return grouped;
+}
