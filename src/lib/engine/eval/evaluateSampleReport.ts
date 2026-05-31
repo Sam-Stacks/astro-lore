@@ -366,6 +366,7 @@ function findPrivateHits(value: unknown, path = "$", hits: string[] = []): strin
 }
 
 function looksLikePrivateValue(value: string) {
+  if (/\bbirth time is unknown\b/i.test(value) && !/\d/.test(value)) return false;
   return /\b(birth date|birth time|birth place|raw input|coordinates|latitude|longitude)\b/i.test(value);
 }
 
