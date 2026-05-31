@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval:engine:samples": "tsx scripts/eval-engine-samples.ts",
     "dump-timing-samples": "node scripts/dump-timing-samples.mjs"
   },
   "dependencies": {
