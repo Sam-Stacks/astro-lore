@@ -99,10 +99,17 @@ Current responsibilities:
 - signed chart context support
 - progressive chart loading support
 
+The v1 chart-facts contract is documented in
+[`docs/chart-facts-contract.md`](./chart-facts-contract.md). It defines the
+safe `ChartFactsMeta` fields, the canonical `chartFactsHash`, and how the
+signed chart-context flow binds Today report generation to sanitized chart
+facts without exposing raw birth input.
+
 Important current files:
 
 - `src/lib/astro/getAstrologyContext.ts`
 - `src/lib/astro/normalizeAstrology.ts`
+- `src/lib/astro/chartFactsCanonical.ts`
 - `src/lib/astro/rankTransits.ts`
 - `src/lib/astro/providers/skyfieldProvider.ts`
 - `src/lib/astro/providers/runSkyfieldPython.ts`
@@ -554,4 +561,3 @@ The current Comet/Astro Lore app remains the reference implementation.
 
 The goal of the next engine branches is to make the reusable engine visible,
 testable, and separable without losing the current live app.
-
