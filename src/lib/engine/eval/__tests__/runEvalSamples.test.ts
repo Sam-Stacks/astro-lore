@@ -22,6 +22,17 @@ describe("engine eval sample CLI helper", () => {
     expect(run.output).toContain("Weak dimensions: none");
     expect(run.output).toContain("privacySafety: 5");
     expect(run.output).toContain("chartGrounding: 4");
+    expect(run.output).toContain("Native vs Adapter Natal Comparison");
+    expect(run.output).toContain("Native natal vs adapter-backed natal: INFO");
+    expect(run.output).toContain("FullNatalReport compatible: native yes / adapter yes");
+    expect(run.output).toContain("chartFactsId match: yes");
+    expect(run.output).toContain("identitySynthesis present: native yes / adapter yes");
+    expect(run.output).toContain("Big Three present: native Sun/Moon/Rising / adapter Sun/Moon/Rising");
+    expect(run.output).toContain("placement count: native 11 / adapter 11");
+    expect(run.output).toContain("loudHouse count: native 2 / adapter 2");
+    expect(run.output).toContain("shareLine count: native 1 / adapter 1");
+    expect(run.output).toContain("safety flags match: yes");
+    expect(run.output).toContain("style profiles: native astro-engine-native / adapter astro-lore");
     expect(run.output).toContain("Current Adapter Fixtures");
     expect(run.output).toContain("Informational only");
     expect(run.output).toContain("Known birth time natal:");

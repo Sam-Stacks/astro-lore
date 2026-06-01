@@ -1,3 +1,4 @@
+import type { NativeNatalReportComparison } from "@/lib/engine/eval/evaluateNativeNatalReport";
 import type { EngineEvalDimension, EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
 import { getEngineEvalRubric } from "@/lib/engine/eval/rubric";
 
@@ -7,15 +8,24 @@ export type EvalFindingsEntry = {
   summary: EngineEvalSummary;
 };
 
+export type NativeNatalComparisonEntry = {
+  label: string;
+  nativeReportType: "natal";
+  adapterBackedReportType: "natal";
+  comparison: NativeNatalReportComparison;
+};
+
 export type FormatEvalFindingsArgs = {
   idealResults: readonly EvalFindingsEntry[];
   nativeNatalResults?: readonly EvalFindingsEntry[];
+  nativeNatalComparisons?: readonly NativeNatalComparisonEntry[];
   fixtureResults: readonly EvalFindingsEntry[];
 };
 
 export function formatEvalFindings({
   idealResults,
   nativeNatalResults = [],
+  nativeNatalComparisons = [],
   fixtureResults,
 }: FormatEvalFindingsArgs): string {
   return [
@@ -27,6 +37,10 @@ export function formatEvalFindings({
     "Native Natal Report",
     "Informational only - does not fail CI.",
     ...formatNativeNatalEntries(nativeNatalResults),
+    "",
+    "Native vs Adapter Natal Comparison",
+    "Informational only - does not fail CI.",
+    ...formatNativeNatalComparisons(nativeNatalComparisons),
     "",
     "Current Adapter Fixtures",
     "Informational only - does not fail CI.",
@@ -62,6 +76,29 @@ function formatNativeNatalEntries(entries: readonly EvalFindingsEntry[]) {
   });
 }
 
+function formatNativeNatalComparisons(entries: readonly NativeNatalComparisonEntry[]) {
+  if (entries.length === 0) return ["- none"];
+
+  return entries.flatMap((entry) => {
+    const comparison = entry.comparison;
+    const bigThreeNative = formatBigThree(comparison.bigThree.native);
+    const bigThreeAdapter = formatBigThree(comparison.bigThree.adapterBacked);
+
+    return [
+      `- ${entry.label}: INFO`,
+      `  FullNatalReport compatible: native ${yesNo(entry.nativeReportType === "natal")} / adapter ${yesNo(entry.adapterBackedReportType === "natal")}`,
+      `  chartFactsId match: ${yesNo(comparison.meta.chartFactsIdMatches)}`,
+      `  identitySynthesis present: native ${yesNo(comparison.identitySynthesis.nativePresent)} / adapter ${yesNo(comparison.identitySynthesis.adapterBackedPresent)}`,
+      `  Big Three present: native ${bigThreeNative} / adapter ${bigThreeAdapter}`,
+      `  placement count: native ${comparison.placements.nativeCount} / adapter ${comparison.placements.adapterBackedCount}`,
+      `  loudHouse count: native ${comparison.loudHouses.nativeCount} / adapter ${comparison.loudHouses.adapterBackedCount}`,
+      `  shareLine count: native ${comparison.shareLines.nativeCount} / adapter ${comparison.shareLines.adapterBackedCount}`,
+      `  safety flags match: ${yesNo(safetyFlagsMatch(comparison))}`,
+      `  style profiles: native ${comparison.meta.nativeStyleProfileId} / adapter ${comparison.meta.adapterBackedStyleProfileId}`,
+    ];
+  });
+}
+
 function formatEntry(entry: EvalFindingsEntry, mode: "standard" | "informational") {
   const average = entry.summary.averageScore === null ? "n/a" : entry.summary.averageScore.toFixed(2);
   const status = mode === "informational" ? "INFO" : entry.summary.passing ? "PASS" : "FAIL";
@@ -79,6 +116,28 @@ function formatEntry(entry: EvalFindingsEntry, mode: "standard" | "informational
       ? [`  Required failures: ${entry.summary.requiredFailures.join(", ")}`]
       : []),
   ];
+}
+
+function formatBigThree(presence: NativeNatalReportComparison["bigThree"]["native"]) {
+  const parts = [
+    presence.sun ? "Sun" : null,
+    presence.moon ? "Moon" : null,
+    presence.rising ? "Rising" : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join("/") : "none";
+}
+
+function safetyFlagsMatch(comparison: NativeNatalReportComparison) {
+  return (
+    comparison.safetyFlags.birthTimeKnownMatches &&
+    comparison.safetyFlags.housesVisibleMatches &&
+    comparison.safetyFlags.shareSafeMatches &&
+    comparison.safetyFlags.privateBirthDataExcludedMatches
+  );
+}
+
+function yesNo(value: boolean) {
+  return value ? "yes" : "no";
 }
 
 function dimensionScoreSummary(result: EngineEvalResult) {

@@ -3,7 +3,10 @@ import { evaluateSampleReport } from "@/lib/engine/eval/evaluateSampleReport";
 import { sampleFullNatalReport, sampleFullTransitReport } from "@/lib/engine/eval/sampleReports";
 import { currentAdapterFixtures } from "@/fixtures/engine/current-adapter/currentAdapterFixtures";
 import { evaluateCurrentAdapters } from "@/lib/engine/eval/evaluateCurrentAdapters";
-import { evaluateNativeNatalReport } from "@/lib/engine/eval/evaluateNativeNatalReport";
+import {
+  evaluateNativeNatalReport,
+  type NativeNatalReportComparison,
+} from "@/lib/engine/eval/evaluateNativeNatalReport";
 import type { EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
 import { summarizeEvalResult } from "@/lib/engine/eval/rubric";
 import { formatEvalFindings } from "@/lib/engine/eval/formatEvalFindings";
@@ -20,10 +23,18 @@ export type EngineEvalSampleRunResult = {
   summary: EngineEvalSummary;
 };
 
+export type EngineEvalNativeNatalComparisonResult = {
+  label: string;
+  nativeReportType: "natal";
+  adapterBackedReportType: "natal";
+  comparison: NativeNatalReportComparison;
+};
+
 export type EngineEvalSamplesRun = {
   title: "Engine Eval Samples";
   results: EngineEvalSampleRunResult[];
   nativeNatalResults: EngineEvalSampleRunResult[];
+  nativeNatalComparisons: EngineEvalNativeNatalComparisonResult[];
   fixtureResults: EngineEvalSampleRunResult[];
   passing: boolean;
   exitCode: 0 | 1;
@@ -49,7 +60,9 @@ export function runEngineEvalSamples(
       summary: summarizeEvalResult(evalResult),
     };
   });
-  const nativeNatalResults = getNativeNatalEvalResults();
+  const nativeNatalRuns = getNativeNatalEvalRuns();
+  const nativeNatalResults = nativeNatalRuns.map((run) => run.evalResult);
+  const nativeNatalComparisons = nativeNatalRuns.map((run) => run.comparisonResult);
   const fixtureResults = getCurrentAdapterFixtureEvalResults();
   const passing = results.every((result) => result.summary.passing);
 
@@ -57,22 +70,27 @@ export function runEngineEvalSamples(
     title: "Engine Eval Samples",
     results,
     nativeNatalResults,
+    nativeNatalComparisons,
     fixtureResults,
     passing,
     exitCode: passing ? 0 : 1,
-    output: formatEngineEvalSamples(results, fixtureResults, nativeNatalResults),
+    output: formatEngineEvalSamples(results, fixtureResults, nativeNatalResults, nativeNatalComparisons),
   };
 }
 
 export function formatEngineEvalSamples(
   results: readonly EngineEvalSampleRunResult[],
   fixtureResults: readonly EngineEvalSampleRunResult[] = [],
-  nativeNatalResults: readonly EngineEvalSampleRunResult[] = []
+  nativeNatalResults: readonly EngineEvalSampleRunResult[] = [],
+  nativeNatalComparisons: readonly EngineEvalNativeNatalComparisonResult[] = []
 ): string {
-  return formatEvalFindings({ idealResults: results, nativeNatalResults, fixtureResults });
+  return formatEvalFindings({ idealResults: results, nativeNatalResults, nativeNatalComparisons, fixtureResults });
 }
 
-function getNativeNatalEvalResults(): EngineEvalSampleRunResult[] {
+function getNativeNatalEvalRuns(): Array<{
+  evalResult: EngineEvalSampleRunResult;
+  comparisonResult: EngineEvalNativeNatalComparisonResult;
+}> {
   const fixture = currentAdapterFixtures[0];
   const result = evaluateNativeNatalReport({
     context: fixture.context,
@@ -80,7 +98,17 @@ function getNativeNatalEvalResults(): EngineEvalSampleRunResult[] {
     generatedAtISO: fixture.generatedAtISO,
   });
 
-  return [evalResultFor("Native natal report", result.nativeEvalResult, "natal")];
+  return [
+    {
+      evalResult: evalResultFor("Native natal report", result.nativeEvalResult, "natal"),
+      comparisonResult: {
+        label: "Native natal vs adapter-backed natal",
+        nativeReportType: result.nativeReport.reportType,
+        adapterBackedReportType: result.adapterBackedReport.reportType,
+        comparison: result.comparison,
+      },
+    },
+  ];
 }
 
 function getCurrentAdapterFixtureEvalResults(): EngineEvalSampleRunResult[] {
