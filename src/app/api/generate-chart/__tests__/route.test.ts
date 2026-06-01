@@ -95,6 +95,8 @@ describe("POST /api/generate-chart", () => {
     expect(body.context.user.name).toBe("Reader");
     expect(body.context.natal.risingSign).toBe("Leo");
     expect(body.selectedTransit.transitPlanet).toBe("Pluto");
+    expect(body.chartFactsHash).toEqual(expect.stringMatching(/^[a-f0-9]{64}$/));
+    expect(body.context.meta).toBeUndefined();
     expect(body.chartSignature).toEqual(expect.any(String));
     expect(serialized).not.toMatch(privateValues);
     expect(res.headers.get("x-astro-lore-astrology-provider")).toBe("skyfield");

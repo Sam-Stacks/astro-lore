@@ -141,6 +141,7 @@ function chartFromReport(data: GenerateReportResponse): GenerateChartResponse {
     context: data.context,
     selectedTransit: data.selectedTransit,
     chartSignature: "",
+    chartFactsHash: data.context.meta?.chartFactsHash ?? "",
   };
 }
 
