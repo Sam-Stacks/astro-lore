@@ -344,5 +344,5 @@ export function normalizeAstroApiCloudBundle(
   }
 
   const ranked = rankTransits(candidates, 3);
-  return buildContext(input, natal, currentSky, ranked);
+  return buildContext(input, natal, currentSky, ranked, { provider: "externalapi" });
 }

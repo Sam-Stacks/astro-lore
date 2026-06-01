@@ -282,5 +282,5 @@ export function normalizeSkyfieldContext(
     transitingPlanets,
   };
 
-  return buildContext(input, natal, currentSky, ranked);
+  return buildContext(input, natal, currentSky, ranked, { provider: "skyfield" });
 }

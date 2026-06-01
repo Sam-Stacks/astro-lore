@@ -60,6 +60,6 @@ export const mockProvider: AstrologyProvider = {
     };
 
     const ranked = rankTransits(fx.candidateTransits, 3);
-    return buildContext(input, natal, currentSky, ranked);
+    return buildContext(input, natal, currentSky, ranked, { provider: "mock" });
   },
 };

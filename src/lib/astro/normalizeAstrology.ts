@@ -7,12 +7,22 @@ import type {
   AstrologyContextNatal,
   AstrologyContextCurrentSky,
   BirthFormInput,
+  ChartFactsMeta,
   RankedTransit,
 } from "@/lib/astro/types";
+import { hashCanonicalChartFacts } from "@/lib/astro/chartFactsCanonical";
 
 const PRECISION_NOTE_BIRTH_TIME_UNKNOWN =
   "Birth time was not provided, so rising sign and house placements are not claimed here. " +
   "Sign-to-sign transit reads are still meaningful.";
+
+type BuildContextOptions = {
+  provider?: string;
+  computedAtIso?: string;
+  ephemerisKernel?: string | null;
+  ephemerisKernelSha256?: string | null;
+  skyfieldVersion?: string | null;
+};
 
 export function buildPrecision(birthTimeKnown: boolean) {
   return {
@@ -59,10 +69,12 @@ export function buildContext(
   input: BirthFormInput,
   natal: AstrologyContextNatal,
   currentSky: AstrologyContextCurrentSky,
-  ranked: RankedTransit[]
+  ranked: RankedTransit[],
+  options: BuildContextOptions = {}
 ): AstrologyContext {
   const birthTimeKnown = !input.birthTimeUnknown;
   const adjusted = applyPrecisionToContext(natal, currentSky, ranked, birthTimeKnown);
+  const precision = buildPrecision(birthTimeKnown);
   return {
     user: {
       name: input.name,
@@ -72,6 +84,60 @@ export function buildContext(
     natal: adjusted.natal,
     currentSky: adjusted.currentSky,
     rankedTransits: adjusted.rankedTransits,
-    precision: buildPrecision(birthTimeKnown),
+    precision,
+    meta: buildChartFactsMeta({
+      provider: options.provider ?? "unknown",
+      computedAtIso: options.computedAtIso ?? new Date().toISOString(),
+      natal: adjusted.natal,
+      currentSky: adjusted.currentSky,
+      rankedTransits: adjusted.rankedTransits,
+      precision,
+      ephemerisKernel: options.ephemerisKernel,
+      ephemerisKernelSha256: options.ephemerisKernelSha256,
+      skyfieldVersion: options.skyfieldVersion,
+    }),
+  };
+}
+
+function buildChartFactsMeta({
+  provider,
+  computedAtIso,
+  natal,
+  currentSky,
+  rankedTransits,
+  precision,
+  ephemerisKernel,
+  ephemerisKernelSha256,
+  skyfieldVersion,
+}: {
+  provider: string;
+  computedAtIso: string;
+  natal: AstrologyContextNatal;
+  currentSky: AstrologyContextCurrentSky;
+  rankedTransits: RankedTransit[];
+  precision: ReturnType<typeof buildPrecision>;
+  ephemerisKernel?: string | null;
+  ephemerisKernelSha256?: string | null;
+  skyfieldVersion?: string | null;
+}): ChartFactsMeta {
+  return {
+    schemaVersion: 1,
+    provider,
+    computedAtIso,
+    chartFactsHash: hashCanonicalChartFacts({
+      schemaVersion: 1,
+      natal,
+      currentSky,
+      rankedTransits,
+      precision: {
+        birthTimeKnown: precision.birthTimeKnown,
+        housesReliable: precision.housesReliable,
+      },
+    }),
+    birthTimeKnown: precision.birthTimeKnown,
+    housesReliable: precision.housesReliable,
+    ...(ephemerisKernel === undefined ? {} : { ephemerisKernel }),
+    ...(ephemerisKernelSha256 === undefined ? {} : { ephemerisKernelSha256 }),
+    ...(skyfieldVersion === undefined ? {} : { skyfieldVersion }),
   };
 }
