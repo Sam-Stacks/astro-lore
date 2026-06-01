@@ -2,20 +2,31 @@
 
 This document records the current evidence for deciding whether
 `buildFullNatalReport()` can safely use `buildNativeNatalReport()` internally.
-It is a readiness checkpoint, not a runtime switch.
+It is a readiness checkpoint and internal switch record, not a public runtime
+switch.
 
 ## Current State
 
 `buildNativeNatalReport()` exists and builds a deterministic `FullNatalReport`
 directly from `AstrologyContext` / natal chart facts.
 
-`buildFullNatalReport()` still uses the adapter-backed path:
+`buildFullNatalReport()` still defaults to the adapter-backed path:
 
 ```txt
 buildFullNatalReport()
 -> buildCurrentFullNatalReport()
 -> FullNatalReport
 ```
+
+It also exposes an internal, non-public source option for dev/test/eval paths:
+
+```ts
+buildFullNatalReport({ context, source: "adapter" });
+buildFullNatalReport({ context, source: "native" });
+```
+
+Default and explicit adapter mode preserve the existing adapter-backed path.
+Explicit native mode delegates to `buildNativeNatalReport()`.
 
 The native path is still unhooked from public runtime:
 
@@ -98,18 +109,20 @@ buildFullNatalReport()
 This is lowest risk and preserves the current reference app exactly, but it
 does not exercise the native engine entrypoint through the main builder.
 
-### Option B: Add An Internal Native Flag Later
+### Option B: Add An Internal Native Flag
 
-Add a non-public/internal option later, such as:
+Add a non-public/internal option, such as:
 
-```txt
-buildFullNatalReport({ engineMode: "adapter" | "native" })
+```ts
+buildFullNatalReport({ source: "adapter" | "native" })
 ```
 
 or an equivalent test/dev-only flag.
 
 This would allow side-by-side builder verification without changing the public
 app by default.
+
+Status: implemented as `source: "adapter" | "native"` for internal callers.
 
 ### Option C: Switch Immediately
 
@@ -129,10 +142,9 @@ uses it by default.
 Prefer Option B.
 
 Native natal is ready for an internal switch path, but not for a blind default
-switch. The next implementation should add an internal, non-public switch point
-or test/dev-only mode so the native path can be exercised through
-`buildFullNatalReport()` while the public app continues to use the adapter-backed
-output unless explicitly enabled.
+switch. The internal `source` option lets tests and evals exercise the native
+path through `buildFullNatalReport()` while the public app continues to use the
+adapter-backed output unless explicitly enabled.
 
 ## Non-Goals
 
@@ -153,6 +165,5 @@ This checkpoint does not:
 
 ## Current Decision
 
-`buildFullNatalReport()` should remain adapter-backed until an internal flag or
-equivalent non-public switch path exists.
-
+`buildFullNatalReport()` remains adapter-backed by default. Native natal is
+available only through the internal `source: "native"` option.

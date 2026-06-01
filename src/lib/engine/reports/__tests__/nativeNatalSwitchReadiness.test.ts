@@ -31,6 +31,64 @@ describe("native natal switch readiness", () => {
     expect(native.shareLines.map((line) => line.id)).toContain("native-big-three-share");
   });
 
+  test("buildFullNatalReport source adapter explicitly preserves the adapter-backed path", () => {
+    const context = withMetaHash(knownFixture.context);
+    const report = buildFullNatalReport({
+      context,
+      generatedAtISO: knownFixture.generatedAtISO,
+      source: "adapter",
+    });
+
+    expect(report.meta.styleProfileId).toBe("astro-lore");
+    expect(report.meta.chartFactsId).toBe(chartFactsHash);
+    expect(report.sunRead?.id).not.toMatch(/^native-/);
+    expect(report.shareLines.map((line) => line.id)).toContain("big-three-share");
+  });
+
+  test("buildFullNatalReport source native uses the internal native natal path", () => {
+    const context = withMetaHash(knownFixture.context);
+    const report = buildFullNatalReport({
+      context,
+      generatedAtISO: knownFixture.generatedAtISO,
+      source: "native",
+    });
+
+    expect(report.reportType).toBe("natal");
+    expect(report.meta.styleProfileId).toBe("astro-engine-native");
+    expect(report.meta.chartFactsId).toBe(chartFactsHash);
+    expect(report.sunRead?.id).toMatch(/^native-/);
+    expect(report.shareLines.map((line) => line.id)).toContain("native-big-three-share");
+    expect(report.safetyFlags).toEqual(
+      expect.objectContaining({
+        birthTimeKnown: true,
+        housesVisible: true,
+        risingVisible: true,
+        privateBirthDataExcluded: true,
+        shareSafe: true,
+      })
+    );
+  });
+
+  test("buildFullNatalReport source native hides Rising and houses when birth time is unknown", () => {
+    const report = buildFullNatalReport({
+      context: unknownFixture.context,
+      source: "native",
+    });
+
+    expect(report.meta.styleProfileId).toBe("astro-engine-native");
+    expect(report.risingRead).toBeNull();
+    expect(report.loudHouseReads).toEqual([]);
+    expect(report.safetyFlags).toEqual(
+      expect.objectContaining({
+        birthTimeKnown: false,
+        housesVisible: false,
+        risingVisible: false,
+        privateBirthDataExcluded: true,
+      })
+    );
+    expectNoPrivateBirthLeak(report);
+  });
+
   test("native natal is compatible and eval-clean without requiring string equality", () => {
     const result = evaluateNativeNatalReport({
       context: withMetaHash(knownFixture.context),
@@ -87,6 +145,8 @@ describe("native natal switch readiness", () => {
     try {
       evaluateNativeNatalReport({ context });
       buildFullNatalReport({ context });
+      buildFullNatalReport({ context, source: "adapter" });
+      buildFullNatalReport({ context, source: "native" });
       buildNativeNatalReport({ context });
 
       expect(JSON.stringify(context)).toBe(before);
@@ -109,4 +169,21 @@ function withMetaHash(context: AstrologyContext): AstrologyContext {
       housesReliable: context.precision.housesReliable,
     },
   };
+}
+
+function expectNoPrivateBirthLeak(value: unknown) {
+  const serialized = JSON.stringify(value);
+
+  expect(serialized).not.toContain("birthDate");
+  expect(serialized).not.toContain('"birthTime":');
+  expect(serialized).not.toContain("birthPlace");
+  expect(serialized).not.toContain("coordinates");
+  expect(serialized).not.toContain("latitude");
+  expect(serialized).not.toContain("longitude");
+  expect(serialized).not.toContain("rawInput");
+  expect(serialized).not.toContain("1990");
+  expect(serialized).not.toContain("12:34");
+  expect(serialized).not.toContain("Miami");
+  expect(serialized).not.toContain("25.7617");
+  expect(serialized).not.toContain("-80.1918");
 }
