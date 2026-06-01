@@ -130,19 +130,31 @@ because they describe reliability, not raw birth input.
 
 ## Future Uses
 
+`chartFactsHash` already grounds the **adapter-backed report contracts**: the
+full-report builders thread `context.meta.chartFactsHash` into
+`InterpretationMeta.chartFactsId` for both `FullNatalReport` and
+`FullTransitReport` (see `src/lib/engine/reports/buildFullNatalReport.ts`,
+`src/lib/engine/reports/buildFullTransitReport.ts`, and the current-output
+adapters). These builders remain non-runtime scaffold used by the dev-only
+engine workbench, so this is a contract-layer use today, not yet production
+report output.
+
 `chartFactsHash` is the future anchor for:
 
 - report cache keys
 - eval fixture stability
-- `FullNatalReport` grounding
-- `FullTransitReport` grounding
 - creator/theme output provenance
 - auditability
 - signed-context hardening
 
-Future branches may decide where `chartFactsHash` appears in reusable engine
-contracts. Public UI and prompt behavior should not depend on `ChartFactsMeta`
-directly.
+The **adapter-backed report contracts** now home `chartFactsHash` as
+`InterpretationMeta.chartFactsId` (bridged from `ChartFactsMeta.chartFactsHash`
+by the full-report builders and current-output adapters); future branches may
+still decide where it appears in other reusable contracts. Prompt behavior does
+not depend on `ChartFactsMeta`. Public UI should not functionally depend on it
+either; the one defensive read in `src/components/ReportView.tsx`
+(`data.context.meta?.chartFactsHash ?? ""`) resolves to `""` because the
+sanitized public context omits `meta`.
 
 ## Non-Goals
 

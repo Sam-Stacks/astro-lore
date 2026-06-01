@@ -25,7 +25,7 @@ Update this baseline only when an intentional engine-output improvement lands.
 | FullNatalReport sample | PASS | 3.90 | none |
 | FullTransitReport sample | PASS | 4.10 | none |
 
-The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring.
+The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring. These samples correspond to the **adapter-backed report contracts** (`buildFullNatalReport()` / `buildFullTransitReport()`, which currently delegate to the current output adapters); they are stable engine entrypoints, not native generated reports.
 
 ## Current Adapter Fixtures
 
@@ -47,11 +47,11 @@ Before PR #66, current adapter fixture findings were weak in:
 - `repetitionControl`
 - `jargonControl`
 
-PR #66 resolved those current fixture findings through deterministic adapter shaping:
+PR #66 resolved those current fixture findings through deterministic adapter shaping, and PR #67 recorded the resulting clean baseline in this document:
 
 - Reduced repeated top-level and child share/user-facing lines.
 - Kept technical astrology terms in technical notes instead of normal user-facing fields.
-- Preserved public app behavior by leaving the adapters unwired from runtime output.
+- Preserved public app behavior by leaving the adapters unwired from the public app's runtime output. The public app and public API (`/api/generate-report`, `/api/generate-chart`) continue to use the existing OpenAI lore pipeline (`generateAstroLoreReport`) and deterministic `fallbackReport`, not these adapters. (As of the later report-builder/workbench work, the **adapter-backed report contracts** are invoked at runtime by the dev-only engine workbench at `/dev/engine`, gated to non-production via `isEngineWorkbenchEnabled` — so they are no longer fully unwired from all runtime, only from the public app.)
 
 The current adapter fixture baseline now reports `Weak dimensions: none` for every fixture.
 
