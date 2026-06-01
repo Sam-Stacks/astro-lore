@@ -38,18 +38,14 @@ export function buildCurrentFullNatalReport({
   const loudHouseReads = safetyFlags.housesVisible
     ? placementReads.filter((read) => read.placementType === "loud_house")
     : [];
-  const shareLines = [
-    ...[sunRead, moonRead, risingRead].filter((read): read is NatalPlacementRead => Boolean(read)),
-    ...personalPlanetReads,
-    ...outerPlanetReads,
-    ...loudHouseReads,
-  ].flatMap((read) => read.shareLines);
+  const identity = identitySynthesis({ sunRead, moonRead, risingRead });
+  const bigThree = bigThreeSynthesis({ sunRead, moonRead, risingRead });
 
   return {
     reportType: "natal",
     meta,
-    identitySynthesis: identitySynthesis({ sunRead, moonRead, risingRead }),
-    bigThreeSynthesis: bigThreeSynthesis({ sunRead, moonRead, risingRead }),
+    identitySynthesis: identity,
+    bigThreeSynthesis: bigThree,
     sunRead,
     moonRead,
     risingRead,
@@ -58,7 +54,7 @@ export function buildCurrentFullNatalReport({
     loudHouseReads,
     chartPatterns: [],
     chartTensions: [],
-    shareLines,
+    shareLines: reportShareLines({ sunRead, moonRead, risingRead }),
     technicalSourceNotes: placementReads.flatMap((read) => read.technicalSourceNotes),
     safetyFlags,
   };
@@ -118,6 +114,31 @@ function shareLineForPin(pin: NatalPin): ShareLine {
     isPublicSafe: true,
     source: pin.id,
   };
+}
+
+function reportShareLines({
+  sunRead,
+  moonRead,
+  risingRead,
+}: {
+  sunRead: NatalPlacementRead | null;
+  moonRead: NatalPlacementRead | null;
+  risingRead: NatalPlacementRead | null;
+}): ShareLine[] {
+  const titles = [sunRead?.title, moonRead?.title, risingRead?.title].filter((title): title is string =>
+    Boolean(title)
+  );
+  if (titles.length === 0) return [];
+
+  return [
+    {
+      id: "big-three-share",
+      text: `Big Three: ${titles.join(" / ")}.`,
+      surface: "any",
+      isPublicSafe: true,
+      source: "bigThreeSynthesis",
+    },
+  ];
 }
 
 function readsForPlanets(reads: NatalPlacementRead[], planets: PlanetName[]) {

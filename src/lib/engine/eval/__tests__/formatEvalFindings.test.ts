@@ -24,10 +24,10 @@ describe("formatEvalFindings", () => {
     expect(output).toContain("Informational only");
   });
 
-  test("lists weak dimensions and finding notes for current fixtures", () => {
+  test("lists weak dimensions and finding notes for informational fixture entries", () => {
     const output = formatEvalFindings({
       idealResults: [],
-      fixtureResults: currentFixtureEntries(),
+      fixtureResults: [weakFixtureEntry()],
     });
 
     expect(output).toContain("repetitionControl: weak");
@@ -36,7 +36,7 @@ describe("formatEvalFindings", () => {
     expect(output).toContain("Finding: Technical astrology terms appear in normal user-facing lines.");
     expect(output).toContain("Top Findings By Dimension");
     expect(output).toContain("repetitionControl");
-    expect(output).toContain("Known birth time natal");
+    expect(output).toContain("Synthetic weak fixture");
   });
 
   test("includes per-dimension score summaries", () => {
@@ -78,4 +78,26 @@ function resultEntry(label: string, evalResult: ReturnType<typeof evaluateSample
     evalResult,
     summary: summarizeEvalResult(evalResult),
   };
+}
+
+function weakFixtureEntry() {
+  const evalResult = {
+    rubricVersion: "1",
+    findings: [
+      {
+        dimension: "repetitionControl",
+        score: 2,
+        note: "A user-facing line is repeated.",
+        evidence: ["same line twice"],
+      },
+      {
+        dimension: "jargonControl",
+        score: 2,
+        note: "Technical astrology terms appear in normal user-facing lines.",
+        evidence: ["natal"],
+      },
+    ],
+  } satisfies ReturnType<typeof evaluateSampleReport>;
+
+  return resultEntry("Synthetic weak fixture", evalResult);
 }

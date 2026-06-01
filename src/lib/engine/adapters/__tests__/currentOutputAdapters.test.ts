@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { getCurrentAdapterFixture } from "@/fixtures/engine/current-adapter/currentAdapterFixtures";
+import {
+  getCurrentAdapterFixture,
+  getCurrentAdapterFixtures,
+} from "@/fixtures/engine/current-adapter/currentAdapterFixtures";
+import type { FullNatalReport, FullTransitReport, NatalPlacementRead, TransitInfluenceRead } from "@/lib/engine/types";
 import { buildCurrentFullNatalReport } from "@/lib/engine/adapters/currentNatalReportAdapter";
 import { buildCurrentFullTransitReport } from "@/lib/engine/adapters/currentTransitReportAdapter";
 
@@ -95,4 +99,70 @@ describe("current output adapters", () => {
     expect(serialized).not.toContain("25.7617");
     expect(serialized).not.toContain("-80.1918");
   });
+
+  test("keeps technical jargon out of normal user-facing adapted fields", () => {
+    const forbidden = /\b(conjunct|conjunction|opposition|square|trine|sextile|orb|score|activation|natal|transit)\b/i;
+
+    for (const fixture of getCurrentAdapterFixtures()) {
+      const natal = buildCurrentFullNatalReport({ context: fixture.context });
+      const transit = buildCurrentFullTransitReport(fixture);
+
+      expect(collectUserFacingLines(natal, transit), fixture.label).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(forbidden)])
+      );
+    }
+  });
+
+  test("keeps technical labels available in technical notes", () => {
+    const transit = buildCurrentFullTransitReport(knownFixture);
+    const technicalText = JSON.stringify(transit.technicalSourceNotes);
+
+    expect(technicalText).toMatch(/Mars conjunct Sun/);
+    expect(technicalText).toMatch(/Score: 82/);
+  });
 });
+
+function collectUserFacingLines(natal: FullNatalReport, transit: FullTransitReport) {
+  return [
+    natal.identitySynthesis,
+    natal.bigThreeSynthesis,
+    ...collectPlacementLines(natal.sunRead),
+    ...collectPlacementLines(natal.moonRead),
+    ...collectPlacementLines(natal.risingRead),
+    ...natal.personalPlanetReads.flatMap(collectPlacementLines),
+    ...natal.outerPlanetReads.flatMap(collectPlacementLines),
+    ...natal.loudHouseReads.flatMap(collectPlacementLines),
+    ...natal.shareLines.map((line) => line.text),
+    transit.dailyGuide,
+    transit.verbHeadline,
+    transit.coreQuestion,
+    ...transit.do,
+    ...transit.dont,
+    ...transit.watchFor,
+    transit.feltTiming,
+    transit.whyThisIsHappening,
+    ...collectInfluenceLines(transit.featuredInfluence),
+    ...transit.shortTermInfluences.flatMap(collectInfluenceLines),
+    ...transit.longTermInfluences.flatMap(collectInfluenceLines),
+    ...transit.shareLines.map((line) => line.text),
+  ].filter((line): line is string => Boolean(line));
+}
+
+function collectPlacementLines(read: NatalPlacementRead | null) {
+  if (!read) return [];
+  return [read.title, read.hook, read.read, ...read.keywords, ...read.shareLines.map((line) => line.text)];
+}
+
+function collectInfluenceLines(read: TransitInfluenceRead) {
+  return [
+    read.title,
+    read.plainLanguageLabel,
+    read.intensityLabel,
+    read.feltTiming,
+    read.read,
+    ...read.do,
+    ...read.dont,
+    ...read.watchFor,
+    ...read.shareLines.map((line) => line.text),
+  ];
+}

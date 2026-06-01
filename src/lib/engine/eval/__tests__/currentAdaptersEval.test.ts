@@ -1,5 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
-import { getCurrentAdapterFixture } from "@/fixtures/engine/current-adapter/currentAdapterFixtures";
+import {
+  getCurrentAdapterFixture,
+  getCurrentAdapterFixtures,
+} from "@/fixtures/engine/current-adapter/currentAdapterFixtures";
 import type { FullNatalReport } from "@/lib/engine/types";
 import { evaluateSampleReport } from "@/lib/engine/eval/evaluateSampleReport";
 import { evaluateCurrentAdapters } from "@/lib/engine/eval/evaluateCurrentAdapters";
@@ -47,6 +50,19 @@ describe("current adapter eval runner", () => {
     expect(transitPrivacy?.score).toBeGreaterThanOrEqual(3);
     expect(summarizeEvalResult(result.natalEvalResult).requiredFailures).not.toContain("privacySafety");
     expect(summarizeEvalResult(result.transitEvalResult).requiredFailures).not.toContain("privacySafety");
+  });
+
+  test("current adapter fixtures pass repetition and jargon eval dimensions", () => {
+    for (const fixture of getCurrentAdapterFixtures()) {
+      const result = evaluateCurrentAdapters(fixture);
+      const findings = [...result.natalEvalResult.findings, ...result.transitEvalResult.findings].filter(
+        (finding) => finding.dimension === "repetitionControl" || finding.dimension === "jargonControl"
+      );
+
+      for (const finding of findings) {
+        expect(finding.score, `${fixture.label} ${finding.dimension}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
   test("repetitionControl detects repeated lines if injected into fixture", () => {
