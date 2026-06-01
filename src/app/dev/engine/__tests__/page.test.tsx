@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home from "@/app/page";
 import { EngineWorkbenchClient } from "@/app/dev/engine/EngineWorkbenchClient";
@@ -29,5 +31,17 @@ describe("internal engine workbench", () => {
 
     expect(html).not.toContain("/dev/engine");
     expect(html).not.toContain("Engine workbench");
+  });
+
+  it("uses future-facing report builders instead of direct current adapters", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/app/dev/engine/EngineWorkbenchClient.tsx"),
+      "utf8"
+    );
+
+    expect(source).toContain("@/lib/engine/reports/buildFullNatalReport");
+    expect(source).toContain("@/lib/engine/reports/buildFullTransitReport");
+    expect(source).not.toContain("@/lib/engine/adapters/currentNatalReportAdapter");
+    expect(source).not.toContain("@/lib/engine/adapters/currentTransitReportAdapter");
   });
 });

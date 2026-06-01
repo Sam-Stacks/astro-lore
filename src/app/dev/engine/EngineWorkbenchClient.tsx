@@ -1,8 +1,8 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { buildCurrentFullNatalReport } from "@/lib/engine/adapters/currentNatalReportAdapter";
-import { buildCurrentFullTransitReport } from "@/lib/engine/adapters/currentTransitReportAdapter";
+import { buildFullNatalReport } from "@/lib/engine/reports/buildFullNatalReport";
+import { buildFullTransitReport } from "@/lib/engine/reports/buildFullTransitReport";
 import type { FullNatalReport, FullTransitReport } from "@/lib/engine/types";
 import type { AstrologyContext, BirthFormInput, RankedTransit } from "@/lib/astro/types";
 import type { GenerateChartResponse, GenerateReportResponse } from "@/lib/lore/types";
@@ -98,7 +98,7 @@ export function EngineWorkbenchClient() {
 
     try {
       const chart = await postJson<GenerateChartResponse>("/api/generate-chart", toBirthInput(form));
-      const natalReport = buildCurrentFullNatalReport({
+      const natalReport = buildFullNatalReport({
         context: chart.body.context,
         generatedAtISO: new Date().toISOString(),
       });
@@ -116,7 +116,7 @@ export function EngineWorkbenchClient() {
       const report = await postJson<GenerateReportResponse>("/api/generate-report", {
         chartSignature: chart.body.chartSignature,
       });
-      const transitReport = buildCurrentFullTransitReport({
+      const transitReport = buildFullTransitReport({
         report: report.body.report,
         context: report.body.context,
         selectedTransit: report.body.selectedTransit,
