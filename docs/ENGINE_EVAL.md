@@ -231,10 +231,16 @@ OpenAI, providers, routes, or storage.
 
 ## Future Use
 
-This rubric already scores the **adapter-backed report contracts** — the
-`buildFullNatalReport()` / `buildFullTransitReport()` output, which currently
-delegates to the current output adapters — in the deterministic runner. It can
-also be used to evaluate:
+The deterministic runner (`npm run eval:engine:samples`) scores two things: the
+two hard-coded ideal sample reports (`sampleFullNatalReport` /
+`sampleFullTransitReport`, static `FullNatalReport` / `FullTransitReport` objects
+in `src/lib/engine/eval/sampleReports.ts`) and the current-output **adapter**
+fixtures, evaluated via `buildCurrentFullNatalReport()` /
+`buildCurrentFullTransitReport()` (`evaluateCurrentAdapters`). It does **not**
+exercise the `buildFullNatalReport()` / `buildFullTransitReport()` wrappers — the
+ones that thread `chartFactsHash` → `chartFactsId` — because those are used only
+by the dev-only workbench. A change that breaks that wrapper threading would not
+be caught by the eval command. The rubric can also be used to evaluate:
 
 - new prompt outputs
 - fixture reports

@@ -25,7 +25,7 @@ Update this baseline only when an intentional engine-output improvement lands.
 | FullNatalReport sample | PASS | 3.90 | none |
 | FullTransitReport sample | PASS | 4.10 | none |
 
-The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring. These samples correspond to the **adapter-backed report contracts** (`buildFullNatalReport()` / `buildFullTransitReport()`, which currently delegate to the current output adapters); they are stable engine entrypoints, not native generated reports.
+The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring. They are hard-coded fixtures (`sampleFullNatalReport` / `sampleFullTransitReport` in `src/lib/engine/eval/sampleReports.ts`), typed as the `FullNatalReport` / `FullTransitReport` contracts — not output from the `buildFullNatalReport()` / `buildFullTransitReport()` builders. The separate current-adapter fixtures below are scored via the current-output adapters (`buildCurrentFullNatalReport()` / `buildCurrentFullTransitReport()`), so neither path exercises the `buildFull*` wrappers.
 
 ## Current Adapter Fixtures
 
