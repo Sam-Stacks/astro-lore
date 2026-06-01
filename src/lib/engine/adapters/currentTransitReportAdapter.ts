@@ -43,6 +43,7 @@ export function buildCurrentFullTransitReport({
   );
   const { shortTerm, longTerm } = splitTransitsByDuration(listedTransits);
   const dailyGuide = dailyGuideText(report, activeTransits);
+  const verbHeadline = guideHeadline(report, dailyGuide, activeTransits);
   const doItems = goodForListItems(report, activeTransits);
   const dontItems = report.discernmentGuide.spiralingIf.map((item) => todayText(item, activeTransits));
   const watchItems = report.discernmentGuide.trustIntuitionIf.map((item) => todayText(item, activeTransits));
@@ -51,9 +52,6 @@ export function buildCurrentFullTransitReport({
     context,
     safetyFlags,
     read: report.oneLineSummary,
-    doItems,
-    dontItems,
-    watchItems,
   });
   const astrologyNote = buildAstrologyNote({ report, context, selectedTransit });
 
@@ -67,7 +65,7 @@ export function buildCurrentFullTransitReport({
       warnings: safetyWarnings(context, report),
     }),
     dailyGuide,
-    verbHeadline: guideHeadline(report, dailyGuide, activeTransits),
+    verbHeadline,
     coreQuestion: cleanStoryLanguage(report.astrologyBreakdown.coreQuestion).trim() || null,
     do: doItems,
     dont: dontItems,
@@ -80,11 +78,10 @@ export function buildCurrentFullTransitReport({
     longTermInfluences: longTerm.map((transit) =>
       transitToInfluenceRead({ transit, context, safetyFlags })
     ),
-    whyThisIsHappening: todayText(report.whyThisIsShowingUp, activeTransits),
+    whyThisIsHappening: userFacingTodayText(report.whyThisIsShowingUp, activeTransits),
     astrologyNote,
     shareLines: [
-      shareLine("daily-guide-share", dailyGuide, "dailyGuide"),
-      shareLine("featured-influence-share", featuredInfluence.plainLanguageLabel, "featuredInfluence"),
+      shareLine("daily-guide-share", dailyGuideShareText({ dailyGuide, verbHeadline }), "dailyGuide"),
     ],
     technicalSourceNotes: astrologyNote ? [astrologyNote] : [],
     safetyFlags,
@@ -111,6 +108,7 @@ function transitToInfluenceRead({
   const plainLanguageLabel = formatPlainTransitLabel(transit);
   const timingLabel = transit.timing ? feltTimingLabel(transit.timing) : "active now";
   const technicalNote = technicalNoteForTransit({ transit, context, body: read ?? plainLanguageLabel });
+  const userRead = userFacingTodayText(read ?? `${plainLanguageLabel} is ${timingLabel}.`, [transit]);
 
   return {
     id: transitSelectionKey(transit),
@@ -121,17 +119,17 @@ function transitToInfluenceRead({
     natalTargetSign: transit.natalTargetSign,
     transitHouse: safetyFlags.housesVisible ? transit.transitHouse : null,
     natalHouse: safetyFlags.housesVisible ? transit.natalHouse : null,
-    title: plainLanguageLabel,
+    title: `${transit.transitPlanet} in ${transit.transitSign}`,
     plainLanguageLabel,
     intensityLabel: intensityLabel(transit.score),
     intensityScore: transit.score,
     feltTiming: timingLabel,
     timing: transit.timing ?? null,
-    read: todayText(read ?? plainLanguageLabel, [transit]),
+    read: userRead,
     do: doItems ?? [],
     dont: dontItems ?? [],
     watchFor: watchItems ?? [],
-    shareLines: [shareLine(`${transitSelectionKey(transit)}-share`, plainLanguageLabel, "transit")],
+    shareLines: [shareLine(`${transitSelectionKey(transit)}-share`, influenceShareText(plainLanguageLabel, timingLabel), "transit")],
     technicalSourceNotes: [technicalNote],
     safetyFlags,
   };
@@ -229,6 +227,7 @@ function isLongTermTransit(transit: RankedTransit) {
 function dailyGuideText(report: AstroLoreReport, transits: RankedTransit[]) {
   const move = todayText(report.theMove, transits).trim();
   if (/ask one clear question/i.test(move)) return "Use today for one clean question, not a final verdict.";
+  if (/signal repeat/i.test(move)) return "Let the pattern repeat before you decide.";
   if (/hold/i.test(move)) return "Keep big conclusions on a delay.";
   if (/wait/i.test(move)) return "Let the signal repeat before you act on it.";
   if (/move/i.test(move)) return "Move directly, but keep the verdict open.";
@@ -240,6 +239,7 @@ function dailyGuideText(report: AstroLoreReport, transits: RankedTransit[]) {
 function guideHeadline(report: AstroLoreReport, dailyGuide: string, transits: RankedTransit[]) {
   const move = todayText(report.theMove, transits).trim();
   if (/ask one clear question/i.test(move)) return "Ask once, then wait.";
+  if (/signal repeat/i.test(move)) return "Give it time.";
   if (/hold|wait/i.test(move)) return "Hold the big text.";
   if (/move/i.test(move)) return "Move cleanly.";
   if (/notice/i.test(move)) return "Notice before reacting.";
@@ -258,6 +258,9 @@ function goodForListItems(report: AstroLoreReport, transits: RankedTransit[]) {
   }
   if (/hold|wait/i.test(move)) {
     return ["letting the signal repeat", "keeping big conclusions on delay", "checking what actually changes"];
+  }
+  if (/signal repeat/i.test(move)) {
+    return ["watching the pattern twice", "leaving the verdict open", "moving slower than the pressure"];
   }
   if (/notice/i.test(move)) {
     return ["tracking the pattern", "slowing the reaction down", "separating signal from noise"];
@@ -294,6 +297,26 @@ function shareLine(id: string, text: string, source: string): ShareLine {
     isPublicSafe: true,
     source,
   };
+}
+
+function dailyGuideShareText({
+  dailyGuide,
+  verbHeadline,
+}: {
+  dailyGuide: string;
+  verbHeadline: string;
+}) {
+  if (/one clean question/i.test(dailyGuide)) {
+    return "One clean question, then let the day answer.";
+  }
+  if (/big conclusions/i.test(dailyGuide)) {
+    return "Keep the conclusion on delay until the signal repeats.";
+  }
+  return `${verbHeadline.replace(/[.!?]$/, "")}: ${dailyGuide}`;
+}
+
+function influenceShareText(plainLanguageLabel: string, timingLabel: string) {
+  return `${plainLanguageLabel} - ${timingLabel}.`;
 }
 
 function transitSafetyFlags(context: AstrologyContext, report: AstroLoreReport): EngineSafetyFlags {
@@ -343,6 +366,19 @@ function knownHouses(context: AstrologyContext) {
 
 function todayText(text: string, transits: RankedTransit[]) {
   return translateTransitPhrases(cleanStoryLanguage(text), transits);
+}
+
+function userFacingTodayText(text: string, transits: RankedTransit[]) {
+  return stripUserFacingJargon(todayText(text, transits));
+}
+
+function stripUserFacingJargon(text: string) {
+  return text
+    .replace(/\bnatal\s+/gi, "chart ")
+    .replace(/\btransit\s+/gi, "")
+    .replace(/\bactivation\b/gi, "influence")
+    .replace(/\bscore\b/gi, "weight")
+    .replace(/\borb\b/gi, "distance");
 }
 
 function sentenceCase(text: string) {
