@@ -116,6 +116,18 @@ export type AstrologyContextPrecision = {
   note: string | null;
 };
 
+export type ChartFactsMeta = {
+  schemaVersion: 1;
+  provider: string;
+  computedAtIso: string;
+  chartFactsHash: string;
+  birthTimeKnown: boolean;
+  housesReliable: boolean;
+  ephemerisKernel?: string | null;
+  ephemerisKernelSha256?: string | null;
+  skyfieldVersion?: string | null;
+};
+
 export type AstrologyContext = {
   user: AstrologyContextUser;
   natal: AstrologyContextNatal;
@@ -123,6 +135,8 @@ export type AstrologyContext = {
   /** Top transits, sorted by score desc. Default headline is rankedTransits[0]; the API may select another via selectedTransitKey. */
   rankedTransits: RankedTransit[];
   precision: AstrologyContextPrecision;
+  /** Internal v1 calculation-contract metadata. Omitted from signed public chart contexts for now. */
+  meta?: ChartFactsMeta;
 };
 
 export type BirthFormInput = {
