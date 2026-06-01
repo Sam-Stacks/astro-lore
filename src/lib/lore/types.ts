@@ -71,4 +71,5 @@ export type GenerateChartResponse = {
   context: AstrologyContext;
   selectedTransit: RankedTransit;
   chartSignature: string;
+  chartFactsHash: string;
 };

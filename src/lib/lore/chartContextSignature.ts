@@ -9,6 +9,7 @@ import type {
   RankedTransitTiming,
   TransitPlanet,
 } from "@/lib/astro/types";
+import { hashAstrologyContextChartFacts } from "@/lib/astro/normalizeAstrology";
 
 const TOKEN_VERSION = 1;
 const TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -18,6 +19,7 @@ type SignedChartContextPayload = {
   version: typeof TOKEN_VERSION;
   issuedAt: number;
   expiresAt: number;
+  chartFactsHash?: string;
   context: AstrologyContext;
 };
 
@@ -150,11 +152,13 @@ export function sanitizeAstrologyContext(context: AstrologyContext): AstrologyCo
 }
 
 export function signChartContext(context: AstrologyContext, issuedAt = Date.now()) {
+  const sanitizedContext = sanitizeAstrologyContext(context);
   const payload: SignedChartContextPayload = {
     version: TOKEN_VERSION,
     issuedAt,
     expiresAt: issuedAt + TOKEN_TTL_MS,
-    context: sanitizeAstrologyContext(context),
+    chartFactsHash: hashAstrologyContextChartFacts(sanitizedContext),
+    context: sanitizedContext,
   };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   const signature = signPayload(encodedPayload);
@@ -174,8 +178,17 @@ export function verifyChartSignature(token: string, now = Date.now()): Astrology
     if (!Number.isFinite(payload.issuedAt) || !Number.isFinite(payload.expiresAt)) return null;
     if (payload.expiresAt < now) return null;
     if (!payload.context || payload.context.rankedTransits.length === 0) return null;
-    return sanitizeAstrologyContext(payload.context);
+    const sanitizedContext = sanitizeAstrologyContext(payload.context);
+    if (payload.chartFactsHash !== undefined) {
+      if (!isSha256Hex(payload.chartFactsHash)) return null;
+      if (payload.chartFactsHash !== hashAstrologyContextChartFacts(sanitizedContext)) return null;
+    }
+    return sanitizedContext;
   } catch {
     return null;
   }
+}
+
+function isSha256Hex(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 }

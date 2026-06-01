@@ -80,6 +80,7 @@ function chartData(): GenerateChartResponse {
     context: reportData.context,
     selectedTransit: reportData.selectedTransit,
     chartSignature: "signed-chart-context",
+    chartFactsHash: "0".repeat(64),
   };
 }
 

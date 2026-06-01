@@ -5,6 +5,7 @@
 
 import { NextResponse } from "next/server";
 import { getAstrologyContext } from "@/lib/astro/getAstrologyContext";
+import { hashAstrologyContextChartFacts } from "@/lib/astro/normalizeAstrology";
 import { ExternalAstrologyError } from "@/lib/astro/providers/externalApiProvider";
 import { SkyfieldAstrologyError } from "@/lib/astro/providers/skyfieldProvider";
 import type { AstrologyContext, BirthFormInput, RankedTransit } from "@/lib/astro/types";
@@ -170,6 +171,7 @@ export async function POST(req: Request) {
     context: sanitizedContext,
     selectedTransit: selected,
     chartSignature,
+    chartFactsHash: hashAstrologyContextChartFacts(sanitizedContext),
   };
 
   return NextResponse.json(payload, {

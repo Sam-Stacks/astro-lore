@@ -4,6 +4,7 @@
 
 import type {
   AstrologyContext,
+  AstrologyContextPrecision,
   AstrologyContextNatal,
   AstrologyContextCurrentSky,
   BirthFormInput,
@@ -99,6 +100,23 @@ export function buildContext(
   };
 }
 
+export function hashAstrologyContextChartFacts(
+  context: Pick<AstrologyContext, "natal" | "currentSky" | "rankedTransits"> & {
+    precision: Pick<AstrologyContextPrecision, "birthTimeKnown" | "housesReliable">;
+  }
+) {
+  return hashCanonicalChartFacts({
+    schemaVersion: 1,
+    natal: context.natal,
+    currentSky: context.currentSky,
+    rankedTransits: context.rankedTransits,
+    precision: {
+      birthTimeKnown: context.precision.birthTimeKnown,
+      housesReliable: context.precision.housesReliable,
+    },
+  });
+}
+
 function buildChartFactsMeta({
   provider,
   computedAtIso,
@@ -124,8 +142,7 @@ function buildChartFactsMeta({
     schemaVersion: 1,
     provider,
     computedAtIso,
-    chartFactsHash: hashCanonicalChartFacts({
-      schemaVersion: 1,
+    chartFactsHash: hashAstrologyContextChartFacts({
       natal,
       currentSky,
       rankedTransits,

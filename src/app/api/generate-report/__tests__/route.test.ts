@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "crypto";
 import type { AstrologyContext, RankedTransit } from "@/lib/astro/types";
 import type { AstroLoreReport } from "@/lib/lore/types";
 
@@ -305,6 +306,7 @@ describe("POST /api/generate-report guard routing", () => {
     const { POST: postChart } = await import("../../generate-chart/route");
     const chartRes = await postChart(request());
     const chartBody = await chartRes.json();
+    expect(chartBody.chartFactsHash).toEqual(expect.stringMatching(/^[a-f0-9]{64}$/));
     mocks.getAstrologyContext.mockClear();
     const { POST } = await import("../route");
 
@@ -335,6 +337,33 @@ describe("POST /api/generate-report guard routing", () => {
     expect(res.headers.get("x-astro-lore-pipeline")).toBe("openai_ok");
   });
 
+  it("rejects a signed context when the signed chartFactsHash is inconsistent", async () => {
+    const { POST: postChart } = await import("../../generate-chart/route");
+    const chartRes = await postChart(request());
+    const chartBody = await chartRes.json();
+    mocks.getAstrologyContext.mockClear();
+    const { POST } = await import("../route");
+
+    const res = await POST(
+      new Request("https://astro-lore.test/api/generate-report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chartSignature: resignChartSignatureWithHash(
+            chartBody.chartSignature,
+            "f".repeat(64)
+          ),
+        }),
+      })
+    );
+    const body = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(body).toEqual({ error: "Invalid chart context" });
+    expect(mocks.getAstrologyContext).not.toHaveBeenCalled();
+    expect(mocks.generateAstroLoreReport).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid signed chart context without leaking signature details", async () => {
     const { POST } = await import("../route");
 
@@ -353,3 +382,17 @@ describe("POST /api/generate-report guard routing", () => {
     expect(mocks.generateAstroLoreReport).not.toHaveBeenCalled();
   });
 });
+
+function resignChartSignatureWithHash(token: string, chartFactsHash: string) {
+  const [encodedPayload] = token.split(".");
+  if (!encodedPayload) throw new Error("Missing encoded payload");
+  const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+  const nextPayload = Buffer.from(
+    JSON.stringify({ ...payload, chartFactsHash }),
+    "utf8"
+  ).toString("base64url");
+  const signature = createHmac("sha256", "test-chart-secret")
+    .update(nextPayload)
+    .digest("base64url");
+  return `${nextPayload}.${signature}`;
+}
