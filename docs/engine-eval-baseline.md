@@ -51,7 +51,7 @@ PR #66 resolved those current fixture findings through deterministic adapter sha
 
 - Reduced repeated top-level and child share/user-facing lines.
 - Kept technical astrology terms in technical notes instead of normal user-facing fields.
-- Preserved public app behavior by leaving the adapters unwired from the public app's runtime output. The public app and public API (`/api/generate-report`, `/api/generate-chart`) continue to use the existing OpenAI lore pipeline (`generateAstroLoreReport`) and deterministic `fallbackReport`, not these adapters. (As of the later report-builder/workbench work, the **adapter-backed report contracts** are invoked at runtime by the dev-only engine workbench at `/dev/engine`, gated to non-production via `isEngineWorkbenchEnabled` — so they are no longer fully unwired from all runtime, only from the public app.)
+- Preserved public app behavior by leaving the adapters unwired from the public app's runtime output. The public app and public API continue to use the existing routes: `/api/generate-report` uses the OpenAI lore pipeline (`generateAstroLoreReport`) with deterministic `fallbackReport`, while `/api/generate-chart` builds the deterministic, sanitized chart context without calling OpenAI. Neither uses these adapters. (As of the later report-builder/workbench work, the **adapter-backed report contracts** are invoked at runtime by the dev-only engine workbench at `/dev/engine`, gated to non-production via `isEngineWorkbenchEnabled` — so they are no longer fully unwired from all runtime, only from the public app.)
 
 The current adapter fixture baseline now reports `Weak dimensions: none` for every fixture.
 
