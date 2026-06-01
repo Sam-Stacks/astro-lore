@@ -130,14 +130,16 @@ because they describe reliability, not raw birth input.
 
 ## Future Uses
 
-`chartFactsHash` already grounds the **adapter-backed report contracts**: the
-full-report builders thread `context.meta.chartFactsHash` into
-`InterpretationMeta.chartFactsId` for both `FullNatalReport` and
-`FullTransitReport` (see `src/lib/engine/reports/buildFullNatalReport.ts`,
-`src/lib/engine/reports/buildFullTransitReport.ts`, and the current-output
-adapters). These builders remain non-runtime scaffold used by the dev-only
-engine workbench, so this is a contract-layer use today, not yet production
-report output.
+`chartFactsHash` is wired into the **adapter-backed report contracts** at the
+contract layer: the full-report builders (`buildFullNatalReport()` /
+`buildFullTransitReport()`) bridge `context.meta?.chartFactsHash` into
+`InterpretationMeta.chartFactsId` *when* `context.meta` is present, or accept a
+`chartFactsId` passed explicitly via args. This bridge does not fire in the
+current dev-only workbench path: the workbench feeds the sanitized context from
+`/api/generate-chart`, which omits `meta`, and does not pass `chartFactsId`, so
+`chartFactsId` resolves to `null` there (the hash is still returned separately as
+`GenerateChartResponse.chartFactsHash`). The plumbing exists at the contract
+layer; end-to-end grounding is not yet exercised.
 
 `chartFactsHash` is the future anchor for:
 
@@ -147,10 +149,10 @@ report output.
 - auditability
 - signed-context hardening
 
-The **adapter-backed report contracts** now home `chartFactsHash` as
-`InterpretationMeta.chartFactsId` (bridged from `ChartFactsMeta.chartFactsHash`
-by the full-report builders and current-output adapters); future branches may
-still decide where it appears in other reusable contracts. Prompt behavior does
+The **adapter-backed report contracts** define the home for `chartFactsHash` as
+`InterpretationMeta.chartFactsId` (the full-report builders bridge it from
+`ChartFactsMeta.chartFactsHash` when `context.meta` is present); future branches
+may still decide where it appears in other reusable contracts. Prompt behavior does
 not depend on `ChartFactsMeta`. Public UI should not functionally depend on it
 either; the one defensive read in `src/components/ReportView.tsx`
 (`data.context.meta?.chartFactsHash ?? ""`) resolves to `""` because the
