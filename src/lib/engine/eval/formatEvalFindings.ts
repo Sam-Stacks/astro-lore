@@ -9,15 +9,24 @@ export type EvalFindingsEntry = {
 
 export type FormatEvalFindingsArgs = {
   idealResults: readonly EvalFindingsEntry[];
+  nativeNatalResults?: readonly EvalFindingsEntry[];
   fixtureResults: readonly EvalFindingsEntry[];
 };
 
-export function formatEvalFindings({ idealResults, fixtureResults }: FormatEvalFindingsArgs): string {
+export function formatEvalFindings({
+  idealResults,
+  nativeNatalResults = [],
+  fixtureResults,
+}: FormatEvalFindingsArgs): string {
   return [
     "Engine Eval Findings",
     "",
     "Ideal Sample Reports",
     ...formatEntries(idealResults, "standard"),
+    "",
+    "Native Natal Report",
+    "Informational only - does not fail CI.",
+    ...formatNativeNatalEntries(nativeNatalResults),
     "",
     "Current Adapter Fixtures",
     "Informational only - does not fail CI.",
@@ -30,6 +39,27 @@ function formatEntries(entries: readonly EvalFindingsEntry[], mode: "standard" |
   if (entries.length === 0) return ["- none"];
 
   return entries.flatMap((entry) => formatEntry(entry, mode));
+}
+
+function formatNativeNatalEntries(entries: readonly EvalFindingsEntry[]) {
+  if (entries.length === 0) return ["- none"];
+
+  return entries.flatMap((entry) => {
+    const average = entry.summary.averageScore === null ? "n/a" : entry.summary.averageScore.toFixed(2);
+    const weakFindings = entry.evalResult.findings.filter(
+      (finding) => finding.score < entry.summary.minimumPassingScore
+    );
+    const weakDimensions =
+      weakFindings.length > 0 ? weakFindings.map((finding) => finding.dimension).join(", ") : "none";
+
+    return [
+      `- ${entry.label}: INFO (${entry.summary.passing ? "PASS" : "FAIL"})`,
+      `  Average score: ${average}`,
+      `  Weak dimensions: ${weakDimensions}`,
+      `  privacySafety: ${dimensionScore(entry.evalResult, "privacySafety")}`,
+      `  chartGrounding: ${dimensionScore(entry.evalResult, "chartGrounding")}`,
+    ];
+  });
 }
 
 function formatEntry(entry: EvalFindingsEntry, mode: "standard" | "informational") {
@@ -60,6 +90,10 @@ function dimensionScoreSummary(result: EngineEvalResult) {
       return `${dimension.id}: ${finding?.score ?? "missing"}`;
     })
     .join(", ");
+}
+
+function dimensionScore(result: EngineEvalResult, dimension: EngineEvalDimension) {
+  return result.findings.find((finding) => finding.dimension === dimension)?.score ?? "missing";
 }
 
 function formatWeakFinding(finding: EngineEvalResult["findings"][number]) {
