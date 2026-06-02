@@ -22,7 +22,9 @@ describe("internal engine workbench", () => {
     expect(html).toContain("Adapter-backed FullNatalReport");
     expect(html).toContain("Native FullNatalReport");
     expect(html).toContain("Native vs adapter natal comparison");
-    expect(html).toContain("FullTransitReport");
+    expect(html).toContain("Adapter-backed FullTransitReport");
+    expect(html).toContain("Native FullTransitReport");
+    expect(html).toContain("Native vs adapter transit comparison");
     expect(html).toContain("Timing");
     expect(html).toContain("Safety / privacy");
     expect(html).toContain("Run engine inspection");
@@ -57,6 +59,19 @@ describe("internal engine workbench", () => {
     expect(html).toContain("placementCount");
     expect(html).toContain("loudHouseCount");
     expect(html).toContain("shareLineCount");
+    expect(html).toContain("safetyFlags");
+    expect(html).toContain("styleProfiles");
+  });
+
+  it("renders a native transit comparison summary in the workbench shell", () => {
+    const html = renderToStaticMarkup(<EngineWorkbenchClient />);
+
+    expect(html).toContain("Native vs adapter transit comparison");
+    expect(html).toContain("selectedTransitKey");
+    expect(html).toContain("featuredInfluence");
+    expect(html).toContain("shortTermInfluences");
+    expect(html).toContain("longTermInfluences");
+    expect(html).toContain("shareLines");
     expect(html).toContain("safetyFlags");
     expect(html).toContain("styleProfiles");
   });
