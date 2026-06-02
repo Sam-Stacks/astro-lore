@@ -25,6 +25,13 @@ describe("engine eval sample CLI helper", () => {
     expect(run.output).toContain("Native Transit Report");
     expect(run.output).toContain("Native transit report: INFO");
     expect(run.output).toContain("Key transit: Mars meets your Sun");
+    expect(run.output).toContain("Native vs Adapter Transit Comparison");
+    expect(run.output).toContain("Native transit vs adapter-backed transit: INFO");
+    expect(run.output).toContain("FullTransitReport compatible: native yes / adapter yes");
+    expect(run.output).toContain("selectedTransitKey match: yes");
+    expect(run.output).toContain("featuredInfluence label: native Mars meets your Sun / adapter Mars meets your Sun");
+    expect(run.output).toContain("shortTermInfluence count: native 1 / adapter 1");
+    expect(run.output).toContain("longTermInfluence count: native 1 / adapter 1");
     expect(run.output).toContain("Native vs Adapter Natal Comparison");
     expect(run.output).toContain("Native natal vs adapter-backed natal: INFO");
     expect(run.output).toContain("FullNatalReport compatible: native yes / adapter yes");
