@@ -3,6 +3,15 @@
 This document captures the current Astro Lore engine/app boundary before any
 extraction work. It is a baseline snapshot, not a refactor.
 
+**Status update (post-baseline):** the foundation work originally mapped in
+**Next Branch Map** below has since been implemented. The engine now has an
+*implemented foundation* — the report contracts, current-output adapters, the
+dev-only workbench, the deterministic eval CLI, the ChartFacts hash/signature,
+and the report builder scaffolds. What remains are *future generation phases*:
+native `FullNatalReport` / `FullTransitReport` generation, the theme-adapter
+split, and creator voice. Sections below that still say "future" should be read
+against this distinction.
+
 Astro Lore is currently the standalone reference app. The emerging product
 boundary is:
 
@@ -110,7 +119,7 @@ Important current files:
 - `src/lib/astro/getAstrologyContext.ts`
 - `src/lib/astro/normalizeAstrology.ts`
 - `src/lib/astro/chartFactsCanonical.ts`
-- `src/lib/astro/rankTransits.ts`
+- `src/lib/astro/rankTransits.ts` (scores/ranks candidate transits and carries forward attached timing windows; does not generate candidates — candidate generation lives in `scripts/skyfield-context.py`, `src/lib/astro/skyfield/normalizeSkyfieldContext.ts`, and `src/lib/astro/providers/astroApiCloudNormalize.ts`)
 - `src/lib/astro/providers/skyfieldProvider.ts`
 - `src/lib/astro/providers/runSkyfieldPython.ts`
 - `src/lib/astro/skyfield/normalizeSkyfieldContext.ts`
@@ -175,7 +184,10 @@ Important current files:
 Current output shape is still Astro Lore app-shaped. Future engine work should
 separate reusable report contracts from the Astro Lore presentation.
 
-Future target contracts:
+Report contracts (now implemented as **adapter-backed report contracts** in
+`src/lib/engine` — the contracts and builders exist; the builders delegate to
+the current output adapters; native generation remains a future generation
+phase):
 
 - `FullNatalReport`
 - `FullTransitReport`
@@ -380,7 +392,14 @@ more explicit.
 
 ## Target Engine Outputs
 
-Future `FullNatalReport` should eventually include:
+These are **adapter-backed report contracts**: the `FullNatalReport` and
+`FullTransitReport` TypeScript contracts and the `buildFullNatalReport()` /
+`buildFullTransitReport()` builders exist today and are stable engine
+entrypoints, but the builders currently delegate to the current output adapters
+rather than generating natively. Native report generation remains a future
+generation phase.
+
+The `FullNatalReport` contract includes:
 
 - `identitySynthesis`
 - `bigThreeSynthesis`
@@ -394,9 +413,9 @@ Future `FullNatalReport` should eventually include:
 - `chartTensions`
 - `shareLines`
 - `technicalSourceNotes`
-- `privacyFlags`
+- `safetyFlags` (privacy state is expressed inside it via `privateBirthDataExcluded`)
 
-Future `FullTransitReport` should eventually include:
+The `FullTransitReport` contract includes:
 
 - `dailyGuide`
 - `verbHeadline`
@@ -413,7 +432,7 @@ Future `FullTransitReport` should eventually include:
 - `shareLines`
 - `technicalSourceNotes`
 
-These future contracts should be theme-agnostic. Astro Lore can render them
+These contracts are theme-agnostic by design. Astro Lore can render them
 with Comet cards, but another app should be able to render the same contracts
 with its own theme.
 
@@ -453,8 +472,11 @@ Planned fixture cases:
    - checks fast transit timing
    - confirms Today can distinguish short-term weather from long-term weather
 
-Initial fixture format can be documentation-only. Later branches can decide
-whether to add JSON fixtures, test fixtures, or a dev-only workbench.
+The initial fixture format was documentation-only. This is now **implemented
+foundation**: a dev-only engine workbench (`src/app/dev/engine/`) and a
+deterministic eval CLI (`npm run eval:engine:samples`, `src/lib/engine/eval/`)
+exist, and current-output adapter fixtures are scored. The planned fixture
+*cases* above remain the intended coverage.
 
 ## Baseline Smoke Checklist
 
@@ -485,7 +507,11 @@ Also confirm:
 
 ## Next Branch Map
 
-### 1. `codex/engine-report-contracts`
+**Status:** the four branches below are now **implemented foundation** (merged).
+They are kept here as the historical map. What remains are **future generation
+phases** — see "Future Generation Phases" at the end of this section.
+
+### 1. `codex/engine-report-contracts` — implemented foundation
 
 Add TypeScript contracts only:
 
@@ -497,13 +523,13 @@ Add TypeScript contracts only:
 
 No UI behavior change.
 
-### 2. `codex/current-output-adapters`
+### 2. `codex/current-output-adapters` — implemented foundation
 
 Map current existing outputs into the new contracts.
 
 No user-facing behavior change.
 
-### 3. `codex/engine-workbench`
+### 3. `codex/engine-workbench` — implemented foundation
 
 Add an internal dev-only surface to inspect:
 
@@ -515,7 +541,7 @@ Add an internal dev-only surface to inspect:
 
 The workbench should be private/dev-only and intentionally plain.
 
-### 4. `codex/eval-rubric-runner`
+### 4. `codex/eval-rubric-runner` — implemented foundation
 
 Evaluate outputs for:
 
@@ -527,6 +553,16 @@ Evaluate outputs for:
 - repetition
 - privacy safety
 - shareability
+
+## Future Generation Phases
+
+These remain future work, not part of the implemented foundation:
+
+- native `FullNatalReport` / `FullTransitReport` generation (the builders
+  currently delegate to the current output adapters; they are not native
+  generated report engines yet)
+- the theme-adapter split (`src/lib/style-profiles/`)
+- creator voice
 
 ## Non-Goals
 

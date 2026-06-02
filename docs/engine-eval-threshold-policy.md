@@ -12,8 +12,11 @@ The engine eval path is local and deterministic:
 npm run eval:engine:samples
 ```
 
-Current adapter fixtures are informational only. They are scored and reported,
-but weak dimensions do not fail CI yet.
+This command is run manually and is not yet invoked by CI; the CI workflow
+(`.github/workflows/ci.yml`) runs only `lint`, `test`, and `build`. Current
+adapter fixtures are informational only. They are scored and reported, but weak
+dimensions do not fail CI, and they are also excluded from this command's own
+pass/fail exit code (only the two ideal sample reports determine the exit code).
 
 The current baseline is documented in:
 
@@ -60,6 +63,16 @@ These dimensions and failures are the strongest future CI-blocking candidates:
 
 These should eventually block because they protect the core trust boundary of
 the engine: the read must be grounded, private-safe, and technically faithful.
+
+To be precise about scope: **operational privacy protections exist today** — the
+public API sanitizes and signs context before returning it
+(`sanitizeAstrologyContext` / `signChartContext` in
+`src/lib/lore/chartContextSignature.ts`, used by
+`src/app/api/generate-chart/route.ts`), with `chartContextSignature.test.ts`
+guarding it. What is future here is **eval threshold blocking** — wiring these
+eval dimensions into CI as merge gates. `chartGrounding` is required by design
+and `privacySafety` is already an operational invariant; the phased plan below
+only governs when their *eval scores* start blocking CI.
 
 ## Informational For Now
 

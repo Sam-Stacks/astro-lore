@@ -130,19 +130,33 @@ because they describe reliability, not raw birth input.
 
 ## Future Uses
 
+`chartFactsHash` is wired into the **adapter-backed report contracts** at the
+contract layer: the full-report builders (`buildFullNatalReport()` /
+`buildFullTransitReport()`) bridge `context.meta?.chartFactsHash` into
+`InterpretationMeta.chartFactsId` *when* `context.meta` is present, or accept a
+`chartFactsId` passed explicitly via args. This bridge does not fire in the
+current dev-only workbench path: the workbench feeds the sanitized context from
+`/api/generate-chart`, which omits `meta`, and does not pass `chartFactsId`, so
+`chartFactsId` resolves to `null` there (the hash is still returned separately as
+`GenerateChartResponse.chartFactsHash`). The plumbing exists at the contract
+layer; end-to-end grounding is not yet exercised.
+
 `chartFactsHash` is the future anchor for:
 
 - report cache keys
 - eval fixture stability
-- `FullNatalReport` grounding
-- `FullTransitReport` grounding
 - creator/theme output provenance
 - auditability
 - signed-context hardening
 
-Future branches may decide where `chartFactsHash` appears in reusable engine
-contracts. Public UI and prompt behavior should not depend on `ChartFactsMeta`
-directly.
+The **adapter-backed report contracts** define the home for `chartFactsHash` as
+`InterpretationMeta.chartFactsId` (the full-report builders bridge it from
+`ChartFactsMeta.chartFactsHash` when `context.meta` is present); future branches
+may still decide where it appears in other reusable contracts. Prompt behavior does
+not depend on `ChartFactsMeta`. Public UI should not functionally depend on it
+either; the one defensive read in `src/components/ReportView.tsx`
+(`data.context.meta?.chartFactsHash ?? ""`) resolves to `""` because the
+sanitized public context omits `meta`.
 
 ## Non-Goals
 

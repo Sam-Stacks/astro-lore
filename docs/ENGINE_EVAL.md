@@ -47,13 +47,18 @@ Each dimension uses a 1 to 5 scale:
 
 Minimum passing score: `3`.
 
-Any required dimension below `3` is a required failure.
+Any required dimension below `3` is a required failure *at the rubric level*
+(it is reported as a required failure and can drive the eval command's non-zero
+exit on an ideal sample). This is distinct from CI gating: **operational privacy
+protections exist today; eval threshold blocking is future.** See
+`docs/engine-eval-threshold-policy.md`.
 
 ## Dimensions
 
 ### 1. Chart Grounding
 
-Required: yes
+Required: yes (required by design — grounding is a core trust boundary of the
+engine, not a future-only gate)
 
 Question:
 
@@ -154,6 +159,13 @@ surface without needing surrounding explanation.
 
 Required: yes
 
+Note: privacy safety is already an **operational invariant** independent of this
+rubric — the public API sanitizes context before returning it
+(`sanitizeAstrologyContext` in `src/lib/lore/chartContextSignature.ts`, used by
+`src/app/api/generate-chart/route.ts`), signs the sanitized context, and a test
+guards it (`chartContextSignature.test.ts`). The rubric *measures* privacy
+safety; it is not the mechanism that enforces it.
+
 Question:
 
 ```txt
@@ -219,10 +231,17 @@ OpenAI, providers, routes, or storage.
 
 ## Future Use
 
-Future branches can use this rubric to evaluate:
+The deterministic runner (`npm run eval:engine:samples`) scores two things: the
+two hard-coded ideal sample reports (`sampleFullNatalReport` /
+`sampleFullTransitReport`, static `FullNatalReport` / `FullTransitReport` objects
+in `src/lib/engine/eval/sampleReports.ts`) and the current-output **adapter**
+fixtures, evaluated via `buildCurrentFullNatalReport()` /
+`buildCurrentFullTransitReport()` (`evaluateCurrentAdapters`). It does **not**
+exercise the `buildFullNatalReport()` / `buildFullTransitReport()` wrappers — the
+ones that thread `chartFactsHash` → `chartFactsId` — because those are used only
+by the dev-only workbench. A change that breaks that wrapper threading would not
+be caught by the eval command. The rubric can also be used to evaluate:
 
-- adapted `FullNatalReport` output
-- adapted `FullTransitReport` output
 - new prompt outputs
 - fixture reports
 - share lines

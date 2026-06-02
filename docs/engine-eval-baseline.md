@@ -25,7 +25,7 @@ Update this baseline only when an intentional engine-output improvement lands.
 | FullNatalReport sample | PASS | 3.90 | none |
 | FullTransitReport sample | PASS | 4.10 | none |
 
-The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring.
+The ideal sample reports pass all required eval dimensions and establish the current target shape for local deterministic scoring. They are hard-coded fixtures (`sampleFullNatalReport` / `sampleFullTransitReport` in `src/lib/engine/eval/sampleReports.ts`), typed as the `FullNatalReport` / `FullTransitReport` contracts — not output from the `buildFullNatalReport()` / `buildFullTransitReport()` builders. The separate current-adapter fixtures below are scored via the current-output adapters (`buildCurrentFullNatalReport()` / `buildCurrentFullTransitReport()`), so neither path exercises the `buildFull*` wrappers.
 
 ## Current Adapter Fixtures
 
@@ -47,11 +47,11 @@ Before PR #66, current adapter fixture findings were weak in:
 - `repetitionControl`
 - `jargonControl`
 
-PR #66 resolved those current fixture findings through deterministic adapter shaping:
+PR #66 resolved those current fixture findings through deterministic adapter shaping, and PR #67 recorded the resulting clean baseline in this document:
 
 - Reduced repeated top-level and child share/user-facing lines.
 - Kept technical astrology terms in technical notes instead of normal user-facing fields.
-- Preserved public app behavior by leaving the adapters unwired from runtime output.
+- Preserved public app behavior by leaving the adapters unwired from the public app's runtime output. The public app and public API continue to use the existing routes: `/api/generate-report` uses the OpenAI lore pipeline (`generateAstroLoreReport`) with deterministic `fallbackReport`, while `/api/generate-chart` builds the deterministic, sanitized chart context without calling OpenAI. Neither uses these adapters. (As of the later report-builder/workbench work, the **adapter-backed report contracts** are invoked at runtime by the dev-only engine workbench at `/dev/engine`, gated to non-production via `isEngineWorkbenchEnabled` — so they are no longer fully unwired from all runtime, only from the public app.)
 
 The current adapter fixture baseline now reports `Weak dimensions: none` for every fixture.
 
