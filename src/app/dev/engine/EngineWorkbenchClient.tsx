@@ -17,7 +17,9 @@ type WorkbenchState = {
   adapterNatalReport: FullNatalReport | null;
   nativeNatalReport: FullNatalReport | null;
   natalComparison: NatalComparisonSummary;
-  transitReport: FullTransitReport | null;
+  adapterTransitReport: FullTransitReport | null;
+  nativeTransitReport: FullTransitReport | null;
+  transitComparison: TransitComparisonSummary;
   chartHeaders: HeaderTiming | null;
   reportHeaders: HeaderTiming | null;
 };
@@ -31,6 +33,37 @@ type NatalComparisonSummary = {
   placementCount: CountComparison;
   loudHouseCount: CountComparison;
   shareLineCount: CountComparison;
+  safetyFlags: {
+    birthTimeKnownMatches: boolean;
+    housesVisibleMatches: boolean;
+    shareSafeMatches: boolean;
+    privateBirthDataExcludedMatches: boolean;
+  };
+  styleProfiles: {
+    adapterBacked: string;
+    native: string;
+  };
+};
+
+type TransitComparisonSummary = {
+  chartFactsId: {
+    adapterBacked: string | null | undefined;
+    native: string | null | undefined;
+    matches: boolean;
+  };
+  selectedTransitKey: {
+    adapterBacked: string | null | undefined;
+    native: string | null | undefined;
+    matches: boolean;
+  };
+  featuredInfluence: {
+    adapterBacked: string | null | undefined;
+    native: string | null | undefined;
+    matches: boolean;
+  };
+  shortTermInfluences: CountComparison;
+  longTermInfluences: CountComparison;
+  shareLines: CountComparison;
   safetyFlags: {
     birthTimeKnownMatches: boolean;
     housesVisibleMatches: boolean;
@@ -64,7 +97,9 @@ const emptyWorkbenchState: WorkbenchState = {
   adapterNatalReport: null,
   nativeNatalReport: null,
   natalComparison: buildNatalComparison(null, null),
-  transitReport: null,
+  adapterTransitReport: null,
+  nativeTransitReport: null,
+  transitComparison: buildTransitComparison(null, null),
   chartHeaders: null,
   reportHeaders: null,
 };
@@ -116,10 +151,18 @@ export function EngineWorkbenchClient() {
         context: state.chartResponse?.context ?? null,
         adapterNatalReport: state.adapterNatalReport,
         nativeNatalReport: state.nativeNatalReport,
-        transitReport: state.transitReport,
+        adapterTransitReport: state.adapterTransitReport,
+        nativeTransitReport: state.nativeTransitReport,
         chartFacts,
       }),
-    [chartFacts, state.chartResponse?.context, state.adapterNatalReport, state.nativeNatalReport, state.transitReport]
+    [
+      chartFacts,
+      state.chartResponse?.context,
+      state.adapterNatalReport,
+      state.nativeNatalReport,
+      state.adapterTransitReport,
+      state.nativeTransitReport,
+    ]
   );
 
   async function runInspection(event: FormEvent<HTMLFormElement>) {
@@ -149,7 +192,9 @@ export function EngineWorkbenchClient() {
         adapterNatalReport,
         nativeNatalReport,
         natalComparison,
-        transitReport: null,
+        adapterTransitReport: null,
+        nativeTransitReport: null,
+        transitComparison: buildTransitComparison(null, null),
         chartHeaders: chart.headers,
         reportHeaders: null,
       });
@@ -158,12 +203,23 @@ export function EngineWorkbenchClient() {
       const report = await postJson<GenerateReportResponse>("/api/generate-report", {
         chartSignature: chart.body.chartSignature,
       });
-      const transitReport = buildFullTransitReport({
+      const reportGeneratedAtISO = new Date().toISOString();
+      const adapterTransitReport = buildFullTransitReport({
         report: report.body.report,
         context: report.body.context,
         selectedTransit: report.body.selectedTransit,
-        generatedAtISO: new Date().toISOString(),
+        generatedAtISO: reportGeneratedAtISO,
+        source: "adapter",
       });
+      const nativeTransitReport = buildFullTransitReport({
+        report: report.body.report,
+        context: report.body.context,
+        selectedTransit: report.body.selectedTransit,
+        generatedAtISO: reportGeneratedAtISO,
+        selectedTransitKey: adapterTransitReport.featuredInfluence.id,
+        source: "native",
+      });
+      const transitComparison = buildTransitComparison(adapterTransitReport, nativeTransitReport);
 
       setState({
         chartResponse: chart.body,
@@ -171,7 +227,9 @@ export function EngineWorkbenchClient() {
         adapterNatalReport,
         nativeNatalReport,
         natalComparison,
-        transitReport,
+        adapterTransitReport,
+        nativeTransitReport,
+        transitComparison,
         chartHeaders: chart.headers,
         reportHeaders: report.headers,
       });
@@ -266,7 +324,9 @@ export function EngineWorkbenchClient() {
         <Panel title="Native vs adapter natal comparison" value={state.natalComparison} />
         <Panel title="Adapter-backed FullNatalReport" value={state.adapterNatalReport} />
         <Panel title="Native FullNatalReport" value={state.nativeNatalReport} />
-        <Panel title="FullTransitReport" value={state.transitReport} />
+        <Panel title="Native vs adapter transit comparison" value={state.transitComparison} />
+        <Panel title="Adapter-backed FullTransitReport" value={state.adapterTransitReport} />
+        <Panel title="Native FullTransitReport" value={state.nativeTransitReport} />
         <Panel title="Timing" value={buildTimingPanel(state.chartHeaders, state.reportHeaders)} />
         <Panel title="Safety / privacy" value={safetyPanel} />
       </div>
@@ -345,6 +405,61 @@ function placementCount(report: FullNatalReport): number {
     ...report.chartPatterns,
     ...report.chartTensions,
   ].filter(Boolean).length;
+}
+
+function buildTransitComparison(
+  adapterBacked: FullTransitReport | null,
+  native: FullTransitReport | null
+): TransitComparisonSummary {
+  return {
+    chartFactsId: {
+      adapterBacked: adapterBacked?.meta.chartFactsId,
+      native: native?.meta.chartFactsId,
+      matches: Boolean(
+        adapterBacked && native && adapterBacked.meta.chartFactsId === native.meta.chartFactsId
+      ),
+    },
+    selectedTransitKey: {
+      adapterBacked: adapterBacked?.featuredInfluence.id,
+      native: native?.featuredInfluence.id,
+      matches: Boolean(
+        adapterBacked && native && adapterBacked.featuredInfluence.id === native.featuredInfluence.id
+      ),
+    },
+    featuredInfluence: {
+      adapterBacked: adapterBacked?.featuredInfluence.plainLanguageLabel,
+      native: native?.featuredInfluence.plainLanguageLabel,
+      matches: Boolean(
+        adapterBacked &&
+          native &&
+          adapterBacked.featuredInfluence.plainLanguageLabel ===
+            native.featuredInfluence.plainLanguageLabel
+      ),
+    },
+    shortTermInfluences: compareCounts(
+      adapterBacked?.shortTermInfluences.length ?? 0,
+      native?.shortTermInfluences.length ?? 0
+    ),
+    longTermInfluences: compareCounts(
+      adapterBacked?.longTermInfluences.length ?? 0,
+      native?.longTermInfluences.length ?? 0
+    ),
+    shareLines: compareCounts(adapterBacked?.shareLines.length ?? 0, native?.shareLines.length ?? 0),
+    safetyFlags: {
+      birthTimeKnownMatches:
+        adapterBacked?.safetyFlags.birthTimeKnown === native?.safetyFlags.birthTimeKnown,
+      housesVisibleMatches:
+        adapterBacked?.safetyFlags.housesVisible === native?.safetyFlags.housesVisible,
+      shareSafeMatches: adapterBacked?.safetyFlags.shareSafe === native?.safetyFlags.shareSafe,
+      privateBirthDataExcludedMatches:
+        adapterBacked?.safetyFlags.privateBirthDataExcluded ===
+        native?.safetyFlags.privateBirthDataExcluded,
+    },
+    styleProfiles: {
+      adapterBacked: adapterBacked?.meta.styleProfileId ?? "waiting",
+      native: native?.meta.styleProfileId ?? "waiting",
+    },
+  };
 }
 
 function Status({ stage, error }: { stage: WorkbenchStage; error: string | null }) {
@@ -491,20 +606,23 @@ function buildSafetyPanel({
   context,
   adapterNatalReport,
   nativeNatalReport,
-  transitReport,
+  adapterTransitReport,
+  nativeTransitReport,
   chartFacts,
 }: {
   context: AstrologyContext | null;
   adapterNatalReport: FullNatalReport | null;
   nativeNatalReport: FullNatalReport | null;
-  transitReport: FullTransitReport | null;
+  adapterTransitReport: FullTransitReport | null;
+  nativeTransitReport: FullTransitReport | null;
   chartFacts: unknown;
 }) {
   const inspectedPayload = {
     chartFacts,
     adapterNatalReport,
     nativeNatalReport,
-    transitReport,
+    adapterTransitReport,
+    nativeTransitReport,
   };
 
   return {
@@ -514,10 +632,12 @@ function buildSafetyPanel({
     shareSafe:
       Boolean(adapterNatalReport?.safetyFlags.shareSafe ?? true) &&
       Boolean(nativeNatalReport?.safetyFlags.shareSafe ?? true) &&
-      Boolean(transitReport?.safetyFlags.shareSafe ?? true),
+      Boolean(adapterTransitReport?.safetyFlags.shareSafe ?? true) &&
+      Boolean(nativeTransitReport?.safetyFlags.shareSafe ?? true),
     adapterNatalSafety: adapterNatalReport?.safetyFlags ?? null,
     nativeNatalSafety: nativeNatalReport?.safetyFlags ?? null,
-    transitSafety: transitReport?.safetyFlags ?? null,
+    adapterTransitSafety: adapterTransitReport?.safetyFlags ?? null,
+    nativeTransitSafety: nativeTransitReport?.safetyFlags ?? null,
   };
 }
 
