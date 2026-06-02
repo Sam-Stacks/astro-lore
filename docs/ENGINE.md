@@ -105,6 +105,12 @@ safe `ChartFactsMeta` fields, the canonical `chartFactsHash`, and how the
 signed chart-context flow binds Today report generation to sanitized chart
 facts without exposing raw birth input.
 
+The current native report inspection milestone is documented in
+[`docs/native-engine-milestone.md`](./native-engine-milestone.md). It records
+that native natal and native transit report foundations now both have eval
+coverage, CLI comparison, internal source switches, and `/dev/engine`
+comparison panels while public defaults remain adapter-backed.
+
 Important current files:
 
 - `src/lib/astro/getAstrologyContext.ts`
@@ -172,16 +178,21 @@ Important current files:
 - `src/lib/lore/types.ts`
 - `src/app/api/generate-report/route.ts`
 
-Current output shape is still Astro Lore app-shaped. Future engine work should
-separate reusable report contracts from the Astro Lore presentation.
+Current public output shape is still Astro Lore app-shaped. Reusable report
+contracts and builders now exist for inspection, but the public app still uses
+adapter-backed output by default.
 
-Future target contracts:
+Current reusable report contracts:
 
 - `FullNatalReport`
 - `FullTransitReport`
 - `ShareLine`
 - `TechnicalNote`
 - `InterpretationMeta`
+
+Future engine work should continue separating reusable report output from Astro
+Lore presentation without changing public defaults until a dedicated switch
+branch is approved.
 
 The interpretation layer should answer:
 
@@ -359,15 +370,21 @@ Current signed-context expectation:
 
 ## Current Engine Outputs
 
-Current output is not yet organized around reusable engine contracts. The app
+Current public output is still the Astro Lore reference app output. The app
 still blends calculation, interpretation, style, and presentation concerns in
-places.
+places, and public defaults remain adapter-backed.
 
-Current reusable pieces already exist:
+Current reusable engine pieces already exist:
 
 - normalized astrology context
 - selected transit
 - ranked transits
+- `FullNatalReport` / `FullTransitReport` contracts
+- adapter-backed full report builders
+- native natal and native transit report builders
+- internal source switches for native inspection
+- deterministic eval CLI output
+- `/dev/engine` side-by-side inspection
 - natal pins
 - lore pins
 - generated Astro Lore report
@@ -375,12 +392,13 @@ Current reusable pieces already exist:
 - timing summaries
 - share-safe copy helpers
 
-Future engine work should preserve current behavior while making these outputs
-more explicit.
+Native report paths are inspection-ready, not public defaults. Future engine
+work should preserve current behavior while using the eval CLI and `/dev/engine`
+to compare native and adapter-backed output before any default flip.
 
 ## Target Engine Outputs
 
-Future `FullNatalReport` should eventually include:
+`FullNatalReport` includes or is expected to preserve:
 
 - `identitySynthesis`
 - `bigThreeSynthesis`
@@ -394,9 +412,9 @@ Future `FullNatalReport` should eventually include:
 - `chartTensions`
 - `shareLines`
 - `technicalSourceNotes`
-- `privacyFlags`
+- `safetyFlags`
 
-Future `FullTransitReport` should eventually include:
+`FullTransitReport` includes or is expected to preserve:
 
 - `dailyGuide`
 - `verbHeadline`
@@ -483,7 +501,11 @@ Also confirm:
 - no birth date/time/place/coordinates in copied or exported content
 - 390px mobile has no horizontal overflow after UI-adjacent changes
 
-## Next Branch Map
+## Historical Branch Map
+
+This map records the original engine-extraction starter sequence. The current
+native report inspection milestone is tracked in
+[`docs/native-engine-milestone.md`](./native-engine-milestone.md).
 
 ### 1. `codex/engine-report-contracts`
 
