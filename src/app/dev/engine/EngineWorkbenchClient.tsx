@@ -148,7 +148,7 @@ export function EngineWorkbenchClient() {
   const [stage, setStage] = useState<WorkbenchStage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<WorkbenchState>(emptyWorkbenchState);
-  const [preferredReportPath, setPreferredReportPath] = useState<PreferredReportPath>("adapter");
+  const [preferredReportPath, setPreferredReportPath] = useState<PreferredReportPath>("native");
 
   const chartFacts = useMemo(
     () =>
