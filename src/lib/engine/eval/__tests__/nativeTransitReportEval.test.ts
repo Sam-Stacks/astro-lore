@@ -13,6 +13,7 @@ describe("evaluateNativeTransitReport", () => {
   test("evaluates native transit output and exposes the key transit identity", () => {
     const result = evaluateNativeTransitReport({
       context: knownFixture.context,
+      report: knownFixture.report,
       selectedTransit: knownFixture.selectedTransit,
       chartFactsId: knownFixture.chartFactsId,
       generatedAtISO: knownFixture.generatedAtISO,
@@ -27,11 +28,30 @@ describe("evaluateNativeTransitReport", () => {
     expect(result.nativeWeakDimensions).toEqual([]);
     expect(dimensionScore(result.nativeEvalResult, "privacySafety")).toBe(5);
     expect(dimensionScore(result.nativeEvalResult, "chartGrounding")).toBe(4);
+    expect(result.adapterBackedReport.reportType).toBe("transit");
+    expect(result.adapterBackedSummary.passing).toBe(true);
+    expect(result.comparison.meta.chartFactsIdMatches).toBe(true);
+    expect(result.comparison.selectedTransitKey.matches).toBe(true);
+    expect(result.comparison.featuredInfluence.labelMatches).toBe(true);
+    expect(result.comparison.shortTermInfluences).toEqual({
+      nativeCount: 1,
+      adapterBackedCount: 1,
+    });
+    expect(result.comparison.longTermInfluences).toEqual({
+      nativeCount: 1,
+      adapterBackedCount: 1,
+    });
+    expect(result.comparison.shareLines).toEqual({
+      nativeCount: 1,
+      adapterBackedCount: 1,
+    });
+    expect(result.comparison.safetyFlags.shareSafeMatches).toBe(true);
   });
 
   test("keeps unknown birth-time transit output private and house-safe", () => {
     const result = evaluateNativeTransitReport({
       context: unknownFixture.context,
+      report: unknownFixture.report,
       selectedTransit: unknownFixture.selectedTransit,
       chartFactsId: unknownFixture.chartFactsId,
       generatedAtISO: unknownFixture.generatedAtISO,
@@ -55,6 +75,7 @@ describe("evaluateNativeTransitReport", () => {
   test("derives a stable key transit identity from the native report", () => {
     const result = evaluateNativeTransitReport({
       context: knownFixture.context,
+      report: knownFixture.report,
       selectedTransit: knownFixture.selectedTransit,
     });
 
@@ -72,7 +93,7 @@ describe("evaluateNativeTransitReport", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     try {
-      evaluateNativeTransitReport({ context, selectedTransit });
+      evaluateNativeTransitReport({ context, report: knownFixture.report, selectedTransit });
 
       expect(JSON.stringify(context)).toBe(beforeContext);
       expect(JSON.stringify(selectedTransit)).toBe(beforeTransit);

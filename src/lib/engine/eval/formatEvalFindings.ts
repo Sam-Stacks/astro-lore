@@ -1,4 +1,5 @@
 import type { NativeNatalReportComparison } from "@/lib/engine/eval/evaluateNativeNatalReport";
+import type { NativeTransitReportComparison } from "@/lib/engine/eval/evaluateNativeTransitReport";
 import type { EngineEvalDimension, EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
 import { getEngineEvalRubric } from "@/lib/engine/eval/rubric";
 
@@ -20,11 +21,19 @@ export type NativeTransitEvalEntry = EvalFindingsEntry & {
   keyTransitIdentity: string;
 };
 
+export type NativeTransitComparisonEntry = {
+  label: string;
+  nativeReportType: "transit";
+  adapterBackedReportType: "transit";
+  comparison: NativeTransitReportComparison;
+};
+
 export type FormatEvalFindingsArgs = {
   idealResults: readonly EvalFindingsEntry[];
   nativeNatalResults?: readonly EvalFindingsEntry[];
   nativeTransitResults?: readonly NativeTransitEvalEntry[];
   nativeNatalComparisons?: readonly NativeNatalComparisonEntry[];
+  nativeTransitComparisons?: readonly NativeTransitComparisonEntry[];
   fixtureResults: readonly EvalFindingsEntry[];
 };
 
@@ -33,6 +42,7 @@ export function formatEvalFindings({
   nativeNatalResults = [],
   nativeTransitResults = [],
   nativeNatalComparisons = [],
+  nativeTransitComparisons = [],
   fixtureResults,
 }: FormatEvalFindingsArgs): string {
   return [
@@ -48,6 +58,10 @@ export function formatEvalFindings({
     "Native Transit Report",
     "Informational only - does not fail CI.",
     ...formatNativeTransitEntries(nativeTransitResults),
+    "",
+    "Native vs Adapter Transit Comparison",
+    "Informational only - does not fail CI.",
+    ...formatNativeTransitComparisons(nativeTransitComparisons),
     "",
     "Native vs Adapter Natal Comparison",
     "Informational only - does not fail CI.",
@@ -110,6 +124,27 @@ function formatNativeTransitEntries(entries: readonly NativeTransitEvalEntry[]) 
   });
 }
 
+function formatNativeTransitComparisons(entries: readonly NativeTransitComparisonEntry[]) {
+  if (entries.length === 0) return ["- none"];
+
+  return entries.flatMap((entry) => {
+    const comparison = entry.comparison;
+
+    return [
+      `- ${entry.label}: INFO`,
+      `  FullTransitReport compatible: native ${yesNo(entry.nativeReportType === "transit")} / adapter ${yesNo(entry.adapterBackedReportType === "transit")}`,
+      `  chartFactsId match: ${yesNo(comparison.meta.chartFactsIdMatches)}`,
+      `  selectedTransitKey match: ${yesNo(comparison.selectedTransitKey.matches)}`,
+      `  featuredInfluence label: native ${comparison.featuredInfluence.nativeLabel} / adapter ${comparison.featuredInfluence.adapterBackedLabel}`,
+      `  shortTermInfluence count: native ${comparison.shortTermInfluences.nativeCount} / adapter ${comparison.shortTermInfluences.adapterBackedCount}`,
+      `  longTermInfluence count: native ${comparison.longTermInfluences.nativeCount} / adapter ${comparison.longTermInfluences.adapterBackedCount}`,
+      `  shareLine count: native ${comparison.shareLines.nativeCount} / adapter ${comparison.shareLines.adapterBackedCount}`,
+      `  safety flags match: ${yesNo(transitSafetyFlagsMatch(comparison))}`,
+      `  style profiles: native ${comparison.meta.nativeStyleProfileId} / adapter ${comparison.meta.adapterBackedStyleProfileId}`,
+    ];
+  });
+}
+
 function formatNativeNatalComparisons(entries: readonly NativeNatalComparisonEntry[]) {
   if (entries.length === 0) return ["- none"];
 
@@ -162,6 +197,15 @@ function formatBigThree(presence: NativeNatalReportComparison["bigThree"]["nativ
 }
 
 function safetyFlagsMatch(comparison: NativeNatalReportComparison) {
+  return (
+    comparison.safetyFlags.birthTimeKnownMatches &&
+    comparison.safetyFlags.housesVisibleMatches &&
+    comparison.safetyFlags.shareSafeMatches &&
+    comparison.safetyFlags.privateBirthDataExcludedMatches
+  );
+}
+
+function transitSafetyFlagsMatch(comparison: NativeTransitReportComparison) {
   return (
     comparison.safetyFlags.birthTimeKnownMatches &&
     comparison.safetyFlags.housesVisibleMatches &&

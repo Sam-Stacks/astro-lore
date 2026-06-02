@@ -7,10 +7,17 @@ import {
   evaluateNativeNatalReport,
   type NativeNatalReportComparison,
 } from "@/lib/engine/eval/evaluateNativeNatalReport";
-import { evaluateNativeTransitReport } from "@/lib/engine/eval/evaluateNativeTransitReport";
+import {
+  evaluateNativeTransitReport,
+  type NativeTransitReportComparison,
+} from "@/lib/engine/eval/evaluateNativeTransitReport";
 import type { EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
 import { summarizeEvalResult } from "@/lib/engine/eval/rubric";
-import { formatEvalFindings, type NativeTransitEvalEntry } from "@/lib/engine/eval/formatEvalFindings";
+import {
+  formatEvalFindings,
+  type NativeTransitComparisonEntry,
+  type NativeTransitEvalEntry,
+} from "@/lib/engine/eval/formatEvalFindings";
 
 export type EngineEvalSampleEntry = {
   label: string;
@@ -31,12 +38,20 @@ export type EngineEvalNativeNatalComparisonResult = {
   comparison: NativeNatalReportComparison;
 };
 
+export type EngineEvalNativeTransitComparisonResult = {
+  label: string;
+  nativeReportType: "transit";
+  adapterBackedReportType: "transit";
+  comparison: NativeTransitReportComparison;
+};
+
 export type EngineEvalSamplesRun = {
   title: "Engine Eval Samples";
   results: EngineEvalSampleRunResult[];
   nativeNatalResults: EngineEvalSampleRunResult[];
   nativeTransitResults: NativeTransitEvalEntry[];
   nativeNatalComparisons: EngineEvalNativeNatalComparisonResult[];
+  nativeTransitComparisons: EngineEvalNativeTransitComparisonResult[];
   fixtureResults: EngineEvalSampleRunResult[];
   passing: boolean;
   exitCode: 0 | 1;
@@ -65,7 +80,9 @@ export function runEngineEvalSamples(
   const nativeNatalRuns = getNativeNatalEvalRuns();
   const nativeNatalResults = nativeNatalRuns.map((run) => run.evalResult);
   const nativeNatalComparisons = nativeNatalRuns.map((run) => run.comparisonResult);
-  const nativeTransitResults = getNativeTransitEvalResults();
+  const nativeTransitRuns = getNativeTransitEvalRuns();
+  const nativeTransitResults = nativeTransitRuns.map((run) => run.evalResult);
+  const nativeTransitComparisons = nativeTransitRuns.map((run) => run.comparisonResult);
   const fixtureResults = getCurrentAdapterFixtureEvalResults();
   const passing = results.every((result) => result.summary.passing);
 
@@ -75,6 +92,7 @@ export function runEngineEvalSamples(
     nativeNatalResults,
     nativeTransitResults,
     nativeNatalComparisons,
+    nativeTransitComparisons,
     fixtureResults,
     passing,
     exitCode: passing ? 0 : 1,
@@ -83,7 +101,8 @@ export function runEngineEvalSamples(
       fixtureResults,
       nativeNatalResults,
       nativeNatalComparisons,
-      nativeTransitResults
+      nativeTransitResults,
+      nativeTransitComparisons
     ),
   };
 }
@@ -93,13 +112,15 @@ export function formatEngineEvalSamples(
   fixtureResults: readonly EngineEvalSampleRunResult[] = [],
   nativeNatalResults: readonly EngineEvalSampleRunResult[] = [],
   nativeNatalComparisons: readonly EngineEvalNativeNatalComparisonResult[] = [],
-  nativeTransitResults: readonly NativeTransitEvalEntry[] = []
+  nativeTransitResults: readonly NativeTransitEvalEntry[] = [],
+  nativeTransitComparisons: readonly NativeTransitComparisonEntry[] = []
 ): string {
   return formatEvalFindings({
     idealResults: results,
     nativeNatalResults,
     nativeTransitResults,
     nativeNatalComparisons,
+    nativeTransitComparisons,
     fixtureResults,
   });
 }
@@ -128,10 +149,14 @@ function getNativeNatalEvalRuns(): Array<{
   ];
 }
 
-function getNativeTransitEvalResults(): NativeTransitEvalEntry[] {
+function getNativeTransitEvalRuns(): Array<{
+  evalResult: NativeTransitEvalEntry;
+  comparisonResult: EngineEvalNativeTransitComparisonResult;
+}> {
   const fixture = currentAdapterFixtures[0];
   const result = evaluateNativeTransitReport({
     context: fixture.context,
+    report: fixture.report,
     selectedTransit: fixture.selectedTransit,
     chartFactsId: fixture.chartFactsId,
     generatedAtISO: fixture.generatedAtISO,
@@ -139,9 +164,17 @@ function getNativeTransitEvalResults(): NativeTransitEvalEntry[] {
 
   return [
     {
-      ...evalResultFor("Native transit report", result.nativeEvalResult, "transit"),
-      selectedTransitKey: result.selectedTransitKey,
-      keyTransitIdentity: result.keyTransitIdentity,
+      evalResult: {
+        ...evalResultFor("Native transit report", result.nativeEvalResult, "transit"),
+        selectedTransitKey: result.selectedTransitKey,
+        keyTransitIdentity: result.keyTransitIdentity,
+      },
+      comparisonResult: {
+        label: "Native transit vs adapter-backed transit",
+        nativeReportType: result.nativeReport.reportType,
+        adapterBackedReportType: result.adapterBackedReport.reportType,
+        comparison: result.comparison,
+      },
     },
   ];
 }
