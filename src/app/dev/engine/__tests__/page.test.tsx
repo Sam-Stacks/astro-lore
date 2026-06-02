@@ -19,7 +19,9 @@ describe("internal engine workbench", () => {
     expect(html).toContain("Engine workbench");
     expect(html).toContain("Input");
     expect(html).toContain("Chart facts");
-    expect(html).toContain("FullNatalReport");
+    expect(html).toContain("Adapter-backed FullNatalReport");
+    expect(html).toContain("Native FullNatalReport");
+    expect(html).toContain("Native vs adapter natal comparison");
     expect(html).toContain("FullTransitReport");
     expect(html).toContain("Timing");
     expect(html).toContain("Safety / privacy");
@@ -41,7 +43,21 @@ describe("internal engine workbench", () => {
 
     expect(source).toContain("@/lib/engine/reports/buildFullNatalReport");
     expect(source).toContain("@/lib/engine/reports/buildFullTransitReport");
+    expect(source).toContain('source: "adapter"');
+    expect(source).toContain('source: "native"');
     expect(source).not.toContain("@/lib/engine/adapters/currentNatalReportAdapter");
     expect(source).not.toContain("@/lib/engine/adapters/currentTransitReportAdapter");
+  });
+
+  it("renders a native natal comparison summary in the workbench shell", () => {
+    const html = renderToStaticMarkup(<EngineWorkbenchClient />);
+
+    expect(html).toContain("Native vs adapter natal comparison");
+    expect(html).toContain("chartFactsIdMatches");
+    expect(html).toContain("placementCount");
+    expect(html).toContain("loudHouseCount");
+    expect(html).toContain("shareLineCount");
+    expect(html).toContain("safetyFlags");
+    expect(html).toContain("styleProfiles");
   });
 });
