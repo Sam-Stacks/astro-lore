@@ -7,9 +7,10 @@ import {
   evaluateNativeNatalReport,
   type NativeNatalReportComparison,
 } from "@/lib/engine/eval/evaluateNativeNatalReport";
+import { evaluateNativeTransitReport } from "@/lib/engine/eval/evaluateNativeTransitReport";
 import type { EngineEvalResult, EngineEvalSummary } from "@/lib/engine/eval/rubric";
 import { summarizeEvalResult } from "@/lib/engine/eval/rubric";
-import { formatEvalFindings } from "@/lib/engine/eval/formatEvalFindings";
+import { formatEvalFindings, type NativeTransitEvalEntry } from "@/lib/engine/eval/formatEvalFindings";
 
 export type EngineEvalSampleEntry = {
   label: string;
@@ -34,6 +35,7 @@ export type EngineEvalSamplesRun = {
   title: "Engine Eval Samples";
   results: EngineEvalSampleRunResult[];
   nativeNatalResults: EngineEvalSampleRunResult[];
+  nativeTransitResults: NativeTransitEvalEntry[];
   nativeNatalComparisons: EngineEvalNativeNatalComparisonResult[];
   fixtureResults: EngineEvalSampleRunResult[];
   passing: boolean;
@@ -63,6 +65,7 @@ export function runEngineEvalSamples(
   const nativeNatalRuns = getNativeNatalEvalRuns();
   const nativeNatalResults = nativeNatalRuns.map((run) => run.evalResult);
   const nativeNatalComparisons = nativeNatalRuns.map((run) => run.comparisonResult);
+  const nativeTransitResults = getNativeTransitEvalResults();
   const fixtureResults = getCurrentAdapterFixtureEvalResults();
   const passing = results.every((result) => result.summary.passing);
 
@@ -70,11 +73,18 @@ export function runEngineEvalSamples(
     title: "Engine Eval Samples",
     results,
     nativeNatalResults,
+    nativeTransitResults,
     nativeNatalComparisons,
     fixtureResults,
     passing,
     exitCode: passing ? 0 : 1,
-    output: formatEngineEvalSamples(results, fixtureResults, nativeNatalResults, nativeNatalComparisons),
+    output: formatEngineEvalSamples(
+      results,
+      fixtureResults,
+      nativeNatalResults,
+      nativeNatalComparisons,
+      nativeTransitResults
+    ),
   };
 }
 
@@ -82,9 +92,16 @@ export function formatEngineEvalSamples(
   results: readonly EngineEvalSampleRunResult[],
   fixtureResults: readonly EngineEvalSampleRunResult[] = [],
   nativeNatalResults: readonly EngineEvalSampleRunResult[] = [],
-  nativeNatalComparisons: readonly EngineEvalNativeNatalComparisonResult[] = []
+  nativeNatalComparisons: readonly EngineEvalNativeNatalComparisonResult[] = [],
+  nativeTransitResults: readonly NativeTransitEvalEntry[] = []
 ): string {
-  return formatEvalFindings({ idealResults: results, nativeNatalResults, nativeNatalComparisons, fixtureResults });
+  return formatEvalFindings({
+    idealResults: results,
+    nativeNatalResults,
+    nativeTransitResults,
+    nativeNatalComparisons,
+    fixtureResults,
+  });
 }
 
 function getNativeNatalEvalRuns(): Array<{
@@ -107,6 +124,24 @@ function getNativeNatalEvalRuns(): Array<{
         adapterBackedReportType: result.adapterBackedReport.reportType,
         comparison: result.comparison,
       },
+    },
+  ];
+}
+
+function getNativeTransitEvalResults(): NativeTransitEvalEntry[] {
+  const fixture = currentAdapterFixtures[0];
+  const result = evaluateNativeTransitReport({
+    context: fixture.context,
+    selectedTransit: fixture.selectedTransit,
+    chartFactsId: fixture.chartFactsId,
+    generatedAtISO: fixture.generatedAtISO,
+  });
+
+  return [
+    {
+      ...evalResultFor("Native transit report", result.nativeEvalResult, "transit"),
+      selectedTransitKey: result.selectedTransitKey,
+      keyTransitIdentity: result.keyTransitIdentity,
     },
   ];
 }
