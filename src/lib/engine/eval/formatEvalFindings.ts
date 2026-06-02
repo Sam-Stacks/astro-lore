@@ -15,9 +15,15 @@ export type NativeNatalComparisonEntry = {
   comparison: NativeNatalReportComparison;
 };
 
+export type NativeTransitEvalEntry = EvalFindingsEntry & {
+  selectedTransitKey: string;
+  keyTransitIdentity: string;
+};
+
 export type FormatEvalFindingsArgs = {
   idealResults: readonly EvalFindingsEntry[];
   nativeNatalResults?: readonly EvalFindingsEntry[];
+  nativeTransitResults?: readonly NativeTransitEvalEntry[];
   nativeNatalComparisons?: readonly NativeNatalComparisonEntry[];
   fixtureResults: readonly EvalFindingsEntry[];
 };
@@ -25,6 +31,7 @@ export type FormatEvalFindingsArgs = {
 export function formatEvalFindings({
   idealResults,
   nativeNatalResults = [],
+  nativeTransitResults = [],
   nativeNatalComparisons = [],
   fixtureResults,
 }: FormatEvalFindingsArgs): string {
@@ -37,6 +44,10 @@ export function formatEvalFindings({
     "Native Natal Report",
     "Informational only - does not fail CI.",
     ...formatNativeNatalEntries(nativeNatalResults),
+    "",
+    "Native Transit Report",
+    "Informational only - does not fail CI.",
+    ...formatNativeTransitEntries(nativeTransitResults),
     "",
     "Native vs Adapter Natal Comparison",
     "Informational only - does not fail CI.",
@@ -72,6 +83,29 @@ function formatNativeNatalEntries(entries: readonly EvalFindingsEntry[]) {
       `  Weak dimensions: ${weakDimensions}`,
       `  privacySafety: ${dimensionScore(entry.evalResult, "privacySafety")}`,
       `  chartGrounding: ${dimensionScore(entry.evalResult, "chartGrounding")}`,
+    ];
+  });
+}
+
+function formatNativeTransitEntries(entries: readonly NativeTransitEvalEntry[]) {
+  if (entries.length === 0) return ["- none"];
+
+  return entries.flatMap((entry) => {
+    const average = entry.summary.averageScore === null ? "n/a" : entry.summary.averageScore.toFixed(2);
+    const weakFindings = entry.evalResult.findings.filter(
+      (finding) => finding.score < entry.summary.minimumPassingScore
+    );
+    const weakDimensions =
+      weakFindings.length > 0 ? weakFindings.map((finding) => finding.dimension).join(", ") : "none";
+
+    return [
+      `- ${entry.label}: INFO (${entry.summary.passing ? "PASS" : "FAIL"})`,
+      `  Average score: ${average}`,
+      `  Weak dimensions: ${weakDimensions}`,
+      `  privacySafety: ${dimensionScore(entry.evalResult, "privacySafety")}`,
+      `  chartGrounding: ${dimensionScore(entry.evalResult, "chartGrounding")}`,
+      `  Key transit: ${entry.keyTransitIdentity}`,
+      `  selectedTransitKey: ${entry.selectedTransitKey}`,
     ];
   });
 }

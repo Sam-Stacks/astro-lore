@@ -22,6 +22,9 @@ describe("engine eval sample CLI helper", () => {
     expect(run.output).toContain("Weak dimensions: none");
     expect(run.output).toContain("privacySafety: 5");
     expect(run.output).toContain("chartGrounding: 4");
+    expect(run.output).toContain("Native Transit Report");
+    expect(run.output).toContain("Native transit report: INFO");
+    expect(run.output).toContain("Key transit: Mars meets your Sun");
     expect(run.output).toContain("Native vs Adapter Natal Comparison");
     expect(run.output).toContain("Native natal vs adapter-backed natal: INFO");
     expect(run.output).toContain("FullNatalReport compatible: native yes / adapter yes");
