@@ -11,6 +11,13 @@ type WorkbenchStage = "idle" | "chart" | "today" | "done" | "error";
 
 type HeaderTiming = Record<string, string | null>;
 
+type PreferredReportPath = "adapter" | "native";
+
+type ReportPathPanel = {
+  title: string;
+  value: unknown;
+};
+
 type WorkbenchState = {
   chartResponse: GenerateChartResponse | null;
   reportResponse: GenerateReportResponse | null;
@@ -104,6 +111,15 @@ const emptyWorkbenchState: WorkbenchState = {
   reportHeaders: null,
 };
 
+export function orderReportPathPanels(
+  preferredReportPath: PreferredReportPath,
+  panels: { adapterBacked: ReportPathPanel; native: ReportPathPanel }
+): ReportPathPanel[] {
+  return preferredReportPath === "native"
+    ? [panels.native, panels.adapterBacked]
+    : [panels.adapterBacked, panels.native];
+}
+
 const defaultForm: BirthFormState = {
   name: "",
   birthDate: "",
@@ -132,6 +148,7 @@ export function EngineWorkbenchClient() {
   const [stage, setStage] = useState<WorkbenchStage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<WorkbenchState>(emptyWorkbenchState);
+  const [preferredReportPath, setPreferredReportPath] = useState<PreferredReportPath>("adapter");
 
   const chartFacts = useMemo(
     () =>
@@ -164,6 +181,15 @@ export function EngineWorkbenchClient() {
       state.nativeTransitReport,
     ]
   );
+
+  const natalReportPanels = orderReportPathPanels(preferredReportPath, {
+    adapterBacked: { title: "Adapter-backed FullNatalReport", value: state.adapterNatalReport },
+    native: { title: "Native FullNatalReport", value: state.nativeNatalReport },
+  });
+  const transitReportPanels = orderReportPathPanels(preferredReportPath, {
+    adapterBacked: { title: "Adapter-backed FullTransitReport", value: state.adapterTransitReport },
+    native: { title: "Native FullTransitReport", value: state.nativeTransitReport },
+  });
 
   async function runInspection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -313,6 +339,29 @@ export function EngineWorkbenchClient() {
                 style={styles.input}
               />
             </label>
+            <fieldset style={styles.fieldset}>
+              <legend style={styles.legend}>Preferred report path</legend>
+              <label style={styles.radioLabel}>
+                <input
+                  type="radio"
+                  name="preferredReportPath"
+                  value="adapter"
+                  checked={preferredReportPath === "adapter"}
+                  onChange={() => setPreferredReportPath("adapter")}
+                />
+                Adapter-backed
+              </label>
+              <label style={styles.radioLabel}>
+                <input
+                  type="radio"
+                  name="preferredReportPath"
+                  value="native"
+                  checked={preferredReportPath === "native"}
+                  onChange={() => setPreferredReportPath("native")}
+                />
+                Native
+              </label>
+            </fieldset>
             <button type="submit" disabled={stage === "chart" || stage === "today"} style={styles.button}>
               Run engine inspection
             </button>
@@ -322,11 +371,13 @@ export function EngineWorkbenchClient() {
 
         <Panel title="Chart facts" value={chartFacts} />
         <Panel title="Native vs adapter natal comparison" value={state.natalComparison} />
-        <Panel title="Adapter-backed FullNatalReport" value={state.adapterNatalReport} />
-        <Panel title="Native FullNatalReport" value={state.nativeNatalReport} />
+        {natalReportPanels.map((panel) => (
+          <Panel key={panel.title} title={panel.title} value={panel.value} />
+        ))}
         <Panel title="Native vs adapter transit comparison" value={state.transitComparison} />
-        <Panel title="Adapter-backed FullTransitReport" value={state.adapterTransitReport} />
-        <Panel title="Native FullTransitReport" value={state.nativeTransitReport} />
+        {transitReportPanels.map((panel) => (
+          <Panel key={panel.title} title={panel.title} value={panel.value} />
+        ))}
         <Panel title="Timing" value={buildTimingPanel(state.chartHeaders, state.reportHeaders)} />
         <Panel title="Safety / privacy" value={safetyPanel} />
       </div>
@@ -713,6 +764,25 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
   },
   checkLabel: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    fontSize: "13px",
+    fontWeight: 700,
+  },
+  fieldset: {
+    border: "1px solid #17130f",
+    borderRadius: "6px",
+    padding: "10px",
+    display: "grid",
+    gap: "8px",
+  },
+  legend: {
+    padding: "0 4px",
+    fontSize: "13px",
+    fontWeight: 800,
+  },
+  radioLabel: {
     display: "flex",
     alignItems: "center",
     gap: "8px",

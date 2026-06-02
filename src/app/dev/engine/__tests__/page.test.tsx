@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home from "@/app/page";
-import { EngineWorkbenchClient } from "@/app/dev/engine/EngineWorkbenchClient";
+import { EngineWorkbenchClient, orderReportPathPanels } from "@/app/dev/engine/EngineWorkbenchClient";
 import { isEngineWorkbenchEnabled } from "@/lib/engine/workbenchAccess";
 
 describe("internal engine workbench", () => {
@@ -28,6 +28,41 @@ describe("internal engine workbench", () => {
     expect(html).toContain("Timing");
     expect(html).toContain("Safety / privacy");
     expect(html).toContain("Run engine inspection");
+  });
+
+  it("renders a preferred report path toggle in the workbench shell", () => {
+    const html = renderToStaticMarkup(<EngineWorkbenchClient />);
+
+    expect(html).toContain("Preferred report path");
+    expect(html).toContain("Adapter-backed");
+    expect(html).toContain("Native");
+  });
+
+  it("keeps adapter-backed reports first by default", () => {
+    const html = renderToStaticMarkup(<EngineWorkbenchClient />);
+
+    expect(html.indexOf("Adapter-backed FullNatalReport")).toBeLessThan(
+      html.indexOf("Native FullNatalReport")
+    );
+    expect(html.indexOf("Adapter-backed FullTransitReport")).toBeLessThan(
+      html.indexOf("Native FullTransitReport")
+    );
+  });
+
+  it("can order native reports first when native is selected internally", () => {
+    const [firstNatal, secondNatal] = orderReportPathPanels("native", {
+      adapterBacked: { title: "Adapter-backed FullNatalReport", value: null },
+      native: { title: "Native FullNatalReport", value: null },
+    });
+    const [firstTransit, secondTransit] = orderReportPathPanels("native", {
+      adapterBacked: { title: "Adapter-backed FullTransitReport", value: null },
+      native: { title: "Native FullTransitReport", value: null },
+    });
+
+    expect(firstNatal.title).toBe("Native FullNatalReport");
+    expect(secondNatal.title).toBe("Adapter-backed FullNatalReport");
+    expect(firstTransit.title).toBe("Native FullTransitReport");
+    expect(secondTransit.title).toBe("Adapter-backed FullTransitReport");
   });
 
   it("does not link the internal workbench from the public app", () => {
