@@ -19,6 +19,12 @@ Native paths are internal-only:
 
 The native builders are ready for inspection. They are not the public default.
 
+The first internal native-output review after PR #91 is documented in
+[`docs/native-output-review-notes.md`](./native-output-review-notes.md). It
+keeps the public app adapter-backed, allows native natal to expand
+internal/eval-side, and keeps native transit internal until specificity and
+depth improve.
+
 ## Native Natal Checklist
 
 | Checkpoint | Status |
@@ -42,7 +48,9 @@ chartGrounding: 4
 Current native-vs-adapter natal comparison confirms:
 
 - both paths return `FullNatalReport`
-- `chartFactsId` matches
+- `chartFactsId` currently matches, but the first native-output review found
+  this may be a `null` / `null` match in workbench report meta rather than a
+  useful verified hash identity
 - placement count matches
 - loud-house count matches
 - share-line count matches
@@ -71,7 +79,9 @@ chartGrounding: 4
 Current native-vs-adapter transit comparison confirms:
 
 - both paths return `FullTransitReport`
-- `chartFactsId` matches
+- `chartFactsId` currently matches, but the first native-output review found
+  this may be a `null` / `null` match in workbench report meta rather than a
+  useful verified hash identity
 - `selectedTransitKey` matches
 - featured influence label matches
 - short-term influence count matches
