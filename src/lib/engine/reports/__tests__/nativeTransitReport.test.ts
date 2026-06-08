@@ -140,6 +140,58 @@ describe("buildNativeTransitReport", () => {
     expect(technicalText).toMatch(/\bScore:\s*82\b/i);
   });
 
+  test("uses transit-specific guidance instead of repeated stock phrases", () => {
+    const report = buildNativeTransitReport({
+      context: knownFixture.context,
+      selectedTransit: knownFixture.selectedTransit,
+    });
+    const mainText = [
+      report.dailyGuide,
+      report.verbHeadline,
+      report.coreQuestion,
+      ...report.do,
+      ...report.dont,
+      ...report.watchFor,
+      report.whyThisIsHappening,
+      report.featuredInfluence.read,
+    ].join(" ");
+
+    expect(mainText).toMatch(/Mars/i);
+    expect(mainText).toMatch(/Sun/i);
+    expect(mainText).toMatch(/routines|work habits|work/i);
+    expect(mainText).not.toMatch(/Move once, then wait/i);
+    expect(mainText).not.toMatch(/one clean move/i);
+    expect(mainText).not.toMatch(/separate signal from urgency/i);
+    expect(mainText).not.toMatch(/turn pressure into proof/i);
+  });
+
+  test("fills influence-level action fields with chart-grounded behavior", () => {
+    const report = buildNativeTransitReport({
+      context: knownFixture.context,
+      selectedTransit: knownFixture.selectedTransit,
+    });
+    const influences = allInfluences(report);
+
+    expect(influences.every((influence) => influence.do.length > 0)).toBe(true);
+    expect(influences.every((influence) => influence.dont.length > 0)).toBe(true);
+    expect(influences.every((influence) => influence.watchFor.length > 0)).toBe(true);
+    expect(report.featuredInfluence.do.join(" ")).toMatch(/direct/i);
+    expect(report.featuredInfluence.dont.join(" ")).toMatch(/urgency/i);
+    expect(report.featuredInfluence.watchFor.join(" ")).toMatch(/repeated behavior/i);
+  });
+
+  test("keeps unknown birth-time guidance free of unreliable house wording", () => {
+    const report = buildNativeTransitReport({
+      context: unknownFixture.context,
+      selectedTransit: unknownFixture.selectedTransit,
+    });
+    const userFacingText = collectTransitUserFacingText(report).join("\n");
+
+    expect(userFacingText).not.toMatch(/\bhouse\b/i);
+    expect(userFacingText).not.toMatch(/\broutine(s)?\b/i);
+    expect(userFacingText).not.toMatch(/\bwork habits\b/i);
+  });
+
   test("generates public-safe share lines", () => {
     const report = buildNativeTransitReport({
       context: knownFixture.context,
