@@ -38,15 +38,31 @@ describe("internal engine workbench", () => {
     expect(html).toContain("Native");
   });
 
-  it("keeps adapter-backed reports first by default", () => {
+  it("defaults to native reports first in the workbench", () => {
     const html = renderToStaticMarkup(<EngineWorkbenchClient />);
 
-    expect(html.indexOf("Adapter-backed FullNatalReport")).toBeLessThan(
-      html.indexOf("Native FullNatalReport")
+    expect(html.indexOf("Native FullNatalReport")).toBeLessThan(
+      html.indexOf("Adapter-backed FullNatalReport")
     );
-    expect(html.indexOf("Adapter-backed FullTransitReport")).toBeLessThan(
-      html.indexOf("Native FullTransitReport")
+    expect(html.indexOf("Native FullTransitReport")).toBeLessThan(
+      html.indexOf("Adapter-backed FullTransitReport")
     );
+  });
+
+  it("can order adapter-backed reports first when adapter-backed is selected internally", () => {
+    const [firstNatal, secondNatal] = orderReportPathPanels("adapter", {
+      adapterBacked: { title: "Adapter-backed FullNatalReport", value: null },
+      native: { title: "Native FullNatalReport", value: null },
+    });
+    const [firstTransit, secondTransit] = orderReportPathPanels("adapter", {
+      adapterBacked: { title: "Adapter-backed FullTransitReport", value: null },
+      native: { title: "Native FullTransitReport", value: null },
+    });
+
+    expect(firstNatal.title).toBe("Adapter-backed FullNatalReport");
+    expect(secondNatal.title).toBe("Native FullNatalReport");
+    expect(firstTransit.title).toBe("Adapter-backed FullTransitReport");
+    expect(secondTransit.title).toBe("Native FullTransitReport");
   });
 
   it("can order native reports first when native is selected internally", () => {
