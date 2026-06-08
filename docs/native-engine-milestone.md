@@ -48,7 +48,9 @@ chartGrounding: 4
 Current native-vs-adapter natal comparison confirms:
 
 - both paths return `FullNatalReport`
-- `chartFactsId` matches
+- `chartFactsId` currently matches, but the first native-output review found
+  this may be a `null` / `null` match in workbench report meta rather than a
+  useful verified hash identity
 - placement count matches
 - loud-house count matches
 - share-line count matches
@@ -77,7 +79,9 @@ chartGrounding: 4
 Current native-vs-adapter transit comparison confirms:
 
 - both paths return `FullTransitReport`
-- `chartFactsId` matches
+- `chartFactsId` currently matches, but the first native-output review found
+  this may be a `null` / `null` match in workbench report meta rather than a
+  useful verified hash identity
 - `selectedTransitKey` matches
 - featured influence label matches
 - short-term influence count matches

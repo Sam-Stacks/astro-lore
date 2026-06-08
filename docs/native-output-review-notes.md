@@ -130,29 +130,25 @@ it.
 
 ## Recommended Next Branches
 
-1. `codex/native-output-review-notes`
-
-This branch. Docs-only.
-
-2. `codex/native-natal-grammar-cleanup`
+1. `codex/native-natal-grammar-cleanup`
 
 Add deterministic grammar cleanup for native natal identity synthesis. Fix
 phrases like `You lead with you notice...` without changing public runtime
 wiring.
 
-3. `codex/native-transit-specificity-pass`
+2. `codex/native-transit-specificity-pass`
 
 Improve deterministic native transit specificity. Fill `do`, `dont`, and
 `watchFor` where possible, reduce repeated generic phrases, and keep this free
 of OpenAI/prompt changes.
 
-4. `codex/workbench-chartfactsid-fix`
+3. `codex/workbench-chartfactsid-fix`
 
 Ensure workbench comparison has a useful `chartFactsId` or `chartFactsHash`
 when available, without exposing raw birth date, birth time, birth place,
 coordinates, or raw input.
 
-5. `codex/workbench-unknown-time-score-reasons`
+4. `codex/workbench-unknown-time-score-reasons`
 
 Clarify or filter confusing unknown-time `scoreReasons` in the workbench.
 
