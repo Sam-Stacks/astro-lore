@@ -208,9 +208,9 @@ function nativeIdentitySynthesis({
   risingRead: NatalPlacementRead | null;
 }) {
   const parts = [
-    sunRead?.hook ? `You lead with ${lowerFirst(sunRead.hook)}` : null,
-    moonRead?.hook ? `feel through ${lowerFirst(moonRead.hook)}` : null,
-    risingRead?.hook ? `and meet the room as ${lowerFirst(risingRead.hook)}` : null,
+    sunRead?.hook ? leadFragmentForHook(sunRead.hook) : null,
+    moonRead?.hook ? feelingFragmentForHook(moonRead.hook) : null,
+    risingRead?.hook ? `and ${risingFragmentForHook(risingRead.hook)}` : null,
   ].filter(Boolean);
   return parts.length > 0
     ? ensureSentence(parts.join(", "))
@@ -276,6 +276,88 @@ function zodiacSignOrNull(sign?: string | null): ZodiacSign | null {
 
 function lowerFirst(value: string) {
   return value.length > 0 ? `${value.charAt(0).toLowerCase()}${value.slice(1)}` : value;
+}
+
+function leadFragmentForHook(hook: string) {
+  const cleanHook = hookFragment(hook);
+  const withoutSubject = stripLeadingYou(cleanHook);
+  return withoutSubject
+    ? `You lead by ${toGerundPhrase(withoutSubject)}`
+    : `You lead with ${lowerFirst(cleanHook)}`;
+}
+
+function feelingFragmentForHook(hook: string) {
+  const cleanHook = hookFragment(hook);
+  const withoutSubject = stripLeadingYou(cleanHook);
+  return withoutSubject
+    ? `feel through ${toGerundPhrase(withoutSubject)}`
+    : `feel through ${lowerFirst(cleanHook)}`;
+}
+
+function risingFragmentForHook(hook: string) {
+  const cleanHook = hookFragment(hook);
+  const peopleMeet = cleanHook.match(/^people meet\s+(.+)$/i);
+  if (peopleMeet?.[1]) {
+    return `meet people through ${lowerFirst(peopleMeet[1])}`;
+  }
+
+  const withoutSubject = stripLeadingYou(cleanHook);
+  return withoutSubject
+    ? `meet people through ${toGerundPhrase(withoutSubject)}`
+    : `meet the room as ${lowerFirst(cleanHook)}`;
+}
+
+function hookFragment(value: string) {
+  return value
+    .trim()
+    .replace(/[.!?]+$/u, "")
+    .replace(/[.!?]+\s+([A-Z])/gu, (_match, next: string) => ` and ${next.toLowerCase()}`);
+}
+
+function stripLeadingYou(value: string) {
+  return value.match(/^you\s+(.+)$/iu)?.[1] ?? null;
+}
+
+function toGerundPhrase(value: string) {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^([A-Za-z]+)(.*)$/u);
+  if (!match) return lowerFirst(trimmed);
+
+  const [, rawVerb, rest = ""] = match;
+  const verb = rawVerb.toLowerCase();
+  const modalPhrase = modalGerundPhrase(verb, rest.trim());
+  if (modalPhrase) return modalPhrase;
+
+  return `${gerundForVerb(verb)}${rest}`;
+}
+
+function modalGerundPhrase(verb: string, rest: string) {
+  if (verb === "can") return `honoring that you can${rest ? ` ${rest}` : ""}`;
+  if (verb === "would") return `honoring that you would${rest ? ` ${rest}` : ""}`;
+  if (verb === "are") return `being${rest ? ` ${rest}` : ""}`;
+  if (verb === "do") return `doing${rest ? ` ${rest}` : ""}`;
+  return null;
+}
+
+function gerundForVerb(verb: string) {
+  const gerunds: Record<string, string> = {
+    clock: "clocking",
+    expand: "expanding",
+    feel: "feeling",
+    lock: "locking",
+    make: "making",
+    need: "needing",
+    notice: "noticing",
+    question: "questioning",
+    react: "reacting",
+    remember: "remembering",
+    romanticize: "romanticizing",
+    say: "saying",
+    want: "wanting",
+  };
+  if (gerunds[verb]) return gerunds[verb];
+  if (verb.endsWith("e")) return `${verb.slice(0, -1)}ing`;
+  return `${verb}ing`;
 }
 
 function ensureSentence(value: string) {
