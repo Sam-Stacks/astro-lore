@@ -60,6 +60,28 @@ describe("buildNativeNatalReport", () => {
     expect(report.technicalSourceNotes.length).toBeGreaterThan(0);
   });
 
+  test("cleans duplicated subject grammar in native natal synthesis", () => {
+    const report = buildNativeNatalReport({
+      context: withMoonSign(knownFixture.context, "Cancer"),
+    });
+
+    expect(report.identitySynthesis).toEqual(expect.any(String));
+    expect(report.bigThreeSynthesis).toEqual(expect.any(String));
+    expect(report.identitySynthesis).not.toMatch(/lead with you/i);
+    expect(report.identitySynthesis).not.toMatch(/feel through you/i);
+    expect(report.identitySynthesis).not.toMatch(/you lead with you/i);
+    expect(report.identitySynthesis).not.toMatch(/you feel through you/i);
+  });
+
+  test("preserves non-subject hook fragments without forced gerunds", () => {
+    const report = buildNativeNatalReport({ context: knownFixture.context });
+
+    expect(report.identitySynthesis).not.toMatch(/fasting feelings/i);
+    expect(report.identitySynthesis).toMatch(/fast feelings/i);
+    expect(report.identitySynthesis).toMatch(/fast feelings and zero patience/i);
+    expect(report.identitySynthesis).toMatch(/meet people through the quick version first/i);
+  });
+
   test("preserves chartFactsHash as chartFactsId when explicit chartFactsId is absent", () => {
     const report = buildNativeNatalReport({
       context: withMetaHash(knownFixture.context),
@@ -168,6 +190,17 @@ function withMetaHash(context: AstrologyContext): AstrologyContext {
       chartFactsHash,
       birthTimeKnown: context.precision.birthTimeKnown,
       housesReliable: context.precision.housesReliable,
+    },
+  };
+}
+
+function withMoonSign(context: AstrologyContext, sign: NonNullable<AstrologyContext["natal"]["moonSign"]>): AstrologyContext {
+  return {
+    ...context,
+    natal: {
+      ...context.natal,
+      moonSign: sign,
+      planets: context.natal.planets.map((planet) => (planet.planet === "Moon" ? { ...planet, sign } : planet)),
     },
   };
 }
