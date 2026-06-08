@@ -49,8 +49,8 @@ export function buildNativeTransitReport({
     id: selectedKey,
     isFeatured: true,
   });
-  const dailyGuide = nativeDailyGuide(selected);
-  const verbHeadline = nativeVerbHeadline(selected);
+  const dailyGuide = nativeDailyGuide(selected, context);
+  const verbHeadline = nativeVerbHeadline(selected, context);
   const astrologyNote = buildNativeAstrologyNote({ transit: selected, context, selectedTransitKey: selectedKey });
 
   return {
@@ -63,10 +63,10 @@ export function buildNativeTransitReport({
     }),
     dailyGuide,
     verbHeadline,
-    coreQuestion: nativeCoreQuestion(selected),
-    do: nativeDoItems(selected),
-    dont: nativeDontItems(selected),
-    watchFor: nativeWatchItems(selected),
+    coreQuestion: nativeCoreQuestion(selected, context),
+    do: nativeDoItems(selected, context),
+    dont: nativeDontItems(selected, context),
+    watchFor: nativeWatchItems(selected, context),
     feltTiming: feltTimingLabel(selected),
     featuredInfluence,
     shortTermInfluences: shortTerm.map((transit) =>
@@ -75,7 +75,7 @@ export function buildNativeTransitReport({
     longTermInfluences: longTerm.map((transit) =>
       transitToNativeInfluence({ transit, context, safetyFlags })
     ),
-    whyThisIsHappening: nativeWhyThisIsHappening(selected),
+    whyThisIsHappening: nativeWhyThisIsHappening(selected, context),
     astrologyNote,
     shareLines: [nativeShareLine("native-daily-guide-share", dailyGuideShareText(verbHeadline, dailyGuide), "dailyGuide")],
     technicalSourceNotes: [astrologyNote],
@@ -115,10 +115,10 @@ function transitToNativeInfluence({
     intensityScore: null,
     feltTiming: timingLabel,
     timing: transit.timing ?? null,
-    read: nativeTransitRead({ transit, plainLanguageLabel, timingLabel, isFeatured }),
-    do: [],
-    dont: [],
-    watchFor: [],
+    read: nativeTransitRead({ transit, context, plainLanguageLabel, timingLabel, isFeatured }),
+    do: nativeInfluenceDoItems(transit, context),
+    dont: nativeInfluenceDontItems(transit, context),
+    watchFor: nativeInfluenceWatchItems(transit, context),
     shareLines: [nativeShareLine(`${id}-share`, influenceShareText(plainLanguageLabel, timingLabel), "transit")],
     technicalSourceNotes: [technicalNote],
     safetyFlags,
@@ -221,75 +221,190 @@ function isLongTermTransit(transit: RankedTransit) {
   return !shortTermPlanets.includes(transit.transitPlanet);
 }
 
-function nativeDailyGuide(transit: RankedTransit) {
-  if (isLongTermTransit(transit)) return "Treat today as part of a longer pattern, not a final verdict.";
-  if (transit.transitPlanet === "Mars") return "Use today for one clean move, then let the signal settle.";
-  if (transit.transitPlanet === "Moon") return "Notice the first reaction before you make it the whole story.";
-  return "Use today to notice the signal before you decide what it means.";
-}
-
-function nativeVerbHeadline(transit: RankedTransit) {
-  if (isLongTermTransit(transit)) return "Play the long arc.";
-  if (transit.transitPlanet === "Mars") return "Move once, then wait.";
-  if (transit.transitPlanet === "Moon") return "Notice before reacting.";
-  return "Check the signal first.";
-}
-
-function nativeCoreQuestion(transit: RankedTransit) {
-  if (isLongTermTransit(transit)) return "What is changing slowly enough that you do not need to force the answer today?";
-  if (transit.transitPlanet === "Mars") return "Am I seeing the signal clearly, or reacting to pressure?";
-  return "What becomes clearer if I pause before naming the story?";
-}
-
-function nativeDoItems(transit: RankedTransit) {
+function nativeDailyGuide(transit: RankedTransit, context: AstrologyContext) {
+  const label = formatPlainTransitLabel(transit);
+  const area = reliableLifeArea(transit, context);
+  const areaClause = area ? ` through ${area}` : "";
   if (isLongTermTransit(transit)) {
-    return ["track the pattern", "move slower than the pressure", "notice what keeps repeating"];
+    return `${label} is slow background weather${areaClause}; track what keeps repeating before you name the change.`;
   }
   if (transit.transitPlanet === "Mars") {
-    return ["make one clean move", "ask one direct question", "separate signal from urgency"];
+    return `${label} asks for one direct move${areaClause}, then let the response prove itself.`;
   }
-  return ["notice the pattern", "check the facts", "choose the smallest clear next step"];
+  if (transit.transitPlanet === "Moon") {
+    return `${label} brings a quick first reaction${areaClause}; name it before you build a whole story around it.`;
+  }
+  return `${label} highlights ${targetTheme(transit)}${areaClause}; test the pattern before you decide what it means.`;
 }
 
-function nativeDontItems(transit: RankedTransit) {
+function nativeVerbHeadline(transit: RankedTransit, context: AstrologyContext) {
+  const target = targetLabel(transit);
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) return area ? `Track the slow ${target} change in ${area}.` : `Track the slow ${target} change.`;
+  if (transit.transitPlanet === "Mars") return area ? `Act directly around ${target} in ${area}.` : `Act directly around ${target}.`;
+  if (transit.transitPlanet === "Moon") return area ? `Name the first ${target} reaction in ${area}.` : `Name the first ${target} reaction.`;
+  return area ? `Test the ${target} pattern in ${area}.` : `Test the ${target} pattern.`;
+}
+
+function nativeCoreQuestion(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  const areaClause = area ? ` around ${area}` : "";
   if (isLongTermTransit(transit)) {
-    return ["force a final answer", "treat one day as the whole story", "rush the slow change"];
+    return `What keeps changing in your ${targetTheme(transit)}${areaClause}, even when one day looks quiet?`;
   }
-  return ["turn pressure into proof", "make one reply the whole story", "answer before the signal is clear"];
+  if (transit.transitPlanet === "Mars") {
+    return `Where is urgency trying to make the ${targetLabel(transit)} decision for you${areaClause}?`;
+  }
+  return `What becomes clearer in your ${targetTheme(transit)}${areaClause} after you wait for repeated behavior?`;
 }
 
-function nativeWatchItems(transit: RankedTransit) {
+function nativeDoItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
   if (isLongTermTransit(transit)) {
-    return ["the same pressure returning", "what feels outdated but familiar", "the answer that gets clearer over time"];
+    return compact([
+      `track the ${targetLabel(transit)} pattern over time`,
+      area ? `make one small adjustment in ${area}` : "make one small adjustment you can sustain",
+      "write down what keeps repeating before you rename the whole story",
+    ]);
   }
-  return ["the same signal repeating", "your body reacting before your words catch up", "what stays true after a pause"];
+  if (transit.transitPlanet === "Mars") {
+    return compact([
+      `make one direct request around ${targetLabel(transit)}`,
+      area ? `protect one choice in ${area} that keeps the day workable` : "let the response prove itself before acting again",
+      "wait for behavior to repeat before you call it clarity",
+    ]);
+  }
+  return compact([
+    `name what this brings up around ${targetLabel(transit)}`,
+    area ? `test it in ${area}` : "check it against what actually happens twice",
+    "choose the smallest clear next step",
+  ]);
 }
 
-function nativeWhyThisIsHappening(transit: RankedTransit) {
+function nativeDontItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) {
+    return compact([
+      "force a final answer from one day",
+      area ? `treat one ${area} disruption as the whole pattern` : "treat one disruption as the whole pattern",
+      "rush the slow change because it is uncomfortable",
+    ]);
+  }
+  return compact([
+    "confuse urgency with truth",
+    "treat one intense moment as proof",
+    area ? `let one disruption in ${area} decide the whole day` : "answer before the pattern repeats",
+  ]);
+}
+
+function nativeWatchItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) {
+    return compact([
+      `the same ${targetLabel(transit)} theme returning`,
+      area ? `what keeps shifting in ${area}` : "what feels outdated but familiar",
+      "the answer that gets clearer over time",
+    ]);
+  }
+  return compact([
+    "the pattern that repeats after the first intense moment",
+    `how the ${targetTheme(transit)} theme responds after the first reaction`,
+    area ? `what stays true in ${area} after the first wave passes` : "what stays true after the first wave passes",
+  ]);
+}
+
+function nativeInfluenceDoItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) {
+    return compact([
+      `mark the next ${targetLabel(transit)} shift you can actually verify`,
+      area ? `change one repeatable habit in ${area}` : "change one repeatable habit instead of the whole story",
+    ]);
+  }
+  if (transit.transitPlanet === "Mars") {
+    return compact([
+      `ask one direct question before acting on ${targetLabel(transit)}`,
+      area ? `keep the next step practical inside ${area}` : "keep the next step practical",
+    ]);
+  }
+  return compact([
+    `name the first reaction around ${targetLabel(transit)}`,
+    area ? `compare it with what happens in ${area}` : "compare it with what happens twice",
+  ]);
+}
+
+function nativeInfluenceDontItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) {
+    return compact([
+      "rename your whole life from one hard day",
+      area ? `overcorrect every part of ${area}` : "overcorrect before the pattern is clear",
+    ]);
+  }
+  if (transit.transitPlanet === "Mars") {
+    return compact([
+      "let urgency choose the timing",
+      area ? `turn one messy moment in ${area} into a verdict` : "turn one messy moment into a verdict",
+    ]);
+  }
+  return compact([
+    "make the first reaction the final answer",
+    area ? `treat one moment in ${area} as proof` : "treat one moment as proof",
+  ]);
+}
+
+function nativeInfluenceWatchItems(transit: RankedTransit, context: AstrologyContext) {
+  const area = reliableLifeArea(transit, context);
+  if (isLongTermTransit(transit)) {
+    return compact([
+      `where the ${targetLabel(transit)} story keeps changing shape`,
+      area ? `the part of ${area} that asks for a slower edit` : "the old answer that no longer fits",
+    ]);
+  }
+  if (transit.transitPlanet === "Mars") {
+    return compact([
+      "repeated behavior, not one intense moment",
+      area ? `the practical consequence inside ${area}` : "the response after your direct ask",
+    ]);
+  }
+  return compact([
+    "what repeats after the first reaction",
+    area ? `what gets clearer inside ${area}` : "what gets clearer after the first wave",
+  ]);
+}
+
+function nativeWhyThisIsHappening(transit: RankedTransit, context: AstrologyContext) {
   const plainLanguageLabel = formatPlainTransitLabel(transit);
-  return `${plainLanguageLabel} is active in the current sky, so today's signal is tied to your ${targetLabel(
-    transit
-  )} pattern.`;
+  const area = reliableLifeArea(transit, context);
+  return `${plainLanguageLabel} is active in the current sky, so today's read is tied to your ${targetTheme(transit)}${
+    area ? ` in ${area}` : ""
+  }.`;
 }
 
 function nativeTransitRead({
   transit,
+  context,
   plainLanguageLabel,
   timingLabel,
   isFeatured,
 }: {
   transit: RankedTransit;
+  context: AstrologyContext;
   plainLanguageLabel: string;
   timingLabel: string;
   isFeatured: boolean;
 }) {
+  const area = reliableLifeArea(transit, context);
+  const areaSentence = area ? ` This is most useful when you apply it to ${area}.` : "";
   if (isFeatured && isLongTermTransit(transit)) {
-    return `${plainLanguageLabel} is moving through a longer pattern. Let the shape change before you name it.`;
+    return `${plainLanguageLabel} is moving through a longer ${targetLabel(transit)} pattern. Let the shape change before you name it.${areaSentence}`;
   }
   if (isFeatured) {
-    return `${plainLanguageLabel} is ${timingLabel}. Use it as a signal to act cleanly, not a reason to force the whole answer.`;
+    return `${plainLanguageLabel} is ${timingLabel}. Make the direct move that matches your ${targetTheme(
+      transit
+    )}, then let the response show you what is real.${areaSentence}`;
   }
-  return `${plainLanguageLabel} is ${timingLabel}. Notice the signal without making it the whole story.`;
+  return `${plainLanguageLabel} is ${timingLabel}. Let repeated behavior matter more than the first spike.${areaSentence}`;
 }
 
 function feltTimingLabel(transit: RankedTransit) {
@@ -309,11 +424,11 @@ function feltTimingLabel(transit: RankedTransit) {
 }
 
 function nativeIntensityLabel(transit: RankedTransit) {
-  if (isLongTermTransit(transit)) return "slow pressure";
-  if (transit.transitPlanet === "Moon") return "quick signal";
+  if (isLongTermTransit(transit)) return "slow background shift";
+  if (transit.transitPlanet === "Moon") return "quick first reaction";
   if (transit.score >= 80) return "loud";
   if (transit.score >= 55) return "noticeable";
-  return "background signal";
+  return "background pattern";
 }
 
 function dailyGuideShareText(verbHeadline: string, dailyGuide: string) {
@@ -372,6 +487,52 @@ function nativeTransitMeta({
 function targetLabel(transit: RankedTransit) {
   if (transit.natalTarget === "Ascendant") return "Rising";
   return transit.natalTarget;
+}
+
+function targetTheme(transit: RankedTransit) {
+  const themes: Record<PlanetName | "Ascendant", string> = {
+    Sun: "identity and agency",
+    Moon: "emotional instinct",
+    Mercury: "thinking and language",
+    Venus: "desire and reciprocity",
+    Mars: "action and boundaries",
+    Jupiter: "growth and trust",
+    Saturn: "structure and responsibility",
+    Uranus: "change and independence",
+    Neptune: "longing and intuition",
+    Pluto: "power and control",
+    Ascendant: "visibility and first reactions",
+  };
+  return themes[transit.natalTarget];
+}
+
+function reliableLifeArea(transit: RankedTransit, context: AstrologyContext) {
+  if (!housesVisible(context)) return null;
+  const house = typeof transit.natalHouse === "number" ? transit.natalHouse : transit.transitHouse;
+  if (typeof house !== "number") return null;
+  return lifeAreaForHouse(house);
+}
+
+function lifeAreaForHouse(house: number) {
+  const areas: Record<number, string> = {
+    1: "identity and first impressions",
+    2: "money and self-worth",
+    3: "texts and local conversations",
+    4: "home and private life",
+    5: "desire, creativity, and being seen",
+    6: "routines, work habits, and body care",
+    7: "one-on-one relationships",
+    8: "trust, shared stakes, and private fears",
+    9: "beliefs, learning, and distance",
+    10: "reputation and public direction",
+    11: "friends, audience, and belonging",
+    12: "privacy, recovery, and hidden loops",
+  };
+  return areas[house] ?? "the life area this transit is activating";
+}
+
+function compact(values: Array<string | null>) {
+  return values.filter((value): value is string => Boolean(value));
 }
 
 function safetyWarnings(context: AstrologyContext) {
