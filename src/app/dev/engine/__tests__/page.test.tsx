@@ -6,6 +6,7 @@ import Home from "@/app/page";
 import {
   compareChartFactsIdentity,
   EngineWorkbenchClient,
+  formatWorkbenchScoreReasons,
   orderReportPathPanels,
 } from "@/app/dev/engine/EngineWorkbenchClient";
 import { isEngineWorkbenchEnabled } from "@/lib/engine/workbenchAccess";
@@ -168,6 +169,30 @@ describe("internal engine workbench", () => {
       status: "mismatch",
       meaningfulMatch: false,
       warning: "Chart facts identity differs between adapter-backed and native report paths.",
+    });
+  });
+
+  it("hides house-known score reasons when birth time is unknown", () => {
+    expect(
+      formatWorkbenchScoreReasons(
+        ["transit Mars +16", "transit house known +2", "natal house known +2"],
+        false
+      )
+    ).toEqual({
+      scoreReasons: ["transit Mars +16"],
+      scoreReasonNotes: ["2 house-based score reasons hidden because birth time is unknown."],
+    });
+  });
+
+  it("keeps house-known score reasons when houses are reliable", () => {
+    expect(
+      formatWorkbenchScoreReasons(
+        ["transit Mars +16", "transit house known +2", "natal house known +2"],
+        true
+      )
+    ).toEqual({
+      scoreReasons: ["transit Mars +16", "transit house known +2", "natal house known +2"],
+      scoreReasonNotes: [],
     });
   });
 });

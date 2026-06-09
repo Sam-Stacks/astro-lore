@@ -28,6 +28,11 @@ type ChartFactsIdentityComparison = {
   warning: string | null;
 };
 
+type WorkbenchScoreReasons = {
+  scoreReasons: string[];
+  scoreReasonNotes: string[];
+};
+
 type WorkbenchState = {
   chartResponse: GenerateChartResponse | null;
   reportResponse: GenerateReportResponse | null;
@@ -161,6 +166,37 @@ export function compareChartFactsIdentity(
 function normalizeChartFactsIdentity(value: string | null | undefined): string | null {
   const trimmed = typeof value === "string" ? value.trim() : "";
   return trimmed.length > 0 ? trimmed : null;
+}
+
+export function formatWorkbenchScoreReasons(
+  scoreReasons: readonly string[],
+  housesVisible: boolean
+): WorkbenchScoreReasons {
+  if (housesVisible) {
+    return {
+      scoreReasons: [...scoreReasons],
+      scoreReasonNotes: [],
+    };
+  }
+
+  const visibleReasons = scoreReasons.filter((reason) => !isHouseKnownScoreReason(reason));
+  const hiddenHouseReasonCount = scoreReasons.length - visibleReasons.length;
+
+  return {
+    scoreReasons: visibleReasons,
+    scoreReasonNotes:
+      hiddenHouseReasonCount > 0
+        ? [
+            `${hiddenHouseReasonCount} house-based score ${
+              hiddenHouseReasonCount === 1 ? "reason" : "reasons"
+            } hidden because birth time is unknown.`,
+          ]
+        : [],
+  };
+}
+
+function isHouseKnownScoreReason(reason: string): boolean {
+  return /\b(?:transit|natal)\s+house\s+known\b/i.test(reason);
 }
 
 const defaultForm: BirthFormState = {
@@ -685,6 +721,8 @@ function buildChartFacts({
 }
 
 function safeTransit(transit: RankedTransit, housesVisible: boolean) {
+  const scoreReasons = formatWorkbenchScoreReasons(transit.scoreReasons, housesVisible);
+
   return {
     transitPlanet: transit.transitPlanet,
     transitSign: transit.transitSign,
@@ -696,7 +734,8 @@ function safeTransit(transit: RankedTransit, housesVisible: boolean) {
     orbDegrees: transit.orbDegrees,
     applying: transit.applying,
     score: transit.score,
-    scoreReasons: transit.scoreReasons,
+    scoreReasons: scoreReasons.scoreReasons,
+    scoreReasonNotes: scoreReasons.scoreReasonNotes,
     timing: transit.timing ?? null,
   };
 }
