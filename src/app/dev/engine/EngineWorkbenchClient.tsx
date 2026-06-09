@@ -18,6 +18,16 @@ type ReportPathPanel = {
   value: unknown;
 };
 
+type ChartFactsIdentityStatus = "matched" | "unavailable" | "mismatch";
+
+type ChartFactsIdentityComparison = {
+  adapterBacked: string | null;
+  native: string | null;
+  status: ChartFactsIdentityStatus;
+  meaningfulMatch: boolean;
+  warning: string | null;
+};
+
 type WorkbenchState = {
   chartResponse: GenerateChartResponse | null;
   reportResponse: GenerateReportResponse | null;
@@ -32,11 +42,7 @@ type WorkbenchState = {
 };
 
 type NatalComparisonSummary = {
-  chartFactsIdMatches: boolean;
-  chartFactsId: {
-    adapterBacked: string | null | undefined;
-    native: string | null | undefined;
-  };
+  chartFactsIdentity: ChartFactsIdentityComparison;
   placementCount: CountComparison;
   loudHouseCount: CountComparison;
   shareLineCount: CountComparison;
@@ -53,11 +59,7 @@ type NatalComparisonSummary = {
 };
 
 type TransitComparisonSummary = {
-  chartFactsId: {
-    adapterBacked: string | null | undefined;
-    native: string | null | undefined;
-    matches: boolean;
-  };
+  chartFactsIdentity: ChartFactsIdentityComparison;
   selectedTransitKey: {
     adapterBacked: string | null | undefined;
     native: string | null | undefined;
@@ -118,6 +120,47 @@ export function orderReportPathPanels(
   return preferredReportPath === "native"
     ? [panels.native, panels.adapterBacked]
     : [panels.adapterBacked, panels.native];
+}
+
+export function compareChartFactsIdentity(
+  adapterBackedChartFactsId: string | null | undefined,
+  nativeChartFactsId: string | null | undefined
+): ChartFactsIdentityComparison {
+  const adapterBacked = normalizeChartFactsIdentity(adapterBackedChartFactsId);
+  const native = normalizeChartFactsIdentity(nativeChartFactsId);
+
+  if (!adapterBacked && !native) {
+    return {
+      adapterBacked,
+      native,
+      status: "unavailable",
+      meaningfulMatch: false,
+      warning: "Chart facts identity is unavailable for both report paths.",
+    };
+  }
+
+  if (adapterBacked && native && adapterBacked === native) {
+    return {
+      adapterBacked,
+      native,
+      status: "matched",
+      meaningfulMatch: true,
+      warning: null,
+    };
+  }
+
+  return {
+    adapterBacked,
+    native,
+    status: "mismatch",
+    meaningfulMatch: false,
+    warning: "Chart facts identity differs between adapter-backed and native report paths.",
+  };
+}
+
+function normalizeChartFactsIdentity(value: string | null | undefined): string | null {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 const defaultForm: BirthFormState = {
@@ -202,11 +245,13 @@ export function EngineWorkbenchClient() {
       const generatedAtISO = new Date().toISOString();
       const adapterNatalReport = buildFullNatalReport({
         context: chart.body.context,
+        chartFactsId: chart.body.chartFactsHash,
         generatedAtISO,
         source: "adapter",
       });
       const nativeNatalReport = buildFullNatalReport({
         context: chart.body.context,
+        chartFactsId: chart.body.chartFactsHash,
         generatedAtISO,
         source: "native",
       });
@@ -234,6 +279,7 @@ export function EngineWorkbenchClient() {
         report: report.body.report,
         context: report.body.context,
         selectedTransit: report.body.selectedTransit,
+        chartFactsId: chart.body.chartFactsHash,
         generatedAtISO: reportGeneratedAtISO,
         source: "adapter",
       });
@@ -241,6 +287,7 @@ export function EngineWorkbenchClient() {
         report: report.body.report,
         context: report.body.context,
         selectedTransit: report.body.selectedTransit,
+        chartFactsId: chart.body.chartFactsHash,
         generatedAtISO: reportGeneratedAtISO,
         selectedTransitKey: adapterTransitReport.featuredInfluence.id,
         source: "native",
@@ -391,13 +438,18 @@ function buildNatalComparison(
 ): NatalComparisonSummary {
   if (!adapterBacked || !native) {
     return {
-      chartFactsIdMatches: false,
-      chartFactsId: {
-        adapterBacked: adapterBacked?.meta.chartFactsId,
-        native: native?.meta.chartFactsId,
-      },
-      placementCount: compareCounts(adapterBacked ? placementCount(adapterBacked) : 0, native ? placementCount(native) : 0),
-      loudHouseCount: compareCounts(adapterBacked?.loudHouseReads.length ?? 0, native?.loudHouseReads.length ?? 0),
+      chartFactsIdentity: compareChartFactsIdentity(
+        adapterBacked?.meta.chartFactsId,
+        native?.meta.chartFactsId
+      ),
+      placementCount: compareCounts(
+        adapterBacked ? placementCount(adapterBacked) : 0,
+        native ? placementCount(native) : 0
+      ),
+      loudHouseCount: compareCounts(
+        adapterBacked?.loudHouseReads.length ?? 0,
+        native?.loudHouseReads.length ?? 0
+      ),
       shareLineCount: compareCounts(adapterBacked?.shareLines.length ?? 0, native?.shareLines.length ?? 0),
       safetyFlags: {
         birthTimeKnownMatches:
@@ -416,11 +468,10 @@ function buildNatalComparison(
   }
 
   return {
-    chartFactsIdMatches: adapterBacked.meta.chartFactsId === native.meta.chartFactsId,
-    chartFactsId: {
-      adapterBacked: adapterBacked.meta.chartFactsId,
-      native: native.meta.chartFactsId,
-    },
+    chartFactsIdentity: compareChartFactsIdentity(
+      adapterBacked.meta.chartFactsId,
+      native.meta.chartFactsId
+    ),
     placementCount: compareCounts(placementCount(adapterBacked), placementCount(native)),
     loudHouseCount: compareCounts(adapterBacked.loudHouseReads.length, native.loudHouseReads.length),
     shareLineCount: compareCounts(adapterBacked.shareLines.length, native.shareLines.length),
@@ -463,13 +514,10 @@ function buildTransitComparison(
   native: FullTransitReport | null
 ): TransitComparisonSummary {
   return {
-    chartFactsId: {
-      adapterBacked: adapterBacked?.meta.chartFactsId,
-      native: native?.meta.chartFactsId,
-      matches: Boolean(
-        adapterBacked && native && adapterBacked.meta.chartFactsId === native.meta.chartFactsId
-      ),
-    },
+    chartFactsIdentity: compareChartFactsIdentity(
+      adapterBacked?.meta.chartFactsId,
+      native?.meta.chartFactsId
+    ),
     selectedTransitKey: {
       adapterBacked: adapterBacked?.featuredInfluence.id,
       native: native?.featuredInfluence.id,
