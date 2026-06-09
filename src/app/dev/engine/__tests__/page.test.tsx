@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home from "@/app/page";
-import { EngineWorkbenchClient, orderReportPathPanels } from "@/app/dev/engine/EngineWorkbenchClient";
+import {
+  compareChartFactsIdentity,
+  EngineWorkbenchClient,
+  orderReportPathPanels,
+} from "@/app/dev/engine/EngineWorkbenchClient";
 import { isEngineWorkbenchEnabled } from "@/lib/engine/workbenchAccess";
 
 describe("internal engine workbench", () => {
@@ -96,6 +100,7 @@ describe("internal engine workbench", () => {
 
     expect(source).toContain("@/lib/engine/reports/buildFullNatalReport");
     expect(source).toContain("@/lib/engine/reports/buildFullTransitReport");
+    expect(source).toContain("chartFactsId: chart.body.chartFactsHash");
     expect(source).toContain('source: "adapter"');
     expect(source).toContain('source: "native"');
     expect(source).not.toContain("@/lib/engine/adapters/currentNatalReportAdapter");
@@ -106,7 +111,8 @@ describe("internal engine workbench", () => {
     const html = renderToStaticMarkup(<EngineWorkbenchClient />);
 
     expect(html).toContain("Native vs adapter natal comparison");
-    expect(html).toContain("chartFactsIdMatches");
+    expect(html).toContain("chartFactsIdentity");
+    expect(html).toContain("unavailable");
     expect(html).toContain("placementCount");
     expect(html).toContain("loudHouseCount");
     expect(html).toContain("shareLineCount");
@@ -118,6 +124,7 @@ describe("internal engine workbench", () => {
     const html = renderToStaticMarkup(<EngineWorkbenchClient />);
 
     expect(html).toContain("Native vs adapter transit comparison");
+    expect(html).toContain("chartFactsIdentity");
     expect(html).toContain("selectedTransitKey");
     expect(html).toContain("featuredInfluence");
     expect(html).toContain("shortTermInfluences");
@@ -125,5 +132,42 @@ describe("internal engine workbench", () => {
     expect(html).toContain("shareLines");
     expect(html).toContain("safetyFlags");
     expect(html).toContain("styleProfiles");
+  });
+
+  it("treats non-empty matching chart facts identity as meaningful evidence", () => {
+    expect(compareChartFactsIdentity("abc123", "abc123")).toEqual({
+      adapterBacked: "abc123",
+      native: "abc123",
+      status: "matched",
+      meaningfulMatch: true,
+      warning: null,
+    });
+  });
+
+  it("reports null chart facts identity as unavailable instead of matched", () => {
+    expect(compareChartFactsIdentity(null, undefined)).toEqual({
+      adapterBacked: null,
+      native: null,
+      status: "unavailable",
+      meaningfulMatch: false,
+      warning: "Chart facts identity is unavailable for both report paths.",
+    });
+    expect(compareChartFactsIdentity("", " ")).toEqual({
+      adapterBacked: null,
+      native: null,
+      status: "unavailable",
+      meaningfulMatch: false,
+      warning: "Chart facts identity is unavailable for both report paths.",
+    });
+  });
+
+  it("reports mismatched chart facts identity clearly", () => {
+    expect(compareChartFactsIdentity("adapter-id", "native-id")).toEqual({
+      adapterBacked: "adapter-id",
+      native: "native-id",
+      status: "mismatch",
+      meaningfulMatch: false,
+      warning: "Chart facts identity differs between adapter-backed and native report paths.",
+    });
   });
 });
